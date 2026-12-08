@@ -1,6 +1,5 @@
 import { Decimal } from 'decimal.js'
-import dayjs from 'dayjs'
-import { addDays, startOfDay } from 'date-fns'
+import { addDays, addMonths, addWeeks, startOfDay } from '../../helpers/financialDate';
 import type { Prisma, PrismaClient } from '../../../generated/client'
 import { gerarIdUnicoComMetaFinal } from '../../helpers/generateUUID'
 import { enqueuePushNotification } from '../pushNotificationQueueService'
@@ -126,33 +125,33 @@ export function calcularProximoVencimento(
   periodo: PeriodoParcelamento,
   intervaloPersonalizado?: number | null,
 ) {
-  const base = dayjs(dataBase)
+  const base = startOfDay(dataBase)
 
-  if (!base.isValid()) {
+  if (Number.isNaN(base.getTime())) {
     throw new Error('Data de lançamento inválida.')
   }
 
   if (indiceParcela <= 0) {
-    return startOfDay(base.toDate())
+    return base
   }
 
   switch (periodo) {
     case 'DIARIO':
-      return startOfDay(base.add(indiceParcela, 'day').toDate())
+      return addDays(base, indiceParcela)
     case 'SEMANAL':
-      return startOfDay(base.add(indiceParcela, 'week').toDate())
+      return addWeeks(base, indiceParcela)
     case 'QUINZENAL':
-      return startOfDay(base.add(indiceParcela * 15, 'day').toDate())
+      return addDays(base, indiceParcela * 15)
     case 'PERSONALIZADO': {
       const intervalo = Number(intervaloPersonalizado || 0)
       if (!Number.isInteger(intervalo) || intervalo < 1) {
         throw new Error('Informe um intervalo personalizado em dias válido.')
       }
-      return startOfDay(base.add(indiceParcela * intervalo, 'day').toDate())
+      return addDays(base, indiceParcela * intervalo)
     }
     case 'MENSAL':
     default:
-      return startOfDay(base.add(indiceParcela, 'month').toDate())
+      return addMonths(base, indiceParcela)
   }
 }
 
@@ -366,7 +365,7 @@ export async function criarLancamentoFinanceiro(
     )
 
     if (valorEntradaDecimal.gt(0) && payloadComConta.dataEntrada) {
-      datasEfetivadas.push(startOfDay(new Date(payloadComConta.dataEntrada)))
+      datasEfetivadas.push(startOfDay(payloadComConta.dataEntrada))
     }
 
     await assertFutureSettlementAllowed(contaId, datasEfetivadas, db)
@@ -378,7 +377,7 @@ export async function criarLancamentoFinanceiro(
       Uid: gerarIdUnicoComMetaFinal('FIN'),
       valorTotal: valorTotalDecimal,
       valorEntrada: valorEntradaDecimal,
-      dataEntrada: dataEntrada ? startOfDay(new Date(dataEntrada)) : null,
+      dataEntrada: dataEntrada ? startOfDay(dataEntrada) : null,
       valorBruto: valorBrutoTotal,
       desconto: descontoDecimal,
       tipo,
@@ -392,7 +391,7 @@ export async function criarLancamentoFinanceiro(
       recorrente,
       ignorado: Boolean(payloadComConta.ignorado),
       contasFinanceiroId: Number(contasFinanceiroId) || null,
-      dataLancamento: startOfDay(new Date(dataLancamento)),
+      dataLancamento: startOfDay(dataLancamento),
     },
   })
 
@@ -402,11 +401,11 @@ export async function criarLancamentoFinanceiro(
         Uid: gerarIdUnicoComMetaFinal('PAR'),
         numero: 0,
         valor: valorEntradaDecimal,
-        vencimento: startOfDay(new Date(dataEntrada)),
+        vencimento: startOfDay(dataEntrada),
         pago: true,
         ignorado: Boolean(payloadComConta.ignorado),
         valorPago: valorEntradaDecimal,
-        dataPagamento: startOfDay(new Date(dataEntrada)),
+        dataPagamento: startOfDay(dataEntrada),
         formaPagamento: formaPagamento as any,
         lancamentoId: novoLancamento.id,
         contaFinanceira: Number(contasFinanceiroId) || null,
@@ -506,5 +505,5 @@ export function filtrarParcelasPorEscopo<T extends { id: number; numero: number;
 }
 
 export function aplicarDeslocamentoData(baseDate: Date | string, diffInDays: number) {
-  return startOfDay(addDays(new Date(baseDate), diffInDays))
+  return startOfDay(addDays(baseDate, diffInDays))
 }

@@ -9,7 +9,7 @@ import { isAccountOverdue } from "../../routers/web";
 import { gerarIdUnicoComMetaFinal } from "../../helpers/generateUUID";
 import { buildParcelaFinanceiroWhere, decimalToNumber, getParcelaStatus, matchesStatusFilter, parseFinanceiroFilters, type FinanceiroStatusFiltro, type FinanceiroTipoFiltro } from "./queryFilters";
 import { criarLancamentoFinanceiro } from "../../services/financeiro/lancamentoService";
-import { endOfDay, startOfDay } from "date-fns";
+import { endOfDay, startOfDay } from '../../helpers/financialDate';
 import { assertTransferAllowed } from "../../services/financeiro/financeiroPolicyService";
 import { sendFinanceiroUpdated } from "../../hooks/financeiro/socket";
 import { deleteStoredFile } from "../../services/uploads/fileStorageService";
@@ -536,7 +536,7 @@ function normalizeTransferTipo(tipo: unknown): FinanceiroTipoFiltro {
 function parseTransferDate(value: unknown, end: boolean = false) {
     if (!value || typeof value !== "string") return undefined;
 
-    const date = new Date(value);
+    const date = startOfDay(value);
     if (Number.isNaN(date.getTime())) return undefined;
 
     return end ? endOfDay(date) : startOfDay(date);

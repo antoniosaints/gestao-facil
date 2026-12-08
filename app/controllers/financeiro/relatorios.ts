@@ -3,14 +3,8 @@ import PDFDocument from "pdfkit";
 import { prisma } from "../../utils/prisma";
 import Decimal from "decimal.js";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
-import {
-  endOfDay,
-  endOfMonth,
-  formatDate,
-  startOfDay,
-  startOfMonth,
-  subMonths,
-} from "date-fns";
+import { format as formatDate } from '../../helpers/financialDate';
+import { endOfDay, endOfMonth, startOfDay, startOfMonth, subMonths } from '../../helpers/financialDate';
 import { resolveRenderableImageSource } from "../../services/uploads/fileStorageService";
 import { contaFinanceiraEfetivaId, parcelaDeContaContabilizada } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
 import { formatCurrency } from "../../utils/formatters";
@@ -31,8 +25,8 @@ type DREPayload = {
 function parseDrePeriodo(inicio?: unknown, fim?: unknown) {
   if (!inicio || !fim) return null;
 
-  const dataInicio = startOfDay(new Date(String(inicio)));
-  const dataFim = endOfDay(new Date(String(fim)));
+  const dataInicio = startOfDay(String(inicio));
+  const dataFim = endOfDay(String(fim));
 
   if (Number.isNaN(dataInicio.getTime()) || Number.isNaN(dataFim.getTime())) {
     return null;
@@ -982,6 +976,7 @@ export const getMediaMensalLancamentos = async (
         inicio: startOfMonth(mes),
         fim: endOfMonth(mes),
         label: mes.toLocaleDateString("pt-BR", {
+          timeZone: "America/Sao_Paulo",
           month: "short",
           year: "numeric",
         }),

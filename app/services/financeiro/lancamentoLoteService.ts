@@ -1,3 +1,4 @@
+import { startOfDay } from '../../helpers/financialDate'
 import fs from 'fs'
 import csvParser from 'csv-parser'
 import { parse as jsonToCsv } from 'json2csv'
@@ -66,10 +67,7 @@ function parseDateOrNull(value?: string) {
   const normalized = value?.trim()
   if (!normalized) return null
 
-  const safeValue = /^\d{4}-\d{2}-\d{2}$/.test(normalized)
-    ? `${normalized}T12:00:00`
-    : normalized
-  const date = new Date(safeValue)
+  const date = startOfDay(normalized)
   if (Number.isNaN(date.getTime())) {
     throw new Error(`Data inválida: ${value}`)
   }

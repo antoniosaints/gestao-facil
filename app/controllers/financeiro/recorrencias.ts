@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { startOfDay } from "date-fns";
+import { startOfDay } from '../../helpers/financialDate';
 
 import { prisma } from "../../utils/prisma";
 import { getCustomRequest } from "../../helpers/getCustomRequest";

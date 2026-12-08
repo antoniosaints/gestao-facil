@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { endOfDay, endOfMonth, startOfDay, startOfMonth } from "date-fns";
+import { endOfDay, endOfMonth, startOfDay, startOfMonth } from '../../helpers/financialDate';
 import type { Prisma } from "../../../generated";
 import { prisma } from "../../utils/prisma";
 import { parcelaDaContaFinanceira } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
@@ -80,7 +80,7 @@ function parseModalidade(value: unknown): FinanceiroModalidadeFiltro {
 function parseDateValue(value: unknown): Date | undefined {
   if (typeof value !== "string" || !value.trim()) return undefined;
 
-  const date = new Date(value);
+  const date = startOfDay(value);
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
@@ -239,7 +239,7 @@ export function getParcelaStatus(
 ): Exclude<FinanceiroStatusFiltro, "TODOS"> {
   if (parcela.pago) return "PAGO";
 
-  const vencimento = startOfDay(new Date(parcela.vencimento));
+  const vencimento = startOfDay(parcela.vencimento);
   const today = startOfDay(referenceDate);
 
   if (vencimento < today) return "ATRASADO";

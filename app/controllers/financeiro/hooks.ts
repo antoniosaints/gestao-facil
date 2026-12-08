@@ -1,4 +1,4 @@
-import dayjs from "dayjs";
+import { startOfDay } from "../../helpers/financialDate";
 import { prisma } from "../../utils/prisma";
 import { Prisma, StatusPagamentoFinanceiro } from "../../../generated";
 import { Request, Response } from "express";
@@ -6,7 +6,7 @@ import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { resolveLancamentoStatusFromParcelas, resolveLancamentoValoresFromParcelas } from "../../services/financeiro/parcelaFinanceiraPolicy";
 
 export const atualizarStatusLancamentos = async (idConta: number) => {
-  const hoje = dayjs().startOf("day").toDate();
+  const hoje = startOfDay(new Date());
   const lancamentos = await prisma.lancamentoFinanceiro.findMany({
     where: { contaId: idConta },
     include: {

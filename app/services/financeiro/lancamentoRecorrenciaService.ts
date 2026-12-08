@@ -1,4 +1,4 @@
-import { startOfDay } from "date-fns";
+import { startOfDay } from '../../helpers/financialDate';
 import type { Prisma, PrismaClient } from "../../../generated/client";
 import { prisma } from "../../utils/prisma";
 import { gerarIdUnicoComMetaFinal } from "../../helpers/generateUUID";

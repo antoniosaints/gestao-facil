@@ -1,5 +1,8 @@
+import { endOfDay } from '../../helpers/financialDate';
 import { Request, Response } from "express";
-import { eachDayOfInterval, eachMonthOfInterval, endOfMonth, format, isWithinInterval, startOfDay, startOfMonth } from "date-fns";
+import { isWithinInterval } from 'date-fns';
+import { eachDayOfInterval, eachMonthOfInterval, format } from '../../helpers/financialDate';
+import { endOfMonth, startOfDay, startOfMonth } from '../../helpers/financialDate';
 import { ptBR } from "date-fns/locale";
 import { prisma } from "../../utils/prisma";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
@@ -226,7 +229,7 @@ export const getDashboardFinanceiroVisaoGeral = async (
 
       starts.forEach((bucketStart) => {
         const bucketEnd = mode === "day"
-          ? new Date(new Date(bucketStart).setHours(23, 59, 59, 999))
+          ? endOfDay(bucketStart)
           : endOfMonth(bucketStart);
 
         labels.push(format(bucketStart, mode === "day" ? "dd/MM" : "MMM/yyyy", { locale: ptBR }));

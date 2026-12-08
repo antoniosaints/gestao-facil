@@ -1,4 +1,4 @@
-import { addDays, startOfDay } from "date-fns";
+import { addDays, startOfDay } from '../../helpers/financialDate';
 import { Prisma } from "../../../generated/client";
 import { prisma } from "../../utils/prisma";
 import { formatCurrency, formatDateToPtBR } from "../../utils/formatters";

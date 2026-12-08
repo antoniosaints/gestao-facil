@@ -1,17 +1,6 @@
+import { financialDateKey } from '../../helpers/financialDate';
 import Decimal from "decimal.js";
-import {
-  addMonths,
-  differenceInCalendarDays,
-  differenceInCalendarMonths,
-  endOfDay,
-  endOfMonth,
-  isFirstDayOfMonth,
-  isLastDayOfMonth,
-  startOfDay,
-  startOfMonth,
-  subDays,
-  subMonths,
-} from "date-fns";
+import { addMonths, differenceInCalendarDays, endOfDay, endOfMonth, startOfDay, startOfMonth, subDays, subMonths } from '../../helpers/financialDate';
 
 /// Regime de apuração do demonstrativo.
 /// - COMPETENCIA: reconhece pelo vencimento, incluindo parcelas ainda em aberto.
@@ -98,8 +87,10 @@ export function resolvePeriodoAnterior(inicio: Date, fim: Date) {
   const inicioDia = startOfDay(inicio);
   const fimDia = startOfDay(fim);
 
-  if (isFirstDayOfMonth(inicioDia) && isLastDayOfMonth(fimDia)) {
-    const meses = differenceInCalendarMonths(fimDia, inicioDia) + 1;
+  if (inicioDia.getTime() === startOfMonth(inicioDia).getTime() && financialDateKey(fimDia) === financialDateKey(endOfMonth(fimDia))) {
+    const [anoInicio, mesInicio] = financialDateKey(inicioDia).split('-').map(Number);
+    const [anoFim, mesFim] = financialDateKey(fimDia).split('-').map(Number);
+    const meses = (anoFim - anoInicio) * 12 + mesFim - mesInicio + 1;
     return {
       inicio: startOfMonth(subMonths(inicioDia, meses)),
       fim: endOfDay(endOfMonth(subMonths(fimDia, meses))),
@@ -263,11 +254,11 @@ export function montarSerieMensal(
 ): PontoMensal[] {
   const buckets = new Map<string, PontoMensal>();
 
-  let cursor = new Date(inicio.getFullYear(), inicio.getMonth(), 1);
-  const limite = new Date(fim.getFullYear(), fim.getMonth(), 1);
+  let cursor = startOfMonth(inicio);
+  const limite = startOfMonth(fim);
 
   while (cursor <= limite) {
-    const chave = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
+    const chave = financialDateKey(cursor).slice(0, 7);
     buckets.set(chave, {
       mes: chave,
       receitas: new Decimal(0),
@@ -281,7 +272,7 @@ export function montarSerieMensal(
     const data = getDataReconhecimento(parcela, regime);
     if (!data) continue;
 
-    const chave = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+    const chave = financialDateKey(data).slice(0, 7);
     const bucket = buckets.get(chave);
     if (!bucket) continue;
 

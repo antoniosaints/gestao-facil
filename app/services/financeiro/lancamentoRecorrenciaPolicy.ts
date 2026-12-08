@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, addYears, startOfDay } from "date-fns";
+import { addDays, addMonths, addWeeks, addYears, startOfDay } from '../../helpers/financialDate';
 
 export type FrequenciaRecorrencia =
   | "DIARIO"
@@ -66,7 +66,7 @@ export function avancarDataRecorrencia(
   frequencia: FrequenciaRecorrencia,
   intervaloDias?: number | null,
 ) {
-  const inicio = startOfDay(new Date(base));
+  const inicio = startOfDay(base);
 
   switch (frequencia) {
     case "DIARIO":
@@ -119,14 +119,14 @@ export function normalizarConfigRecorrencia(
   if (!dataInicioBruta || Number.isNaN(new Date(dataInicioBruta).getTime())) {
     throw new Error("Informe uma data de início válida para a recorrência.");
   }
-  const dataInicio = startOfDay(new Date(dataInicioBruta));
+  const dataInicio = startOfDay(dataInicioBruta);
 
   let dataFim: Date | null = null;
   if (payload.dataFim) {
     if (Number.isNaN(new Date(payload.dataFim).getTime())) {
       throw new Error("Informe uma data de fim válida para a recorrência.");
     }
-    dataFim = startOfDay(new Date(payload.dataFim));
+    dataFim = startOfDay(payload.dataFim);
     if (dataFim < dataInicio) {
       throw new Error("A data de fim da recorrência deve ser posterior à data de início.");
     }

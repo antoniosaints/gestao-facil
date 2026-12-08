@@ -1,5 +1,10 @@
 # Services
 
+## Dias financeiros em Brasília
+
+Os serviços de `financeiro` usam `app/helpers/financialDate.ts` para operações de calendário em UTC-3. Normalize diretamente o valor recebido (inclusive `YYYY-MM-DD`) antes de calcular parcelas, recorrências, pagamentos, atrasos ou períodos. Evite passar dias civis por `new Date(valor)` ou usar `startOfDay` do fuso do processo: um lançamento noturno pode mudar de dia em um servidor UTC. A persistência mantém `Date`/ISO UTC com a meia-noite de Brasília representada por `03:00:00Z`; instantes técnicos e credenciais de gateway não são datas de negócio.
+
+
 ## Papel da pasta
 `services` concentra integrações, enfileiramento e regras especializadas que precisam ser reaproveitadas fora de um único controller.
 

@@ -5,6 +5,7 @@ import { updateContaSchema } from "../../schemas/contas";
 
 export const idSchema = z.number().int().positive();
 export const dateSchema = z.string().datetime({ offset: true });
+export const financialDateSchema = dateSchema.or(z.string().date());
 export const nonempty = z.string().trim().min(1).max(191);
 const text = z.string().max(191).nullable();
 const notEmpty = (data: object) => Object.keys(data).length > 0;
@@ -78,34 +79,34 @@ export const servicoAvancadoSchema = z.object({
 export const metodoFinanceiro = z.enum(["DINHEIRO", "DEBITO", "CREDITO", "BOLETO", "DEPOSITO", "TRANSFERENCIA", "CHEQUE", "PIX"]);
 export const recorrenciaSchema = z.object({
   frequencia: z.enum(["DIARIO", "SEMANAL", "QUINZENAL", "MENSAL", "TRIMESTRAL", "SEMESTRAL", "ANUAL", "PERSONALIZADO"]),
-  intervaloDias: z.number().int().positive().nullable(), dataInicio: dateSchema, dataFim: dateSchema.nullable(),
+  intervaloDias: z.number().int().positive().nullable(), dataInicio: financialDateSchema, dataFim: financialDateSchema.nullable(),
   minimoGerado: z.number().int().min(1).max(24), maximoEmAberto: z.number().int().min(1).max(60),
   geracaoAutomatica: z.boolean(), diasAntecedencia: z.number().int().min(0).max(365), valorParcela: money.refine(n => n > 0),
 }).strict();
 export const pagamentoSchema = z.object({
-  metodoPagamento: metodoFinanceiro, dataPagamento: dateSchema,
+  metodoPagamento: metodoFinanceiro, dataPagamento: financialDateSchema,
   contaPagamento: idSchema.nullable().optional(), valorRecebido: money.refine(n => n > 0).optional(),
-  criarSaldoPendente: z.boolean().optional(), novoVencimento: dateSchema.optional(),
+  criarSaldoPendente: z.boolean().optional(), novoVencimento: financialDateSchema.optional(),
 }).strict().refine(data => !data.criarSaldoPendente || !!data.novoVencimento, "Informe o vencimento do saldo pendente.");
-export const parcelaSchema = z.object({ valor: money.refine(n => n > 0), vencimento: dateSchema,
+export const parcelaSchema = z.object({ valor: money.refine(n => n > 0), vencimento: financialDateSchema,
   descricao: text.optional(), contaFinanceira: idSchema.nullable().optional(), formaPagamento: metodoFinanceiro.nullable().optional(),
 }).strict();
-export const parcelaAtualizacaoSchema = z.object({ valor: money.refine(n => n > 0), vencimento: dateSchema,
+export const parcelaAtualizacaoSchema = z.object({ valor: money.refine(n => n > 0), vencimento: financialDateSchema,
   escopo: z.enum(["ATUAL", "TODAS", "PENDENTES", "PAGAS", "ATUAL_EM_DIANTE", "ATUAL_PARA_TRAS"]).default("ATUAL"),
 }).strict();
 export const contaSchema = z.object({ nome: nonempty, saldoInicial: decimalField(2, 10, false, true), ignorarNosCalculos: z.boolean().optional(), corDestaque: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable() }).strict();
 export const contaPatchSchema = contaSchema.pick({ nome: true, corDestaque: true, ignorarNosCalculos: true }).partial().strict().refine(notEmpty, "Informe campos para alterar.");
 export const categoriaSchema = z.object({ id: idSchema.optional(), nome: nonempty, categoriaPai: idSchema.nullable() }).strict();
 export const moverCategoriaSchema = z.object({ parentId: idSchema.nullable() }).strict();
-const filtrosTransferencia = z.object({ inicio: dateSchema.optional(), fim: dateSchema.optional(), status: z.enum(["TODOS", "PAGO", "PENDENTE", "ATRASADO"]).optional(), tipo: z.enum(["TODOS", "RECEITA", "DESPESA"]).optional(), categoriaId: idSchema.optional(), clienteId: idSchema.optional(), search: z.string().max(191).optional() }).strict();
+const filtrosTransferencia = z.object({ inicio: financialDateSchema.optional(), fim: financialDateSchema.optional(), status: z.enum(["TODOS", "PAGO", "PENDENTE", "ATRASADO"]).optional(), tipo: z.enum(["TODOS", "RECEITA", "DESPESA"]).optional(), categoriaId: idSchema.optional(), clienteId: idSchema.optional(), search: z.string().max(191).optional() }).strict();
 export const transferenciaSchema = z.discriminatedUnion("modo", [
-  z.object({ modo: z.literal("GERAR_FINANCEIRO"), contaOrigemId: idSchema, contaDestinoId: idSchema, valor: money.refine(n => n > 0), data: dateSchema, descricao: nonempty }).strict(),
+  z.object({ modo: z.literal("GERAR_FINANCEIRO"), contaOrigemId: idSchema, contaDestinoId: idSchema, valor: money.refine(n => n > 0), data: financialDateSchema, descricao: nonempty }).strict(),
   z.object({ modo: z.literal("MOVER_LANCAMENTOS"), contaOrigemId: idSchema, contaDestinoId: idSchema, filtros: filtrosTransferencia }).strict(),
 ]);
 export const transferenciaPreviewSchema = z.object({ contaOrigemId: idSchema, filtros: filtrosTransferencia }).strict();
 export const cobrancaSchema = z.object({ type: z.enum(["PIX", "BOLETO", "LINK"]), value: money.refine(n => n > 0), gateway: z.literal("mercadopago"), clienteId: idSchema.optional(), vinculo: z.object({ id: idSchema, tipo: z.enum(["parcela", "venda", "os"]) }).strict() }).strict();
 export const cobrancaAcaoSchema = z.object({ cobrancaId: idSchema }).strict();
-export const ajusteSaldoSchema = z.object({ contaFinanceiraId: idSchema, modo: z.enum(["AJUSTE_INTERNO", "LANCAR_FINANCEIRO"]), saldoInformado: decimalField(2, 10), data: dateSchema, descricao: nonempty }).strict();
+export const ajusteSaldoSchema = z.object({ contaFinanceiraId: idSchema, modo: z.enum(["AJUSTE_INTERNO", "LANCAR_FINANCEIRO"]), saldoInformado: decimalField(2, 10), data: financialDateSchema, descricao: nonempty }).strict();
 export const empresaSchema = updateContaSchema.partial().strict().refine(notEmpty, "Informe campos para alterar.");
 
 export const parametrosFields = {

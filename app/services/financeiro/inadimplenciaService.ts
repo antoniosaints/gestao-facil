@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, startOfDay } from "date-fns";
+import { addDays, differenceInCalendarDays, startOfDay } from '../../helpers/financialDate';
 import Decimal from "decimal.js";
 
 import { parcelaDeContaContabilizada } from "./contaFinanceiraCalculosPolicy";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { money } from "../produtos/schemas";
-import { recorrenciaSchema, servicoFields, pessoaAvancadoFields } from "../operacoes/schemas";
+import { financialDateSchema, recorrenciaSchema, servicoFields, pessoaAvancadoFields } from "../operacoes/schemas";
 
 export const servicoSchema = z.object({
   id: z.number().int().positive().optional(),
@@ -24,11 +24,11 @@ export const lancamentoSchema = z.object({
   categoriaId: z.number().int().positive(),
   contasFinanceiroId: z.number().int().positive().nullable().optional(),
   clienteId: z.number().int().positive().nullable().optional(),
-  dataLancamento: z.string().datetime({ offset: true }),
+  dataLancamento: financialDateSchema,
   formaPagamento: z.enum(["DINHEIRO", "DEBITO", "CREDITO", "BOLETO", "DEPOSITO", "TRANSFERENCIA", "CHEQUE", "PIX"]),
   lancamentoEfetivado: z.boolean(),
   tipoLancamentoModo: z.enum(["AVISTA", "PARCELADO", "RECORRENTE"]).optional(),
-  valorEntrada: money.optional(), dataEntrada: z.string().datetime({ offset: true }).nullable().optional(),
+  valorEntrada: money.optional(), dataEntrada: financialDateSchema.nullable().optional(),
   desconto: money.optional(), parcelas: z.number().int().min(1).max(360).optional(),
   periodoParcelamento: z.enum(["MENSAL", "SEMANAL", "DIARIO", "QUINZENAL", "PERSONALIZADO"]).optional(),
   intervaloDiasPersonalizado: z.number().int().positive().nullable().optional(),
@@ -41,7 +41,7 @@ export const lancamentoSchema = z.object({
 // editable set explicit rather than pretending it is a PATCH.
 export const lancamentoBasicoSchema = z.object({
   descricao: z.string().trim().min(1).max(191),
-  dataLancamento: z.string().datetime({ offset: true }),
+  dataLancamento: financialDateSchema,
   categoriaId: z.number().int().positive(),
   contasFinanceiroId: z.number().int().positive(),
   clienteId: z.number().int().positive().nullable(),

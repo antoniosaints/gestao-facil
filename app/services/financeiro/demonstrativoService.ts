@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { startOfMonth, subMonths } from "date-fns";
+import { startOfMonth, subMonths } from '../../helpers/financialDate';
 import { parcelaDaContaFinanceira, parcelaDeContaContabilizada } from "./contaFinanceiraCalculosPolicy";
 import { prisma } from "../../utils/prisma";
 import {

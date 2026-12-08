@@ -1,8 +1,10 @@
+import { endOfDay, endOfMonth, financialDateKey, formatFinancialDate } from '../../helpers/financialDate';
 import { registrarPagamentoSePendente } from "../../services/financeiro/parcelaPagamentoService";
 import { Request, Response } from "express";
 import Decimal from "decimal.js";
 import dayjs from "dayjs";
-import { addHours, differenceInCalendarDays, startOfDay } from "date-fns";
+import { addHours } from 'date-fns';
+import { differenceInCalendarDays, startOfDay } from '../../helpers/financialDate';
 import PDFDocument from "pdfkit";
 import { prisma } from "../../utils/prisma";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
@@ -82,8 +84,8 @@ export const updateParcela = async (req: Request, res: Response): Promise<any> =
       return res.status(404).json({ message: "Parcela não encontrada." });
     }
 
-    const novaDataBase = startOfDay(new Date(req.body.vencimento));
-    const diffDias = differenceInCalendarDays(novaDataBase, startOfDay(new Date(parcela.vencimento)));
+    const novaDataBase = startOfDay(req.body.vencimento);
+    const diffDias = differenceInCalendarDays(novaDataBase, startOfDay(parcela.vencimento));
     const novoValor = new Decimal(req.body.valor);
 
     const parcelasLancamento = await prisma.parcelaFinanceiro.findMany({
@@ -156,7 +158,7 @@ export const adicionarParcela = async (req: Request, res: Response): Promise<any
     await assertMovimentacaoEditavel(customData.contaId, "lancamento", Number(req.params.id));
     const lancamentoId = Number(req.params.id);
     const valor = new Decimal(req.body?.valor || 0);
-    const vencimento = req.body?.vencimento ? startOfDay(new Date(req.body.vencimento)) : null;
+    const vencimento = req.body?.vencimento ? startOfDay(req.body.vencimento) : null;
     const descricao = typeof req.body?.descricao === "string" && req.body.descricao.trim()
       ? req.body.descricao.trim()
       : null;
@@ -326,10 +328,8 @@ export const getLancamentosMensal = async (
       return res.status(400).json({ error: "Informe o mês no formato YYYY-MM" });
     }
 
-    const inicio = startOfDay(new Date(`${mes}-01T00:00:00`));
-    const fim = startOfDay(new Date(inicio));
-    fim.setMonth(fim.getMonth() + 1);
-    fim.setMilliseconds(-1);
+    const inicio = startOfDay(`${mes}-01`);
+    const fim = endOfMonth(inicio);
 
     const filters = parseFinanceiroFilters(req);
     const saldoCompleto = req.query.saldoCompleto === "1" || req.query.saldoCompleto === "true";
@@ -448,7 +448,7 @@ export const getLancamentosMensal = async (
       .reduce((acc, parcela) => acc + (parcela.lancamento.tipo === "RECEITA" ? decimalToNumber(parcela.valor) : -decimalToNumber(parcela.valor)), 0);
 
     const agrupado = parcelasDoMes.reduce((acc, parcela) => {
-      const dia = parcela.vencimento.toISOString().split("T")[0];
+      const dia = financialDateKey(parcela.vencimento);
 
       if (!acc[dia]) {
         acc[dia] = {
@@ -546,8 +546,7 @@ export const getLancamentosMensal = async (
       .sort((a, b) => a.dia.getTime() - b.dia.getTime())
       .map((dia) => {
         const inicioDia = startOfDay(dia.dia);
-        const fimDia = new Date(inicioDia);
-        fimDia.setHours(23, 59, 59, 999);
+        const fimDia = endOfDay(inicioDia);
 
         dia.entradasRealizadas = parcelasParaResumoSaldo
           .filter((parcela) => parcela.lancamento.tipo === "RECEITA" && parcela.pago && parcela.dataPagamento && parcela.dataPagamento >= inicioDia && parcela.dataPagamento <= fimDia)
@@ -602,7 +601,7 @@ export const getLancamentosMensal = async (
       .reduce((acc, parcela) => acc + decimalToNumber(parcela.valor), 0);
 
     const referenciaSaldo =
-      inicio.getMonth() === hoje.getMonth() && inicio.getFullYear() === hoje.getFullYear()
+      financialDateKey(inicio).slice(0, 7) === financialDateKey(hoje).slice(0, 7)
         ? hoje
         : fim;
 
@@ -701,7 +700,7 @@ export const updateLancamentoBasico = async (
 
     const descricao = typeof req.body?.descricao === "string" ? req.body.descricao.trim() : "";
     const dataLancamento = req.body?.dataLancamento
-      ? startOfDay(new Date(req.body.dataLancamento))
+      ? startOfDay(req.body.dataLancamento)
       : null;
     const categoriaId = Number(req.body?.categoriaId);
     const contasFinanceiroId = Number(req.body?.contasFinanceiroId);
@@ -1186,7 +1185,7 @@ export const pagarParcela = async (
     const criarSaldoPendente = Boolean(req.body.criarSaldoPendente) && valorRecebido.lt(parcela.valor);
     const saldoPendente = criarSaldoPendente ? new Decimal(parcela.valor).minus(valorRecebido) : new Decimal(0);
     const novoVencimento = criarSaldoPendente
-      ? startOfDay(new Date(req.body.novoVencimento))
+      ? startOfDay(req.body.novoVencimento)
       : null;
     if (criarSaldoPendente && (!novoVencimento || Number.isNaN(novoVencimento.getTime()))) {
       return res.status(400).json({ message: "Informe a data da nova parcela para o valor pendente." });
@@ -1202,7 +1201,7 @@ export const pagarParcela = async (
           // saldo pendente, ele existe somente na nova parcela criada abaixo.
           valor: valorRecebido,
           formaPagamento: req.body.metodoPagamento,
-          dataPagamento: startOfDay(new Date(req.body.dataPagamento)),
+          dataPagamento: startOfDay(req.body.dataPagamento),
           contaFinanceira: contaPagamento,
         });
 
@@ -1384,7 +1383,7 @@ export const pagarMultiplasParcelas = async (
   }
 
   try {
-    const dataPagamento = startOfDay(new Date(req.body?.dataPagamento || new Date()));
+    const dataPagamento = startOfDay(req.body?.dataPagamento || new Date());
     if (Number.isNaN(dataPagamento.getTime())) {
       return res.status(400).json({ message: "Informe uma data de pagamento válida." });
     }
@@ -1637,9 +1636,9 @@ export const listarParcelas = async (
         },
         vencimento: {
           gte: vencimentoInicio
-            ? new Date(vencimentoInicio as string)
+            ? startOfDay(vencimentoInicio as string)
             : undefined,
-          lte: vencimentoFim ? new Date(vencimentoFim as string) : undefined,
+          lte: vencimentoFim ? endOfDay(vencimentoFim as string) : undefined,
         },
       },
       include: {
@@ -1711,7 +1710,7 @@ export const gerarReciboPdf = async (
   doc.text(`Categoria: ${parcela.lancamento.categoria.nome}`);
   doc.text(`Valor: R$ ${parcela.valor.toFixed(2)}`);
   doc.text(
-    `Data do Pagamento: ${dayjs(parcela.dataPagamento).format("DD/MM/YYYY")}`
+    `Data do Pagamento: ${formatFinancialDate(parcela.dataPagamento!)}`
   );
   doc.text(`Forma de Pagamento: ${parcela.lancamento.formaPagamento}`);
   doc.text(`Conta: ${parcela.lancamento.ContasFinanceiro?.nome}`);

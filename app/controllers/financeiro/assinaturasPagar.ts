@@ -13,7 +13,7 @@ import {
   garantirLancamentoAtualAssinaturaPagar,
 } from '../../services/financeiro/assinaturasPagarService'
 import { decimalToNumber } from './queryFilters'
-import { startOfDay } from 'date-fns'
+import { startOfDay } from '../../helpers/financialDate';
 
 const assinaturaPagarLinkSchema = z.object({
   titulo: z.string().trim().min(1, 'Informe o título do link.'),

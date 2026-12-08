@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import dayjs from "dayjs";
+import { startOfDay } from "../../helpers/financialDate";
 
 export type ParcelaStatusInput = {
   pago: boolean;
@@ -124,11 +124,11 @@ export function resolveLancamentoStatusFromParcelas(
 ) {
   if (!parcelas.length) return "PENDENTE" as const;
 
-  const hoje = dayjs(referenceDate).startOf("day").toDate();
+  const hoje = startOfDay(referenceDate);
   const totalParcelas = parcelas.length;
   const parcelasPagas = parcelas.filter((parcela) => parcela.pago).length;
   const parcelasVencidas = parcelas.filter(
-    (parcela) => !parcela.pago && dayjs(parcela.vencimento).isBefore(hoje),
+    (parcela) => !parcela.pago && startOfDay(parcela.vencimento) < hoje,
   ).length;
 
   if (parcelasPagas === totalParcelas) return "PAGO" as const;

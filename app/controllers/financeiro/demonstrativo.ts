@@ -1,11 +1,11 @@
 import { Request, Response } from "express";
 import Decimal from "decimal.js";
 import PDFDocument from "pdfkit";
-import { endOfDay, format as formatDate, startOfDay } from "date-fns";
+import { format as formatDate } from '../../helpers/financialDate';
+import { endOfDay, startOfDay } from '../../helpers/financialDate';
 
 import { prisma } from "../../utils/prisma";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
-import { parseDataFiltro } from "../../helpers/periodo";
 import { handleError } from "../../utils/handleError";
 import { ResponseHandler } from "../../utils/response";
 import { resolveRenderableImageSource } from "../../services/uploads/fileStorageService";
@@ -25,8 +25,8 @@ function parseFiltros(req: Request): FiltrosDemonstrativo | null {
   const { inicio, fim } = req.query;
   if (!inicio || !fim) return null;
 
-  const dataInicio = startOfDay(parseDataFiltro(String(inicio)));
-  const dataFim = endOfDay(parseDataFiltro(String(fim)));
+  const dataInicio = startOfDay(String(inicio));
+  const dataFim = endOfDay(String(fim));
 
   if (Number.isNaN(dataInicio.getTime()) || Number.isNaN(dataFim.getTime())) return null;
   if (dataFim < dataInicio) return null;

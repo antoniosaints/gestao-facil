@@ -1,4 +1,5 @@
-import { endOfDay, isAfter, isBefore, startOfDay } from "date-fns";
+import { isAfter, isBefore } from 'date-fns';
+import { endOfDay, startOfDay } from '../../helpers/financialDate';
 import { prisma } from "../../utils/prisma";
 import type { Prisma } from "../../../generated/client";
 
@@ -49,7 +50,7 @@ export async function assertLancamentoDateAllowed(contaId: number, dataReferenci
   }
 
   const hoje = startOfDay(new Date());
-  const data = startOfDay(new Date(dataReferencia));
+  const data = startOfDay(dataReferencia);
 
   if (Number.isNaN(data.getTime())) {
     throw new Error("Informe uma data válida para o lançamento.");
@@ -72,7 +73,7 @@ export async function assertFutureSettlementAllowed(contaId: number, datas: Arra
   const limite = endOfDay(new Date());
   const possuiDataFutura = datas.some((value) => {
     if (!value) return false;
-    const data = new Date(value);
+    const data = startOfDay(value);
     if (Number.isNaN(data.getTime())) return false;
     return isAfter(data, limite);
   });

@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, startOfDay } from "date-fns";
+import { differenceInCalendarDays, startOfDay } from '../../helpers/financialDate';
 
 export type FinancialDueNotificationMilestone = "D3" | "D1" | "D0" | "D1_APOS";
 export type FinancialDueNotificationSourceType =

@@ -1,5 +1,14 @@
 # Backend do Gestão Fácil
 
+## Datas dos lançamentos financeiros
+
+O financeiro usa dias de Brasília em **UTC-3**, independentemente do fuso do servidor. `app/helpers/financialDate.ts` concentra início/fim de dia e mês, aritmética de parcelas/recorrências, agrupamentos e formatação. Criação, edição, entrada, vencimento, pagamento, filtros, status e relatórios reutilizam essa regra. Um instante `2026-12-08T02:30:00Z` pertence ao dia **07/12/2026** e é normalizado para `2026-12-07T03:00:00.000Z` (meia-noite UTC-3).
+
+Os endpoints financeiros aceitam `YYYY-MM-DD` como dia civil e preservam a compatibilidade com ISO contendo fuso; o Modo Fácil aplica o mesmo contrato aos lançamentos, parcelas e recorrências. Strings ISO sem fuso são interpretadas como horário de Brasília nos helpers financeiros. Datas técnicas como `createdAt` continuam sendo instantes. Não é necessário configurar `TZ` nem alterar o schema do banco. Esta correção não reescreve registros históricos: lançamentos já gravados no dia errado exigem conferência individual da data pretendida.
+
+Regressão de fuso (UTC, Brasília, Los Angeles e Tóquio), gravação e políticas: `node --import tsx --test --test-force-exit app/services/financeiro/financialDatePolicy.test.ts`. O encerramento forçado permite finalizar o runner após os testes, pois imports dos serviços inicializam conexões de filas.
+
+
 API principal do sistema, workers assíncronos, integrações externas e partes legadas renderizadas no servidor.
 
 ## Pagamento do cliente no Ourive

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../../utils/prisma";
-import { eachMonthOfInterval, endOfDay, endOfMonth, startOfDay, startOfMonth, subMonths } from "date-fns";
+import { eachMonthOfInterval } from '../../helpers/financialDate';
+import { endOfDay, endOfMonth, startOfDay, startOfMonth, subMonths } from '../../helpers/financialDate';
 import Decimal from "decimal.js";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { contaFinanceiraEfetivaId, parcelaDeContaContabilizada } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
@@ -334,10 +335,10 @@ export const graficoSaldoMensal = async (
   }
 
   const inicioPeriodo = req.query.inicio
-    ? startOfDay(new Date(String(req.query.inicio)))
+    ? startOfDay(String(req.query.inicio))
     : startOfMonth(subMonths(new Date(), 5));
   const fimPeriodo = req.query.fim
-    ? endOfDay(new Date(String(req.query.fim)))
+    ? endOfDay(String(req.query.fim))
     : endOfMonth(new Date());
 
   if (Number.isNaN(inicioPeriodo.getTime()) || Number.isNaN(fimPeriodo.getTime()) || inicioPeriodo > fimPeriodo) {
@@ -346,6 +347,7 @@ export const graficoSaldoMensal = async (
 
   const meses = eachMonthOfInterval({ start: inicioPeriodo, end: fimPeriodo }).map((ref) => ({
     label: ref.toLocaleDateString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
       month: "short",
       year: "numeric",
     }),
@@ -423,6 +425,7 @@ export const graficoReceitaDespesaMensal = async (
     const ref = subMonths(new Date(), 5 - i);
     return {
       label: ref.toLocaleDateString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
         month: "short",
         year: "numeric",
       }),

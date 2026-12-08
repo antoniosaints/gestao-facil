@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, startOfDay } from "date-fns";
+import { differenceInCalendarDays, startOfDay } from '../../helpers/financialDate';
 
 /**
  * Regras puras (sem I/O) do menu de Inadimplência: resolvem QUAL agenda de lembretes
