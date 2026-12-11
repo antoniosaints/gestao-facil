@@ -689,6 +689,7 @@ export class PlanejamentoFinanceiroService {
       tipo: "DESPESA",
       origemSistema: { notIn: ["EMPRESTIMO", "CAIXINHA", "CARTAO"] },
       ignorado: false,
+      recorrencia: { is: null },
       parcelas: {
         some: {},
         none: {
@@ -699,7 +700,12 @@ export class PlanejamentoFinanceiroService {
           ],
         },
       },
-      ...(search ? { descricao: { contains: search } } : {}),
+      ...(search.trim()
+        ? { OR: [
+            { descricao: { contains: search.trim() } },
+            { Uid: { contains: search.trim() } },
+          ] }
+        : {}),
     };
     const [items, total] = await Promise.all([
       this.db.lancamentoFinanceiro.findMany({
@@ -714,7 +720,7 @@ export class PlanejamentoFinanceiroService {
         },
         take: 15,
         skip: (page - 1) * 15,
-        orderBy: { dataLancamento: "desc" },
+        orderBy: [{ dataLancamento: "desc" }, { id: "desc" }],
       }),
       this.db.lancamentoFinanceiro.count({ where }),
     ]);

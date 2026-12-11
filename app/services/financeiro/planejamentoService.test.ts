@@ -29,7 +29,7 @@ function setup() {
   return {service:new PlanejamentoFinanceiroService(db as PrismaClient),state:()=>state,db}
 }
 const movement=(overrides:any={})=>({chaveOperacao:randomUUID(),tipo:'DEPOSITO' as const,valor:20,data:today,contaFinanceiraId:12,...overrides})
-test('depósito entre contas mantém o total e move os valores para a reserva',async()=>{const {service,state}=setup();await service.movimentar(10,7,1,movement());assert.equal(state().boxes[0].saldo,'120');assert.equal(state().ledger.length,2);assert.deepEqual(state().ledger.map((r:any)=>[r.contasFinanceiroId,r.tipo]),[[11,'RECEITA'],[12,'DESPESA']]);assert.ok(state().ledger.every((r:any)=>r.parcelas.create.pago))})
+test('depósito entre contas move os valores para a reserva e registra a saída operacional',async()=>{const {service,state}=setup();await service.movimentar(10,7,1,movement());assert.equal(state().boxes[0].saldo,'120');assert.equal(state().ledger.length,2);assert.deepEqual(state().ledger.map((r:any)=>[r.contasFinanceiroId,r.tipo]),[[11,'RECEITA'],[12,'DESPESA']]);assert.ok(state().ledger.every((r:any)=>r.parcelas.create.pago))})
 test('entrada e gasto diretos geram somente o lançamento necessário',async()=>{const{service,state}=setup();await service.movimentar(10,7,1,movement({contaFinanceiraId:null}));await service.movimentar(10,7,1,movement({tipo:'SAQUE',valor:10,contaFinanceiraId:null}));assert.equal(state().boxes[0].saldo,'110');assert.deepEqual(state().ledger.map((r:any)=>r.tipo),['RECEITA','DESPESA'])})
 test('repetir a mesma operação não duplica dinheiro e alterar o valor com a mesma chave falha',async()=>{const{service,state}=setup(),input=movement();await service.movimentar(10,7,1,input);await service.movimentar(10,7,1,input);assert.equal(state().boxes[0].saldo,'120');assert.equal(state().movements.length,1);await assert.rejects(service.movimentar(10,7,1,{...input,valor:30}),/outros dados/);assert.equal(state().boxes[0].saldo,'120')})
 test('dois saques não permitem gastar além do saldo',async()=>{const{service,state}=setup();const results=await Promise.allSettled([service.movimentar(10,7,1,movement({tipo:'SAQUE',valor:70})),service.movimentar(10,7,1,movement({tipo:'SAQUE',valor:70}))]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(state().boxes[0].saldo,'30');assert.equal(state().ledger.length,2)})
@@ -41,3 +41,45 @@ test('pagamento com baixa efetiva somente as parcelas da fatura e é idempotente
 test('sem baixa os itens permanecem pendentes e podem ser efetivados depois sem novo pagamento',async()=>{const{service,state}=setup();await service.vincular(10,20,30);await service.pagarFatura(10,50,{chaveOperacao:randomUUID(),data:today,contaFinanceiraId:12,efetivarLancamentos:false});assert.equal(state().installments[0].pago,false);await service.efetivarFatura(10,50);await service.efetivarFatura(10,50);assert.equal(state().installments[0].pago,true);assert.equal(state().ledger.length,2)})
 test('pagamento fora do escopo e desvínculo de fatura paga são rejeitados',async()=>{const{service,state}=setup();await service.vincular(10,20,30);const input={chaveOperacao:randomUUID(),data:today,contaFinanceiraId:12,efetivarLancamentos:true};await assert.rejects(service.pagarFatura(99,50,input),/Fatura/);await service.pagarFatura(10,50,input);await assert.rejects(service.desvincular(10,30),/fatura paga/);assert.equal(state().links.length,2)})
 test('desvínculo restaura conta e vencimentos sem movimentar dinheiro',async()=>{const{service,state}=setup();await service.vincular(10,20,30);await service.desvincular(10,30);assert.equal(state().links.length,0);assert.equal(state().installments[0].contaFinanceira,12);assert.equal(financialDateKey(state().installments[0].vencimento),'2026-12-01');assert.equal(state().invoices[0].valor,'0');assert.equal(state().ledger.length,0)})
+
+
+test('lista despesas elegíveis sem filtro de período e pesquisa também pelo código', async () => {
+  const { service, db } = setup();
+  let consulta: any;
+  db.lancamentoFinanceiro.findMany = async (query: any) => {
+    consulta = query;
+    return [{ id: 30, Uid: 'FIN30', descricao: 'Compra antiga', valorTotal: '200.50', dataLancamento: new Date('2020-01-10T03:00:00Z'), _count: { parcelas: 2 } }];
+  };
+  db.lancamentoFinanceiro.count = async ({ where }: any) => {
+    assert.deepEqual(where, consulta.where);
+    return 16;
+  };
+  const result = await service.lancamentosDisponiveis(10, '  FIN30  ', 2);
+  assert.equal(consulta.where.contaId, 10);
+  assert.equal(consulta.where.tipo, 'DESPESA');
+  assert.deepEqual(consulta.where.recorrencia, { is: null });
+  assert.equal(consulta.where.dataLancamento, undefined);
+  assert.deepEqual(consulta.where.OR, [{ descricao: { contains: 'FIN30' } }, { Uid: { contains: 'FIN30' } }]);
+  assert.deepEqual(consulta.where.parcelas.none.OR, [{ pago: true }, { ignorado: true }, { cartaoVinculo: { isNot: null } }]);
+  assert.deepEqual(consulta.where.origemSistema.notIn, ['EMPRESTIMO', 'CAIXINHA', 'CARTAO']);
+  assert.equal(consulta.skip, 15);
+  assert.equal(result.totalPages, 2);
+  assert.equal(result.items[0].dataLancamento, '2020-01-10');
+  assert.equal(result.items[0].valorTotal, 200.5);
+});
+
+test('vínculo recusa registros gerenciados, recorrentes, pagos ou ignorados', async () => {
+  for (const origem of ['EMPRESTIMO', 'CAIXINHA', 'CARTAO']) {
+    const { service, state } = setup();
+    state().entries[0].origemSistema = origem;
+    await assert.rejects(service.vincular(10, 20, 30), /despesa avulsa ou parcelada/);
+  }
+  for (const field of ['pago', 'ignorado']) {
+    const { service, state } = setup();
+    state().installments[0][field] = true;
+    await assert.rejects(service.vincular(10, 20, 30), /parcelas pendentes e ativas/);
+  }
+  const { service, state } = setup();
+  state().entries[0].recorrencia = { ativo: true };
+  await assert.rejects(service.vincular(10, 20, 30), /despesa avulsa ou parcelada/);
+});

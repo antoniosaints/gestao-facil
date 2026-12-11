@@ -21,6 +21,14 @@ Para instalar em um ambiente aprovado, aplique `20261211140000_api_integracoes` 
 
 Validação: `npm run test:api`, `npm run type-check` e `npm run build`. Os testes de política não usam banco de dados e verificam permissões, expiração, revogação, vínculo à conta, falhas de autenticação, schemas e o contrato OpenAPI. A criação real e a concorrência das transações também precisam de validação em banco MySQL isolado antes da publicação.
 
+## Painel financeiro e planejamento
+
+O painel `/lancamentos/dashboard/visao-geral` resume apenas contas de finalidade `OPERACIONAL`. Contas técnicas `CAIXINHA` e `CARTAO` não aparecem em `contas` nem entram no saldo inicial, indicadores ou gráficos. O saldo reservado é consultado separadamente em caixinhas. Depósitos/saques entre uma conta e uma caixinha e pagamentos de fatura continuam contabilizando o lado operacional; a contrapartida técnica não duplica valores. Contas operacionais com `ignorarNosCalculos` permanecem no resumo individual, fora dos totais gerais. A conta da parcela prevalece sobre a do lançamento, inclusive ao excluir controles técnicos.
+
+`/lancamentos/cartoes/lancamentos-disponiveis` pagina todas as despesas avulsas ou parceladas elegíveis da conta autenticada, sem recorte de período, com busca por descrição ou `Uid`. Todas as parcelas precisam estar pendentes, ativas e sem vínculo de cartão. Recorrências e movimentações gerenciadas de empréstimos, caixinhas e pagamentos de cartão não são oferecidas para vínculo.
+
+Regressões: `node --import tsx --test app/controllers/financeiro/dashboard.test.ts app/services/financeiro/planejamentoService.test.ts app/services/financeiro/planejamentoPolicy.test.ts` (dados simulados, sem banco).
+
 ## Datas dos lançamentos financeiros
 
 O financeiro usa dias de Brasília em **UTC-3**, independentemente do fuso do servidor. `app/helpers/financialDate.ts` concentra início/fim de dia e mês, aritmética de parcelas/recorrências, agrupamentos e formatação. Criação, edição, entrada, vencimento, pagamento, filtros, status e relatórios reutilizam essa regra. Um instante `2026-12-08T02:30:00Z` pertence ao dia **07/12/2026** e é normalizado para `2026-12-07T03:00:00.000Z` (meia-noite UTC-3).

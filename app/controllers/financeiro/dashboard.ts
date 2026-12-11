@@ -59,6 +59,7 @@ export const getDashboardFinanceiroVisaoGeral = async (
           nome: true,
           saldoInicial: true,
           ignorarNosCalculos: true,
+          finalidade: true,
           icone: true,
           corDestaque: true,
         },
@@ -137,8 +138,11 @@ export const getDashboardFinanceiroVisaoGeral = async (
     ]);
 
     const hoje = startOfDay(new Date());
-    const contasIgnoradas = new Set(contasFinanceiras.filter((conta) => conta.ignorarNosCalculos).map((conta) => conta.id));
-    const saldoInicialTotal = contasFinanceiras
+    // As contas de reserva/controle são escrituração interna do planejamento.
+    // Só o lado operacional de depósitos, saques e pagamentos compõe o painel.
+    const contasOperacionais = contasFinanceiras.filter((conta) => conta.finalidade === "OPERACIONAL");
+    const contasIgnoradas = new Set(contasFinanceiras.filter((conta) => conta.ignorarNosCalculos || conta.finalidade !== "OPERACIONAL").map((conta) => conta.id));
+    const saldoInicialTotal = contasOperacionais
       .filter((conta) => !conta.ignorarNosCalculos)
       .reduce((acc, conta) => acc + decimalToNumber(conta.saldoInicial), 0);
 
@@ -327,7 +331,7 @@ export const getDashboardFinanceiroVisaoGeral = async (
       ],
     };
 
-    const contasResumo = contasFinanceiras.map((conta) => {
+    const contasResumo = contasOperacionais.map((conta) => {
       const saldoInicialConta = decimalToNumber(conta.saldoInicial);
       const parcelasConta = todasParcelas.filter((parcela) => contaFinanceiraEfetivaId(parcela) === conta.id);
 
