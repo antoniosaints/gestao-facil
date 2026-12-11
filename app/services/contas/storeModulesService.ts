@@ -13,6 +13,13 @@ import { getSaasMercadoPagoService } from "../../utils/mercadoPago";
 
 const DEFAULT_MODULES = [
   {
+    codigo: "api",
+    nome: "API",
+    descricao: "Integre produtos, estoque e vendas com tokens por conta, validade, permissões e documentação interativa.",
+    categoria: "API's e Integrações",
+    preco: 0,
+  },
+  {
     codigo: "core-ia",
     nome: "CORE IA",
     descricao: "Chat inteligente que auxilia na produtividade do time.",
@@ -119,6 +126,7 @@ const MODULE_CYCLE_DAYS = 30;
 // estando ativo. Somente o menu do app que acabou de ser ativado e incluido;
 // menus ocultados manualmente continuam respeitados.
 const MODULE_MENU_KEYS: Record<string, string | undefined> = {
+  api: "api",
   atendimento: "atendimento",
   assinaturas: "assinaturas",
   "loja-virtual": "loja-virtual",

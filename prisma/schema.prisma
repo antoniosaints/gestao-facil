@@ -185,6 +185,7 @@ enum LojaCheckoutStatus {
 }
 
 model Contas {
+  apiTokens ApiToken[]
   modoFacilConfiguracao ModoFacilConfiguracao?
   modoFacilOperacoes ModoFacilOperacao[]
   id                               Int                                @id @default(autoincrement())
@@ -1056,6 +1057,7 @@ model IndicacaoRecompensa {
 }
 
 model Usuarios {
+  apiTokens ApiToken[]
   id                              Int                               @id @default(autoincrement())
   contaId                         Int
   Contas                          Contas                            @relation(fields: [contaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -1109,6 +1111,38 @@ enum PermissaoUsuario {
   vendedor
   tecnico
   usuario
+}
+
+model ApiToken {
+  id String @id @default(uuid()) @db.VarChar(36)
+  contaId Int
+  Conta Contas @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  criadoPorId Int
+  CriadoPor Usuarios @relation(fields: [criadoPorId], references: [id], onDelete: Restrict)
+  nome String @db.VarChar(100)
+  hash String @unique @db.Char(64)
+  prefixo String @db.VarChar(16)
+  permissoes Json
+  inicioEm DateTime @default(now())
+  expiraEm DateTime
+  revogadoEm DateTime?
+  ultimoUsoEm DateTime?
+  createdAt DateTime @default(now())
+  operacoes ApiOperacao[]
+
+  @@index([contaId, createdAt])
+}
+
+model ApiOperacao {
+  id Int @id @default(autoincrement())
+  tokenId String @db.VarChar(36)
+  Token ApiToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  chave String @db.VarChar(128)
+  hash String @db.Char(64)
+  resultado Json
+  createdAt DateTime @default(now())
+
+  @@unique([tokenId, chave])
 }
 
 enum TipoCliente {

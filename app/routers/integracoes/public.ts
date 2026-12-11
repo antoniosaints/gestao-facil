@@ -1,0 +1,113 @@
+import { Router, type RequestHandler } from "express";
+import { prisma } from "../../utils/prisma";
+import { createApiAuthentication, requireApiScope, type ApiRequest } from "../../middlewares/apiToken";
+import { contaHasActiveModule } from "../../services/contas/storeModulesService";
+import { ApiError, entityId, idempotencyKey, paginationSchema, productOperationKey } from "../../services/api/policy";
+import { handleError } from "../../utils/handleError";
+import { criarProduto, editarProduto, alterarSituacaoProduto, reporEstoque, descartarEstoque } from "../../modofacil/produtos/service";
+import { apiProductCreateSchema } from "../../services/api/schemas";
+import { createApiSale } from "../../services/api/sales";
+import { getCustomRequest } from "../../helpers/getCustomRequest";
+import { sendUpdateTable as updateSales } from "../../hooks/vendas/socket";
+
+export const routerPublicApi = Router();
+routerPublicApi.use(createApiAuthentication({
+  findToken: hash => prisma.apiToken.findUnique({
+    where: { hash }, include: { Conta: { select: { status: true } }, CriadoPor: { select: { contaId: true, status: true, permissao: true, email: true } } },
+  }),
+  activeModule: contaId => contaHasActiveModule(contaId, "api"),
+  touch: id => prisma.apiToken.update({ where: { id }, data: { ultimoUsoEm: new Date() } }),
+}));
+
+const productSelect = {
+  id: true, produtoBaseId: true, nome: true, nomeVariante: true, descricao: true,
+  codigo: true, unidade: true, preco: true, precoCompra: true, estoque: true,
+  minimo: true, status: true, controlaEstoque: true, categoria: true,
+} as const;
+const saleSelect = {
+  id: true, Uid: true, clienteId: true, data: true, status: true, valor: true,
+  desconto: true, observacoes: true,
+} as const;
+
+const endpoint = (work: (req: ApiRequest, res: Parameters<RequestHandler>[1]) => Promise<unknown>): RequestHandler =>
+  async (req, res) => { try { await work(req as ApiRequest, res); } catch (error) { handleError(res, error); } };
+const account = (req: ApiRequest) => req.apiToken.contaId;
+async function product(req: ApiRequest) {
+  const id = entityId.parse(req.params.id);
+  const row = await prisma.produto.findFirst({ where: { id, contaId: account(req) }, select: productSelect });
+  if (!row) throw new ApiError(404, "product_not_found", "Produto não encontrado nesta conta.");
+  return row;
+}
+
+routerPublicApi.get("/produtos/categorias", requireApiScope("produtos:ler"), endpoint(async (req, res) => {
+  const { page, pageSize, search } = paginationSchema.parse(req.query);
+  const where = { contaId: account(req), ...(search ? { nome: { contains: search } } : {}) };
+  const [data, total] = await Promise.all([
+    prisma.produtoCategoria.findMany({ where, select: { id: true, nome: true }, orderBy: { id: "asc" }, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.produtoCategoria.count({ where }),
+  ]);
+  res.json({ data, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
+}));
+routerPublicApi.get("/produtos", requireApiScope("produtos:ler"), endpoint(async (req, res) => {
+  const { page, pageSize, search } = paginationSchema.parse(req.query);
+  const where = { contaId: account(req), ...(search ? { OR: [{ nome: { contains: search } }, { codigo: { contains: search } }] } : {}) };
+  const [data, total] = await Promise.all([
+    prisma.produto.findMany({ where, select: productSelect, orderBy: { id: "asc" }, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.produto.count({ where }),
+  ]);
+  res.json({ data, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
+}));
+routerPublicApi.get("/produtos/:id", requireApiScope("produtos:ler"), endpoint(async (req, res) => {
+  res.json({ data: await product(req) });
+}));
+routerPublicApi.post("/produtos", requireApiScope("produtos:criar"), endpoint(async (req, res) => {
+  const input = apiProductCreateSchema.parse(req.body);
+  const key = idempotencyKey.parse(req.get("Idempotency-Key"));
+  const result = await criarProduto(prisma, account(req), { ...input, chaveOperacao: productOperationKey(req.apiToken.id, key) });
+  res.status(result.replay ? 200 : 201).json(result);
+}));
+routerPublicApi.patch("/produtos/:id", requireApiScope("produtos:editar"), endpoint(async (req, res) => {
+  const row = await product(req);
+  if (!row.produtoBaseId) throw new ApiError(409, "legacy_product", "Regularize o cadastro base deste produto no ERP antes de editar pela API.");
+  const data = await editarProduto(prisma, account(req), row.produtoBaseId, row.id, req.body);
+  res.json({ data });
+}));
+routerPublicApi.patch("/produtos/:id/situacao", requireApiScope("produtos:editar"), endpoint(async (req, res) => {
+  const row = await product(req);
+  if (!row.produtoBaseId) throw new ApiError(409, "legacy_product", "Regularize o cadastro base deste produto no ERP antes de alterar a situação pela API.");
+  const data = await alterarSituacaoProduto(prisma, account(req), row.produtoBaseId, req.body);
+  res.json({ data });
+}));
+routerPublicApi.post("/produtos/:id/reposicoes", requireApiScope("produtos:estoque"), endpoint(async (req, res) => {
+  const row = await product(req);
+  // Do not accept a different productId supplied in the body.
+  const data = await reporEstoque(prisma, account(req), { ...req.body, produtoId: row.id });
+  res.status(201).json({ data });
+}));
+routerPublicApi.post("/produtos/:id/descartes", requireApiScope("produtos:estoque"), endpoint(async (req, res) => {
+  const row = await product(req);
+  const data = await descartarEstoque(prisma, account(req), { ...req.body, produtoId: row.id });
+  res.status(201).json({ data });
+}));
+routerPublicApi.get("/vendas", requireApiScope("vendas:ler"), endpoint(async (req, res) => {
+  const { page, pageSize, search } = paginationSchema.parse(req.query);
+  const where = { contaId: account(req), ...(search ? { Uid: { contains: search } } : {}) };
+  const [data, total] = await Promise.all([
+    prisma.vendas.findMany({ where, select: saleSelect, orderBy: { id: "desc" }, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.vendas.count({ where }),
+  ]);
+  res.json({ data, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
+}));
+routerPublicApi.get("/vendas/:id", requireApiScope("vendas:ler"), endpoint(async (req, res) => {
+  const id = entityId.parse(req.params.id);
+  const data = await prisma.vendas.findFirst({ where: { id, contaId: account(req) }, select: saleSelect });
+  if (!data) throw new ApiError(404, "sale_not_found", "Venda não encontrada nesta conta.");
+  // Fetch items through the tenant-owned sale, never by an unverified sale id.
+  const itens = await prisma.itensVendas.findMany({ where: { vendaId: data.id }, select: { produtoId: true, itemName: true, quantidade: true, valor: true } });
+  res.json({ data: { ...data, itens } });
+}));
+routerPublicApi.post("/vendas", requireApiScope("vendas:criar"), endpoint(async (req, res) => {
+  const result = await createApiSale(req);
+  if (!result.replay) void updateSales(account(req)).catch(() => console.warn("[api] Falha ao atualizar a lista de vendas em tempo real."));
+  res.status(result.replay ? 200 : 201).json(result);
+}));

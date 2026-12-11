@@ -31,6 +31,13 @@ import { routerOurive } from "./ourive/router";
 import { routerEmprestimos, webhookEmprestimos } from "./emprestimos/router";
 
 const RouterMain = Router();
+// A API de integrações usa credenciais próprias, sem acesso às sessões do ERP.
+import { routerApiTokens } from "./integracoes/tokens";
+import { routerPublicApi } from "./integracoes/public";
+import { routerApiDocs } from "./integracoes/docs";
+RouterMain.use("/api/integracao", routerApiDocs);
+RouterMain.use("/api/integracao/tokens", routerApiTokens);
+RouterMain.use("/api/integracao/v1", routerPublicApi);
 
 RouterMain.use(routerDefault);
 RouterMain.use("/api/emprestimos", routerEmprestimos);

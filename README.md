@@ -1,5 +1,26 @@
 # Backend do Gestão Fácil
 
+## App API · integrações externas
+
+Ative o app gratuito **API** na App Store. Administradores (`root` e `admin`) de contas ativas gerenciam tokens em **API**, na rota do frontend `/integracoes/api`. Sessões de suporte não podem gerenciar credenciais. Na criação, informe nome, início opcional, validade obrigatória e as permissões desejadas: `produtos:ler`, `produtos:criar`, `produtos:editar`, `produtos:estoque`, `vendas:ler` e `vendas:criar`. Nenhuma permissão é implícita. O segredo aleatório `gf_…` aparece uma única vez; o banco guarda apenas SHA-256 e prefixo de identificação. Não compartilhe nem coloque o segredo em aplicações frontend.
+
+Documentação interativa **Scalar**: `/api/integracao/docs`. Contrato **OpenAPI 3.0.3**, compatível com ferramentas Swagger: `/api/integracao/openapi.json`. O JavaScript do Scalar é servido pelo próprio backend, com telemetria e persistência de autenticação desabilitadas. Requer Node.js 22.12 ou superior; o Dockerfile usa Node 22.
+
+Base pública versionada: `/api/integracao/v1`. Todas as operações exigem `Authorization: Bearer <token>` e são isoladas pela conta da credencial. Verificamos validade, revogação, conta ativa, vínculo/papel ativo do administrador e app API ativo a cada chamada, independentemente de `REQUIRED_JWT`. Tokens de integração não concedem sessões do ERP. Revogação, desativação do app ou rebaixamento/inativação do administrador bloqueiam novas chamadas; operações em andamento podem concluir. A gestão pode listar e revogar tokens mesmo após desativar o app.
+
+```bash
+curl "$API_BASE/api/integracao/v1/produtos?page=1&pageSize=20" \
+  -H "Authorization: Bearer $GESTAO_API_TOKEN"
+```
+
+POST `/produtos` e `/vendas` exigem `Idempotency-Key` (1–100 caracteres alfanuméricos, ponto, hífen, dois-pontos ou sublinhado). Repita a chave com os mesmos dados em uma tentativa posterior: a API devolve `200` e `replay: true`; uma criação nova retorna `201` e `replay: false`. Outros dados com a mesma chave retornam `409`. Venda, baixa de estoque e reserva da chave são gravadas na mesma transação. Reposição e descarte não possuem replay automático: não repita uma operação sem conferir o resultado.
+
+IDs de produto referem-se à variante. Edição compartilha nome/descrição/categoria entre as variantes do mesmo produto base; situação ativa/desativa todas elas. Estoque só é alterado por reposição, descarte ou venda. Produtos legados sem produto base precisam ser regularizados no ERP antes de editar/situar pela API. As vendas aceitam produtos ativos, quantidade inteira, preço informado pela integração e data civil `YYYY-MM-DD` de Brasília; identificam o vendedor pelo administrador do token. Mantêm a baixa de estoque do fluxo atual, inclusive em orçamento/andamento, e registram pagamento pendente. Recebimento, cobrança em gateway, serviço/combo e emissão fiscal ficam fora deste contrato inicial.
+
+Para instalar em um ambiente aprovado, aplique `20261211140000_api_integracoes` com `npx prisma migrate deploy` e gere o cliente (`npm run build`). A migration adiciona somente `ApiToken` e `ApiOperacao` com índices e chaves estrangeiras; não reescreve produtos, vendas ou credenciais existentes. Não execute `migrate dev`, `db push` ou `seed` em banco compartilhado para instalar este app.
+
+Validação: `npm run test:api`, `npm run type-check` e `npm run build`. Os testes de política não usam banco de dados e verificam permissões, expiração, revogação, vínculo à conta, falhas de autenticação, schemas e o contrato OpenAPI. A criação real e a concorrência das transações também precisam de validação em banco MySQL isolado antes da publicação.
+
 ## Datas dos lançamentos financeiros
 
 O financeiro usa dias de Brasília em **UTC-3**, independentemente do fuso do servidor. `app/helpers/financialDate.ts` concentra início/fim de dia e mês, aritmética de parcelas/recorrências, agrupamentos e formatação. Criação, edição, entrada, vencimento, pagamento, filtros, status e relatórios reutilizam essa regra. Um instante `2026-12-08T02:30:00Z` pertence ao dia **07/12/2026** e é normalizado para `2026-12-07T03:00:00.000Z` (meia-noite UTC-3).

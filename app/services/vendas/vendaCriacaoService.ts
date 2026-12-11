@@ -17,11 +17,13 @@ import { enqueuePushNotificationByPreference } from "../notifications/notificati
 import { enqueueWhatsAppNotificationByPreference } from "../notifications/whatsappNotificationQueueService";
 import { checkLowStockAndNotify } from "../notifications/lowStockNotificationService";
 import { formatCurrency } from "../../utils/formatters";
+import { Prisma } from "../../../generated";
 
 // Shared by the regular form and Core IA. Inventory mutations remain transactional.
 export async function criarVendaInternal(
   data: z.output<typeof vendaSchema>,
   customData: CustomData,
+  integracao?: { tokenId: string; chave: string; hash: string },
 ) {
   if (
     !data.itens.length ||
@@ -82,6 +84,9 @@ export async function criarVendaInternal(
 
   let notaFiscalId: number | null = null;
   const resultado = await prisma.$transaction(async (tx) => {
+    if (integracao) {
+      await tx.apiOperacao.create({ data: { ...integracao, resultado: Prisma.JsonNull } });
+    }
     if (
       data.clienteId &&
       !(await tx.clientesFornecedores.findFirst({
@@ -215,6 +220,12 @@ export async function criarVendaInternal(
       });
     }
 
+    if (integracao) {
+      await tx.apiOperacao.update({
+        where: { tokenId_chave: { tokenId: integracao.tokenId, chave: integracao.chave } },
+        data: { resultado: JSON.parse(JSON.stringify(venda)) },
+      });
+    }
     return venda;
   });
 

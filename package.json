@@ -1,8 +1,10 @@
 {
   "name": "backend",
   "version": "1.0.0",
+  "engines": { "node": ">=22.12.0" },
   "main": "index.js",
   "scripts": {
+    "test:api": "node --import tsx --test --test-isolation=none app/services/api/*.test.ts",
     "test:modofacil": "tsx --test app/modofacil/tests/*.test.ts app/services/produtos/*.test.ts app/services/vendas/*.test.ts app/services/financeiro/*Policy.test.ts app/controllers/financeiro/queryFilters.test.ts app/schemas/produtosQuantidades.test.ts",
     "build": "prisma generate && tsup --config tsup.config.ts",
     "type-check": "tsc --project tsconfig.typecheck.json",
@@ -46,6 +48,8 @@
     "@aws-sdk/s3-request-presigner": "^3.933.0",
     "@google/generative-ai": "^0.24.1",
     "@prisma/client": "^6.7.0",
+    "@scalar/api-reference": "^1.88.0",
+    "@scalar/express-api-reference": "^0.10.48",
     "@socket.io/redis-adapter": "^8.3.0",
     "axios": "^1.9.0",
     "bcryptjs": "^3.0.3",
@@ -81,6 +85,7 @@
     "zod": "^3.24.4"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.1",
