@@ -45,7 +45,7 @@ export const select2ContasFinanceiras = async (
 
     if (id) {
       const responseUnique = await prisma.contasFinanceiro.findUniqueOrThrow({
-        where: { id: Number(id), contaId: customData.contaId },
+        where: { id: Number(id), contaId: customData.contaId, finalidade: "OPERACIONAL" },
       });
       if (!responseUnique) {
         return res.json({ results: [] });
@@ -58,6 +58,7 @@ export const select2ContasFinanceiras = async (
 
     const where: Prisma.ContasFinanceiroWhereInput = {
       contaId: customData.contaId,
+      finalidade: "OPERACIONAL",
     };
 
     if (search) {

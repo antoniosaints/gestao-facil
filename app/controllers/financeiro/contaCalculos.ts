@@ -30,7 +30,7 @@ export function atualizarCalculosContaFinanceira(
             }
 
             const { count } = await db.contasFinanceiro.updateMany({
-                where: { id, contaId: session.contaId },
+                where: { id, contaId: session.contaId, finalidade: "OPERACIONAL" },
                 data: input.data,
             });
             if (!count) {

@@ -7,15 +7,15 @@ export async function assertMovimentacaoEditavel(contaId: number, tipo: "lancame
   const registro = await prisma.lancamentoFinanceiro.findFirst({
     where: {
       contaId,
-      origemSistema: "EMPRESTIMO",
+      OR: [{ origemSistema: { in: ["EMPRESTIMO", "CAIXINHA", "CARTAO"] } }, { parcelas: { some: { cartaoVinculo: { isNot: null } } } }],
       ...(tipo === "lancamento" ? { id: { in: validos } } : { parcelas: { some: { id: { in: validos } } } }),
     },
-    select: { id: true },
+    select: { id: true, origemSistema: true },
   });
   if (registro) {
     throw new AppRequirementError(
-      "Esta movimentação está vinculada a um empréstimo. Consulte o registro em Financeiro → Empréstimos.",
-      "lancamento_vinculado_emprestimo",
+      registro.origemSistema === "EMPRESTIMO" ? "Esta movimentação está vinculada a um empréstimo. Consulte o registro em Financeiro → Empréstimos." : "Movimentação gerenciada pelo planejamento financeiro. Use Financeiro → Caixinhas ou Cartões para movimentar, pagar ou desvincular os registros.",
+      registro.origemSistema === "EMPRESTIMO" ? "lancamento_vinculado_emprestimo" : "lancamento_gerenciado_planejamento",
       409,
     );
   }

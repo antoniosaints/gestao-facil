@@ -1,3 +1,4 @@
+import { contaOperacional } from "../../services/financeiro/planejamentoService";
 import { Request, Response } from "express";
 import Decimal from "decimal.js";
 import { ResponseHandler } from "../../utils/response";
@@ -37,6 +38,7 @@ export const listContasFinanceiro = async (req: Request, res: Response): Promise
         const contas = await prisma.contasFinanceiro.findMany({
             where: {
                 contaId,
+                finalidade: "OPERACIONAL",
             },
             select: {
                 id: true,
@@ -77,11 +79,12 @@ export const listContasFinanceiro = async (req: Request, res: Response): Promise
 export const saveContaFinanceiro = async (req: Request, res: Response): Promise<any> => {
     try {
         const { contaId } = getCustomRequest(req).customData;
+        if (req.body?.id) await contaOperacional(prisma, contaId, Number(req.body.id));
 
         if (!req.body) {
             return ResponseHandler(res, "Dados obrigatorio!", null, 400);
         }
-        
+
         if (!req.body.nome) {
             return ResponseHandler(res, "Nome da conta obrigatorio!", null, 400);
         }
@@ -176,6 +179,7 @@ export const deleteContaFinanceiro = async (req: Request, res: Response): Promis
     try {
         const { id } = req.params;
         const { contaId } = getCustomRequest(req).customData;
+        await contaOperacional(prisma, contaId, Number(req.params.id));
         await prisma.contasFinanceiro.deleteMany({
             where: {
                 id: Number(id),
@@ -671,6 +675,8 @@ export const getContaFinanceiroSaldoAtual = async (req: Request, res: Response):
 export const previewTransferirContaFinanceira = async (req: Request, res: Response): Promise<any> => {
     try {
         const { contaId } = getCustomRequest(req).customData;
+        if (req.body?.contaOrigemId) await contaOperacional(prisma, contaId, Number(req.body.contaOrigemId));
+        if (req.body?.contaDestinoId) await contaOperacional(prisma, contaId, Number(req.body.contaDestinoId));
         await assertTransferAllowed(contaId);
         const contaOrigemId = Number(req.body?.contaOrigemId);
 
@@ -707,6 +713,7 @@ export const previewTransferirContaFinanceira = async (req: Request, res: Respon
 export const ajustarSaldoContaFinanceira = async (req: Request, res: Response): Promise<any> => {
     try {
         const { contaId } = getCustomRequest(req).customData;
+        await contaOperacional(prisma, contaId, Number(req.params.id));
         const contaFinanceiraId = Number(req.body?.contaFinanceiraId);
         const modo = req.body?.modo === "AJUSTE_INTERNO" ? "AJUSTE_INTERNO" : "LANCAR_FINANCEIRO";
         const saldoInformado = new Decimal(req.body?.saldoInformado || 0);
@@ -794,6 +801,8 @@ export const ajustarSaldoContaFinanceira = async (req: Request, res: Response): 
 export const transferirContaFinanceira = async (req: Request, res: Response): Promise<any> => {
     try {
         const { contaId } = getCustomRequest(req).customData;
+        if (req.body?.contaOrigemId) await contaOperacional(prisma, contaId, Number(req.body.contaOrigemId));
+        if (req.body?.contaDestinoId) await contaOperacional(prisma, contaId, Number(req.body.contaDestinoId));
         await assertTransferAllowed(contaId);
         const contaOrigemId = Number(req.body?.contaOrigemId);
         const contaDestinoId = Number(req.body?.contaDestinoId);
@@ -965,6 +974,7 @@ export const tableContasFinanceiro = async (req: Request, res: Response): Promis
 
         const where: Prisma.ContasFinanceiroWhereInput = {
             contaId,
+            finalidade: "OPERACIONAL",
         };
 
         if (search) {

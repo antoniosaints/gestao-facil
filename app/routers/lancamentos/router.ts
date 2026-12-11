@@ -1,3 +1,4 @@
+import { routerPlanejamento } from './planejamento';
 import { Router } from "express";
 import { authenticateJWT } from "../../middlewares/auth";
 import { atualizarCalculosContaFinanceira } from "../../controllers/financeiro/contaCalculos";
@@ -55,6 +56,7 @@ import multer from "multer";
 import { criarReceitaDespesa } from "../../controllers/financeiro/contrapartida";
 
 const routerLancamentos = Router();
+routerLancamentos.use(routerPlanejamento);
 const upload = multer({ dest: "uploads/" });
 
 routerLancamentos.post("/", authenticateJWT, criarLancamento);

@@ -185,6 +185,8 @@ enum LojaCheckoutStatus {
 }
 
 model Contas {
+  caixinhas Caixinha[]
+  cartoesCredito CartaoCredito[]
   apiTokens ApiToken[]
   modoFacilConfiguracao ModoFacilConfiguracao?
   modoFacilOperacoes ModoFacilOperacao[]
@@ -3009,6 +3011,9 @@ model CaixaMovimento {
 }
 
 model ContasFinanceiro {
+  finalidade         String                 @default("OPERACIONAL") @db.VarChar(20)
+  caixinha           Caixinha?
+  cartaoCredito      CartaoCredito?
   id                 Int                    @id @default(autoincrement())
   contaId            Int
   Contas             Contas                 @relation(fields: [contaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -3126,12 +3131,15 @@ model LancamentoFinanceiro {
   ReservaPagamentoEstorno    ReservaPagamento?          @relation("ReservaPagamentoEstorno", fields: [reservaPagamentoEstornoId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   emprestimoSaida            Emprestimo?                @relation("EmprestimoLancamentoSaida")
   emprestimoRecebimento      EmprestimoPagamento?
+  caixinhaMovimentos         CaixinhaMovimento[]
+  pagamentosFatura           FaturaCartao[]
 
   @@unique([assinaturaPagarId, referenciaRecorrencia])
   @@index([contaId, status, dataLancamento])
 }
 
 model ParcelaFinanceiro {
+  cartaoVinculo        CartaoParcela?
   id                   Int                    @id @default(autoincrement())
   descricao            String?
   contaFinanceira      Int?
@@ -3169,6 +3177,8 @@ enum OrigemLancamentoFinanceiro {
   ASSINATURA_PAGAR
   RESERVA
   EMPRESTIMO
+  CAIXINHA
+  CARTAO
 }
 
 model EmprestimoConfiguracao {
@@ -4934,4 +4944,111 @@ model ModoFacilOperacao {
   createdAt DateTime @default(now())
 
   @@id([contaId, chave])
+}
+
+
+model Caixinha {
+  conta              Contas @relation(fields: [contaId], references: [id], onDelete: Restrict)
+  id                 Int @id @default(autoincrement())
+  contaId            Int
+  nome               String @db.VarChar(120)
+  descricao          String? @db.VarChar(500)
+  imagem             String? @db.VarChar(500)
+  cor                String @default("#2563EB") @db.VarChar(7)
+  ativa              Boolean @default(true)
+  saldo              Decimal @default(0) @db.Decimal(14, 2)
+  metaValor          Decimal? @db.Decimal(14, 2)
+  metaData           DateTime? @db.Date
+  contaSaidaId       Int?
+  contaReservaId     Int @unique
+  contaReserva       ContasFinanceiro @relation(fields: [contaReservaId], references: [id], onDelete: Restrict)
+  depositoMensal     Decimal? @db.Decimal(14, 2)
+  diaDeposito        Int?
+  agendamentoInicio  String? @db.VarChar(7)
+  movimentos         CaixinhaMovimento[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([contaId, ativa])
+}
+
+model CaixinhaMovimento {
+  id                 Int @id @default(autoincrement())
+  contaId            Int
+  caixinhaId         Int
+  caixinha           Caixinha @relation(fields: [caixinhaId], references: [id], onDelete: Restrict)
+  chaveOperacao      String @db.VarChar(36)
+  tipo               String @db.VarChar(12)
+  valor              Decimal @db.Decimal(14, 2)
+  data               DateTime @db.Date
+  contaFinanceiraId  Int?
+  competencia        String? @db.VarChar(7)
+  observacao         String? @db.VarChar(500)
+  lancamentoId       Int
+  lancamento         LancamentoFinanceiro @relation(fields: [lancamentoId], references: [id], onDelete: Restrict)
+  usuarioId          Int
+  createdAt          DateTime @default(now())
+
+  @@unique([contaId, chaveOperacao])
+  @@unique([caixinhaId, competencia])
+  @@index([contaId, caixinhaId, data])
+}
+
+model CartaoCredito {
+  conta                 Contas @relation(fields: [contaId], references: [id], onDelete: Restrict)
+  id                    Int @id @default(autoincrement())
+  contaId               Int
+  nome                  String @db.VarChar(120)
+  bandeira              String? @db.VarChar(40)
+  final                 String? @db.VarChar(4)
+  cor                   String @default("#2563EB") @db.VarChar(7)
+  ativo                 Boolean @default(true)
+  limite                Decimal @default(0) @db.Decimal(14, 2)
+  diaFechamento         Int
+  diaVencimento         Int
+  diasLembrete          Int @default(3)
+  lembrarVencimento     Boolean @default(true)
+  contaPagamentoId      Int?
+  contaControleId       Int @unique
+  contaControle         ContasFinanceiro @relation(fields: [contaControleId], references: [id], onDelete: Restrict)
+  faturas               FaturaCartao[]
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([contaId, ativo])
+}
+
+model FaturaCartao {
+  valor                 Decimal @default(0) @db.Decimal(14, 2)
+  id                    Int @id @default(autoincrement())
+  contaId               Int
+  cartaoId              Int
+  cartao                CartaoCredito @relation(fields: [cartaoId], references: [id], onDelete: Restrict)
+  referencia            String @db.VarChar(7)
+  fechamento            DateTime @db.Date
+  vencimento            DateTime @db.Date
+  paga                  Boolean @default(false)
+  pagaEm                DateTime?
+  contaPagamentoId      Int?
+  pagamentoId           Int? @unique
+  pagamento             LancamentoFinanceiro? @relation(fields: [pagamentoId], references: [id], onDelete: Restrict)
+  chavePagamento        String? @unique @db.VarChar(36)
+  parcelas              CartaoParcela[]
+  createdAt             DateTime @default(now())
+
+  @@unique([cartaoId, referencia])
+  @@index([contaId, paga, vencimento])
+}
+
+model CartaoParcela {
+  id                    Int @id @default(autoincrement())
+  faturaId              Int
+  fatura                FaturaCartao @relation(fields: [faturaId], references: [id], onDelete: Restrict)
+  parcelaId             Int @unique
+  parcela               ParcelaFinanceiro @relation(fields: [parcelaId], references: [id], onDelete: Restrict)
+  vencimentoOriginal    DateTime
+  contaOriginalId       Int?
+  createdAt             DateTime @default(now())
+
+  @@index([faturaId])
 }

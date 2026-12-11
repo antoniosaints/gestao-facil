@@ -17,7 +17,7 @@ export async function resolveContaFinanceiraPadrao(
 
   if (explicitId) {
     const conta = await db.contasFinanceiro.findFirst({
-      where: { id: explicitId, contaId },
+      where: { id: explicitId, contaId, finalidade: "OPERACIONAL" },
       select: { id: true },
     });
 
@@ -37,7 +37,7 @@ export async function resolveContaFinanceiraPadrao(
   if (!defaultId) return null;
 
   const conta = await db.contasFinanceiro.findFirst({
-    where: { id: defaultId, contaId },
+    where: { id: defaultId, contaId, finalidade: "OPERACIONAL" },
     select: { id: true },
   });
 

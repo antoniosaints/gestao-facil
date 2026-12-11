@@ -85,8 +85,8 @@ export async function assertFutureSettlementAllowed(contaId: number, datas: Arra
   return flags;
 }
 
-export async function assertTransferAllowed(contaId: number) {
-  const flags = await getFinanceiroFeatureFlags(contaId);
+export async function assertTransferAllowed(contaId: number, db: PolicyDb = prisma) {
+  const flags = await getFinanceiroFeatureFlags(contaId, db);
 
   if (!flags.permitirTransferenciaContaFinanceira) {
     throw new Error("As transferências entre contas financeiras estão bloqueadas para esta conta.");

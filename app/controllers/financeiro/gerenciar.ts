@@ -1,3 +1,5 @@
+import { hasPermission } from "../../helpers/userPermission";
+import { vincularLancamentoCartao } from '../../services/financeiro/planejamentoService';
 import { endOfDay, endOfMonth, financialDateKey, formatFinancialDate } from '../../helpers/financialDate';
 import { registrarPagamentoSePendente } from "../../services/financeiro/parcelaPagamentoService";
 import { Request, Response } from "express";
@@ -1026,9 +1028,18 @@ export const criarLancamento = async (
   try {
     const customData = getCustomRequest(req).customData;
 
+    if (req.body?.cartaoCreditoId != null && !(await hasPermission(customData, 3))) {
+      throw new AppRequirementError('Sem permissão para vincular lançamentos a cartões.', 'cartao_sem_permissao', 403);
+    }
     const lancamentoTx = await prisma.$transaction(async (tx) => {
-      return criarLancamentoFinanceiro(tx, customData.contaId, req.body);
-    });
+      const created = await criarLancamentoFinanceiro(tx, customData.contaId, req.body);
+      if (req.body.cartaoCreditoId != null) {
+        const cartaoId = Number(req.body.cartaoCreditoId);
+        if (!Number.isInteger(cartaoId) || cartaoId <= 0) throw new AppRequirementError('Cartão inválido.', 'cartao_invalido', 422);
+        await vincularLancamentoCartao(tx, customData.contaId, cartaoId, created.id);
+      }
+      return created;
+    }, { isolationLevel: "ReadCommitted", timeout: 30000, maxWait: 5000 });
 
     sendFinanceiroUpdated(customData.contaId, { reason: "lancamento-criado", lancamentoId: lancamentoTx.id });
 
