@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../../../utils/prisma";
-import { Prisma } from "../../../../generated";
+import { Prisma, ArenaAgendamentoStatus } from "../../../../generated";
 import { getCustomRequest } from "../../../helpers/getCustomRequest";
 
 export const ListagemReservas = async (
@@ -37,6 +37,15 @@ export const ListagemReservas = async (
         lte: end,
       },
     };
+
+    const status = req.query.status;
+    if (status && status !== 'null') {
+      const validStatuses: ArenaAgendamentoStatus[] = ['PENDENTE', 'CONFIRMADA', 'FINALIZADA', 'CANCELADA', 'BLOQUEADO'];
+      if (typeof status !== 'string' || !validStatuses.includes(status as ArenaAgendamentoStatus)) {
+        return res.status(400).json({ message: 'Status da reserva inválido.' });
+      }
+      where.status = status as ArenaAgendamentoStatus;
+    }
 
     if (quadraId) {
       where.quadraId = Number(quadraId);
