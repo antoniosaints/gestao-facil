@@ -1,3 +1,4 @@
+import { includesSearchText } from '../../helpers/searchText'
 import { Request, Response } from "express";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { prisma } from "../../utils/prisma";
@@ -109,7 +110,7 @@ export async function select2FiltrosVendas(req: Request, res: Response): Promise
   }
 
   const results = search
-    ? options.filter((item) => item.label.toLowerCase().includes(search))
+    ? options.filter((item) => includesSearchText(item.label, search))
     : options;
 
   return res.json({ results });

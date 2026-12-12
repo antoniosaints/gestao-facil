@@ -1,4 +1,5 @@
 import { FunctionDeclaration, SchemaType } from "@google/generative-ai";
+import { resolveCoreIaFinancialAccount } from "../../../services/ia/coreIaFinancialAccount";
 import { prisma } from "../../../utils/prisma";
 import { hasPermission } from "../../../helpers/userPermission";
 import { gerarIdUnicoComMetaFinal } from "../../../helpers/generateUUID";
@@ -27,58 +28,7 @@ export async function resolverContaFinanceira(
   args: { contaFinanceiraId?: number; contaFinanceira?: string },
   contaId: number,
 ) {
-  const contaFinanceiraId = Number(args.contaFinanceiraId);
-  if (Number.isFinite(contaFinanceiraId) && contaFinanceiraId > 0) {
-    const conta = await prisma.contasFinanceiro.findFirst({
-      where: { id: contaFinanceiraId, contaId },
-      select: { id: true, nome: true },
-    });
-    return conta ? { conta, precisaEscolha: false } : {
-      conta: null,
-      precisaEscolha: true,
-      mensagem: "Conta financeira informada nao pertence a esta conta.",
-      opcoes: await listarContasFinanceiras(contaId),
-    };
-  }
-
-  const nomeConta = String(args.contaFinanceira || "").trim();
-  if (nomeConta) {
-    const contas = await prisma.contasFinanceiro.findMany({
-      where: { contaId, nome: { contains: nomeConta } },
-      select: { id: true, nome: true },
-      orderBy: { nome: "asc" },
-      take: 8,
-    });
-    if (contas.length === 1) return { conta: contas[0], precisaEscolha: false };
-    return {
-      conta: null,
-      precisaEscolha: true,
-      mensagem: contas.length
-        ? "Mais de uma conta financeira encontrada. Peça ao usuario para escolher uma delas pelo nome."
-        : "Nenhuma conta financeira encontrada com esse nome. Peça ao usuario para escolher uma conta existente.",
-      opcoes: contas.length ? contas : await listarContasFinanceiras(contaId),
-    };
-  }
-
-  const contas = await listarContasFinanceiras(contaId);
-  if (contas.length === 1) return { conta: contas[0], precisaEscolha: false };
-  return {
-    conta: null,
-    precisaEscolha: true,
-    mensagem: contas.length
-      ? "Escolha a conta financeira antes de criar o lancamento."
-      : "Nenhuma conta financeira cadastrada. Cadastre uma conta financeira antes de criar lancamentos.",
-    opcoes: contas,
-  };
-}
-
-async function listarContasFinanceiras(contaId: number) {
-  return prisma.contasFinanceiro.findMany({
-    where: { contaId },
-    select: { id: true, nome: true },
-    orderBy: { nome: "asc" },
-    take: 20,
-  });
+  return resolveCoreIaFinancialAccount(prisma, args, contaId);
 }
 
 export const systemFunctionsGestaoIA = {
@@ -289,7 +239,7 @@ export const toolsGestao: FunctionDeclaration[] = [
   {
     name: "createLancamentoFinanceiro",
     description:
-      "Cria um lançamento financeiro (receita ou despesa). Sempre confirme os dados com o usuário antes de registrar. A categoria é opcional (informe o nome; será criada se não existir). Forma de pagamento é opcional (padrão DINHEIRO). Informe se já está pago.",
+      "Cria um lançamento financeiro (receita ou despesa). Sempre confirme os dados com o usuário antes de registrar. A categoria é opcional (informe o nome; será criada se não existir). Forma de pagamento é opcional (padrão DINHEIRO). Informe se já está pago. A conta deve ser financeira operacional; reservas de caixinhas e controles internos de cartões não são contas de entrada ou saída para este lançamento.",
     parameters: {
       type: SchemaType.OBJECT,
       properties: {
@@ -299,7 +249,7 @@ export const toolsGestao: FunctionDeclaration[] = [
         tipo: { type: SchemaType.STRING, description: "RECEITA (entrada) ou DESPESA (saída)" },
         categoria: { type: SchemaType.STRING, description: "Nome da categoria (opcional)" },
         contaFinanceiraId: { type: SchemaType.NUMBER, description: "ID interno da conta financeira escolhida, quando ja conhecido por outra ferramenta ou contexto." },
-        contaFinanceira: { type: SchemaType.STRING, description: "Nome da conta financeira escolhida pelo usuario, como Caixa, Banco, Carteira ou Conta principal." },
+        contaFinanceira: { type: SchemaType.STRING, description: "Nome exato de uma conta financeira operacional escolhida pelo usuário, como Caixa, Banco, Carteira ou Conta principal. Nunca use contas internas de caixinhas ou cartões." },
         formaPagamento: { type: SchemaType.STRING, description: "PIX, DINHEIRO, CARTAO, BOLETO, TRANSFERENCIA, CHEQUE, CREDITO, DEBITO ou OUTRO (opcional)" },
         pago: { type: SchemaType.BOOLEAN, description: "true se já está pago; false/omitido = pendente" },
       },

@@ -109,9 +109,10 @@ export function isWriteTool(name: string): name is WriteToolName {
 }
 // Unknown/new writes fail closed, even if a developer adds a declaration without a review schema.
 export function requiredToolPermission(name: string) {
+  if (["buscarAjudaSistema", "getCapacidadesCoreIa"].includes(name)) return 1;
   if (/Reposicao/.test(name)) return 4;
   if (
-    /Produto|Financeiro|Lancamento|Demonstrativo|Categoria|FluxoCaixa/.test(
+    /Produto|Financeir[oa]|Lancamento|Demonstrativo|Categoria|FluxoCaixa/.test(
       name,
     )
   )

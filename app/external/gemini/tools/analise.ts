@@ -1,6 +1,7 @@
+import { financialDateKey } from "../../../helpers/financialDate";
 import { FunctionDeclaration, SchemaType } from "@google/generative-ai";
 import Decimal from "decimal.js";
-import { endOfDay, endOfMonth, startOfDay, startOfMonth } from "date-fns";
+import { resolveCoreIaPeriod } from "../../../services/ia/coreIaPeriod";
 
 import { CustomData } from "../../../helpers/getCustomRequest";
 import { hasPermission } from "../../../helpers/userPermission";
@@ -11,19 +12,7 @@ import { normalizeRegime } from "../../../services/financeiro/demonstrativoPolic
 /// Converte as datas que a IA envia em texto. Sem período válido, assume o mês
 /// atual — o prompt manda declarar a suposição ao usuário.
 export function resolverPeriodoIa(inicio?: string, fim?: string) {
-  const hoje = new Date();
-  const dataInicio = inicio ? startOfDay(new Date(inicio)) : startOfMonth(hoje);
-  const dataFim = fim ? endOfDay(new Date(fim)) : endOfMonth(hoje);
-
-  if (Number.isNaN(dataInicio.getTime()) || Number.isNaN(dataFim.getTime())) {
-    return { inicio: startOfMonth(hoje), fim: endOfMonth(hoje), assumido: true };
-  }
-
-  if (dataFim < dataInicio) {
-    return { inicio: dataFim, fim: dataInicio, assumido: true };
-  }
-
-  return { inicio: dataInicio, fim: dataFim, assumido: !inicio || !fim };
+  return resolveCoreIaPeriod({ inicio, fim });
 }
 
 const brl = (valor: Decimal.Value) =>
@@ -85,14 +74,14 @@ export const systemFunctionsAnaliseIA = {
 
     return {
       periodo: {
-        inicio: periodo.inicio.toISOString().slice(0, 10),
-        fim: periodo.fim.toISOString().slice(0, 10),
+        inicio: financialDateKey(periodo.inicio),
+        fim: financialDateKey(periodo.fim),
         regime: regime === "CAIXA" ? "caixa (pagamentos efetivados)" : "competencia (vencimentos)",
         assumido: periodo.assumido,
       },
       comparativo: {
-        inicio: dre.periodo.anterior.inicio.toISOString().slice(0, 10),
-        fim: dre.periodo.anterior.fim.toISOString().slice(0, 10),
+        inicio: financialDateKey(dre.periodo.anterior.inicio),
+        fim: financialDateKey(dre.periodo.anterior.fim),
       },
       resultado: {
         receitas: brl(dre.resumo.receitas),

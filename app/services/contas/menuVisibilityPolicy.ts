@@ -32,7 +32,8 @@ export const ROOT_ALWAYS_VISIBLE_MENU_KEYS = ["configuracoes"] as const;
 // Submenus que podem ser ocultados individualmente. Keys no formato "pai:filho" (com ":"),
 // o que as diferencia das keys de menu de topo (sem ":"). No array `menusVisiveis`, keys de
 // topo funcionam como whitelist (presente = visível) e keys de submenu como blacklist
-// (presente = OCULTO). Deve espelhar MENU_SUBMENU_VISIBILITY_OPTIONS do frontend.
+// (presente = OCULTO). Exceções opt-in: financeiro:caixinhas e financeiro:cartoes
+// são ativados apenas quando presentes. Deve espelhar a política do frontend.
 export const KNOWN_SUBMENU_KEYS = [
   "vendas:painel",
   "vendas:lista",
@@ -44,6 +45,8 @@ export const KNOWN_SUBMENU_KEYS = [
   "financeiro:contas-a-receber",
   "financeiro:contas-a-pagar",
   "financeiro:contas",
+  "financeiro:caixinhas",
+  "financeiro:cartoes",
   "financeiro:assinaturas-a-pagar",
   "financeiro:inadimplencia",
   "financeiro:cobrancas",

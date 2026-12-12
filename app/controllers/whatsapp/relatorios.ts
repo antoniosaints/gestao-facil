@@ -1,3 +1,4 @@
+import { includesSearchText } from '../../helpers/searchText'
 import { Request, Response } from "express";
 import dayjs from "dayjs";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
@@ -112,9 +113,9 @@ function aplicarFiltros(
     const termo = filtros.search.toLowerCase();
     resultado = resultado.filter(
       (l) =>
-        l.contato.toLowerCase().includes(termo) ||
-        l.telefone.toLowerCase().includes(termo) ||
-        (l.atendente ?? "").toLowerCase().includes(termo),
+        includesSearchText(l.contato, termo) ||
+        includesSearchText(l.telefone, termo) ||
+        includesSearchText((l.atendente ?? ""), termo),
     );
   }
   return resultado;

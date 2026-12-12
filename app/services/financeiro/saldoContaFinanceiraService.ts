@@ -13,6 +13,7 @@ export async function calcularSaldosAtuaisContas(
 
   const parcelas = await prisma.parcelaFinanceiro.findMany({
     where: {
+      cartaoVinculo: { is: null },
       pago: true,
       ignorado: false,
       dataPagamento: {

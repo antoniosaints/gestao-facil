@@ -1,3 +1,8 @@
+import {
+  CORE_IA_PDF_TOOLS,
+  coreIaReportAttachment,
+} from "./coreIaReportsPolicy";
+import type { CoreIaReportAttachment } from "./coreIaReportPdf";
 import type { Content, Part } from "@google/generative-ai";
 import type { CustomData } from "../../helpers/getCustomRequest";
 import type {
@@ -22,7 +27,7 @@ export type AgentDependencies = {
   chat: {
     sendMessage(
       message: string | Part[],
-      requireTool?: boolean,
+      requireTool?: boolean | string,
     ): Promise<ModelReply>;
     getHistory(): Promise<Content[]>;
   };
@@ -35,6 +40,10 @@ export type AgentDependencies = {
   ): Promise<PreparedAction>;
   read(name: string, args: unknown, request: CustomData): Promise<any>;
   knownTools: Set<string>;
+  requiredReadTool?: string;
+  requiredReadTools?: string[];
+  initialReadTool?: string;
+  readOnly?: boolean;
 };
 // Only this orchestrator consumes model calls. Writes are proposals, never executions.
 export async function runCoreIaAgent(
@@ -42,15 +51,72 @@ export async function runCoreIaAgent(
   request: CustomData,
   deps: AgentDependencies,
 ) {
-  let result = await deps.chat.sendMessage(message);
+  let result = await deps.chat.sendMessage(
+    message,
+    deps.requiredReadTools?.length && deps.requiredReadTools.length > 1
+      ? deps.requiredReadTools[0]
+      : Boolean(deps.initialReadTool ?? deps.requiredReadTool),
+  );
+  const attachments: CoreIaReportAttachment[] = [];
+  const attemptedReports = new Set<string>();
+  const generatedReports = new Set<string>();
+  const expectedReports =
+    deps.requiredReadTools ??
+    (deps.requiredReadTool ? [deps.requiredReadTool] : []);
   const proposals: ActionPreview[] = [];
   const seen = new Set<string>();
   let count = 0;
   let repairedPreview = false;
+  let repairedReport = false;
+  let reportAttempted = false;
+  let reportError = "";
+  async function reportReply() {
+    const partial = expectedReports.some((name) => !generatedReports.has(name));
+    return {
+      reply: `${attachments.length === 1 ? "Relatório gerado. O PDF está anexado abaixo para baixar." : "Relatórios gerados. Os PDFs estão anexados abaixo para baixar."}${partial ? ` Alguns relatórios não foram gerados. ${reportError || "Peça os relatórios restantes novamente."}` : ""}`,
+      attachments,
+      pendingActions: [],
+      history: textOnlyHistory([
+        ...(await deps.chat.getHistory()),
+        {
+          role: "model",
+          parts: [
+            {
+              text: `Relatórios gerados: ${attachments.map((a) => a.title).join(", ")}. Os arquivos foram anexados ao chat.${partial ? " Nem todos os relatórios solicitados foram gerados." : ""}`,
+            },
+          ],
+        },
+      ]),
+    };
+  }
   for (let round = 0; round < 8; round++) {
     const calls = result.response.functionCalls();
     if (!calls?.length) {
       const text = result.response.text().trim();
+      if (attachments.length) return reportReply();
+      if (deps.requiredReadTool && !attachments.length) {
+        if (!reportAttempted && !repairedReport && !/[?]/.test(text)) {
+          repairedReport = true;
+          result = await deps.chat.sendMessage(
+            "Nenhum arquivo foi gerado. Use a ferramenta de relatório para gerar e anexar o PDF real; não invente links nem afirme que já enviou um arquivo.",
+            true,
+          );
+          continue;
+        }
+        if (
+          /anexei|anexad|pdf.*(?:gerado|pronto)|(?:gerado|pronto).*pdf|baixe|arquivo.*(?:gerado|pronto)|https?:\/\//i.test(
+            text,
+          ) ||
+          (!reportAttempted && repairedReport)
+        )
+          return {
+            reply: reportError
+              ? `Não foi possível gerar o PDF: ${reportError}`
+              : "Não foi possível gerar o PDF. Nenhum arquivo foi anexado. Tente novamente ou refine os filtros.",
+            pendingActions: [],
+            history: textOnlyHistory(await deps.chat.getHistory()),
+          };
+      }
       // A model may imitate an earlier server preview instead of calling a tool.
       // Repair once; never present that prose as an actionable/successful write.
       if (
@@ -92,6 +158,10 @@ export async function runCoreIaAgent(
     const responses: Part[] = [];
     for (const call of calls) {
       let response: any;
+      if (CORE_IA_PDF_TOOLS.has(call.name)) {
+        reportAttempted = true;
+        attemptedReports.add(call.name);
+      }
       const signature = JSON.stringify([call.name, call.args]);
       try {
         if (++count > 20)
@@ -108,6 +178,10 @@ export async function runCoreIaAgent(
           );
         seen.add(signature);
         if (isWriteTool(call.name)) {
+          if (deps.readOnly)
+            throw new Error(
+              "O pedido atual é uma consulta, análise, autoajuda ou relatório. Não prepare um cadastro a partir do contexto anterior. Responda ao assunto atual.",
+            );
           if (proposals.length)
             throw new Error(
               "Já há uma operação para revisão. Aguarde a confirmação antes de preparar outra.",
@@ -124,7 +198,35 @@ export async function runCoreIaAgent(
         } else {
           if (/^(create|update|delete|save|remove)/i.test(call.name))
             throw new Error("Escrita sem revisão não permitida.");
+          if (
+            expectedReports.length &&
+            CORE_IA_PDF_TOOLS.has(call.name) &&
+            !expectedReports.includes(call.name)
+          )
+            throw new Error(
+              "Gere o relatório do módulo solicitado no pedido atual, sem repetir o assunto anterior.",
+            );
+          if (CORE_IA_PDF_TOOLS.has(call.name) && attachments.length >= 3)
+            throw new Error(
+              "Gere até três relatórios por mensagem. Divida o pedido em partes.",
+            );
           response = await deps.read(call.name, call.args, request);
+          if (!CORE_IA_PDF_TOOLS.has(call.name) && response?.attachment)
+            throw new Error("Esta ferramenta não pode anexar arquivos.");
+          if (CORE_IA_PDF_TOOLS.has(call.name) && response?.attachment) {
+            const attachment = coreIaReportAttachment(response.attachment);
+            attachments.push(attachment);
+            generatedReports.add(call.name);
+            // O binário pertence à resposta HTTP, nunca ao prompt/histórico do modelo.
+            response = {
+              documentoGerado: {
+                nome: attachment.name,
+                tamanho: attachment.size,
+                titulo: attachment.title,
+              },
+              resumo: response.resumo,
+            };
+          }
         }
       } catch (error: any) {
         response = {
@@ -136,6 +238,8 @@ export async function runCoreIaAgent(
                 : error?.message || "Falha na operação.",
         };
       }
+      if (CORE_IA_PDF_TOOLS.has(call.name) && response?.error)
+        reportError = String(response.error).slice(0, 300);
       responses.push({ functionResponse: { name: call.name, response } });
     }
     // A preview is terminal: no additional model round can hide it or fail after it was stored.
@@ -144,6 +248,7 @@ export async function runCoreIaAgent(
         reply:
           "Revise os dados abaixo. O cadastro será realizado ao confirmar.",
         pendingActions: proposals,
+        attachments,
         history: textOnlyHistory([
           ...(await deps.chat.getHistory()),
           {
@@ -156,8 +261,19 @@ export async function runCoreIaAgent(
           },
         ]),
       };
+    if (attachments.length) {
+      const missing = expectedReports.find(
+        (name) => !attemptedReports.has(name),
+      );
+      if (missing) {
+        result = await deps.chat.sendMessage(responses, missing);
+        continue;
+      }
+      return reportReply();
+    }
     result = await deps.chat.sendMessage(responses);
   }
+  if (attachments.length) return reportReply();
   return {
     reply: "A consulta atingiu o limite de etapas. Divida o pedido em partes.",
     pendingActions: proposals,

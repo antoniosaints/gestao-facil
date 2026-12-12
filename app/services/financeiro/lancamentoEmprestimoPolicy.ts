@@ -1,13 +1,13 @@
 import { AppRequirementError } from "../../utils/appRequirementError";
 import { prisma } from "../../utils/prisma";
 
-export async function assertMovimentacaoEditavel(contaId: number, tipo: "lancamento" | "parcela", ids: number | number[]) {
+export async function assertMovimentacaoEditavel(contaId: number, tipo: "lancamento" | "parcela", ids: number | number[], options: { permitirVinculoCartao?: boolean } = {}) {
   const validos = (Array.isArray(ids) ? ids : [ids]).filter((id) => Number.isInteger(id) && id > 0 && id <= 2_147_483_647);
   if (!validos.length) return;
   const registro = await prisma.lancamentoFinanceiro.findFirst({
     where: {
       contaId,
-      OR: [{ origemSistema: { in: ["EMPRESTIMO", "CAIXINHA", "CARTAO"] } }, { parcelas: { some: { cartaoVinculo: { isNot: null } } } }],
+      OR: [{ origemSistema: { in: ["EMPRESTIMO", "CAIXINHA", "CARTAO"] } }, ...(!options.permitirVinculoCartao ? [{ parcelas: { some: { cartaoVinculo: { isNot: null } } } }] : [])],
       ...(tipo === "lancamento" ? { id: { in: validos } } : { parcelas: { some: { id: { in: validos } } } }),
     },
     select: { id: true, origemSistema: true },

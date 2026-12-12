@@ -1,3 +1,4 @@
+import { cartaoVinculoInclude } from "../../services/financeiro/cartaoLancamentoPolicy";
 import { Request, Response } from 'express'
 import { getCustomRequest } from '../../helpers/getCustomRequest'
 import { prisma } from '../../utils/prisma'
@@ -88,7 +89,8 @@ export const ListagemMobileLancamentos = async (req: Request, res: Response): Pr
         take,
         orderBy: { dataLancamento: 'desc' },
         include: {
-          parcelas: true,
+          parcelas: { include: { cartaoVinculo: { include: cartaoVinculoInclude } } },
+          recorrencia: true,
           categoria: true,
           cliente: true,
           ContasFinanceiro: true,

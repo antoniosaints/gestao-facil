@@ -1,3 +1,5 @@
+import { cartaoVinculoInclude } from "../../services/financeiro/cartaoLancamentoPolicy";
+import { pagarParcelaCartao, estornarParcelaCartao } from '../../services/financeiro/cartaoParcelaPagamentoService';
 import { hasPermission } from "../../helpers/userPermission";
 import { vincularLancamentoCartao } from '../../services/financeiro/planejamentoService';
 import { endOfDay, endOfMonth, financialDateKey, formatFinancialDate } from '../../helpers/financialDate';
@@ -347,13 +349,14 @@ export const getLancamentosMensal = async (
         nome: true,
         saldoInicial: true,
         ignorarNosCalculos: true,
+        finalidade: true,
       },
     });
 
     const nomesDasContas = new Map(contasFinanceiras.map((conta) => [conta.id, conta.nome]));
-    const contasIgnoradas = new Set(contasFinanceiras.filter((conta) => conta.ignorarNosCalculos).map((conta) => conta.id));
+    const contasIgnoradas = new Set(contasFinanceiras.filter((conta) => conta.ignorarNosCalculos || conta.finalidade !== "OPERACIONAL").map((conta) => conta.id));
     const saldoInicialTotal = contasFinanceiras
-      .filter((conta) => !conta.ignorarNosCalculos)
+      .filter((conta) => !conta.ignorarNosCalculos && conta.finalidade === "OPERACIONAL")
       .reduce((acc, conta) => acc + decimalToNumber(conta.saldoInicial), 0);
 
     const parcelas = await prisma.parcelaFinanceiro.findMany({
@@ -367,6 +370,7 @@ export const getLancamentosMensal = async (
         vencimento: true,
         dataPagamento: true,
         contaFinanceira: true,
+        cartaoVinculo: { include: cartaoVinculoInclude },
         formaPagamento: true,
         CobrancasFinanceiras: {
           select: {
@@ -415,6 +419,7 @@ export const getLancamentosMensal = async (
           vencimento: true,
           dataPagamento: true,
           contaFinanceira: true,
+        cartaoVinculo: { include: cartaoVinculoInclude },
           lancamento: {
             select: {
               ignorado: true,
@@ -430,7 +435,7 @@ export const getLancamentosMensal = async (
     const parcelasFiltradas = parcelas.filter((parcela) => matchesStatusFilter(parcela, filters.status, hoje));
     const parcelasFiltradasSaldo = parcelasSaldo.filter((parcela) => matchesStatusFilter(parcela, filters.status, hoje));
     const consideradaNoResumo = (parcela: (typeof parcelasSaldo)[number]) =>
-      isParcelaConsideradaNoResumo(parcela) && !contaIgnoradaDaParcela(parcela, contasIgnoradas);
+      isParcelaConsideradaNoResumo(parcela) && !parcela.cartaoVinculo && !contaIgnoradaDaParcela(parcela, contasIgnoradas);
     const parcelasParaResumo = parcelasFiltradas.filter(consideradaNoResumo);
     const parcelasParaResumoSaldo = parcelasFiltradasSaldo.filter(consideradaNoResumo);
 
@@ -470,7 +475,7 @@ export const getLancamentosMensal = async (
       const contaFinanceiraId = contaFinanceiraEfetivaId(parcela);
       const contaIgnoradaNosCalculos = contaIgnoradaDaParcela(parcela, contasIgnoradas);
       const ignorado = !isParcelaConsideradaNoResumo(parcela);
-      const incluirNoResumo = !ignorado && !contaIgnoradaNosCalculos;
+      const incluirNoResumo = !ignorado && !parcela.cartaoVinculo && !contaIgnoradaNosCalculos;
 
       if (incluirNoResumo && parcela.lancamento.tipo === "RECEITA") {
         acc[dia].entradasPrevistas += valor;
@@ -497,6 +502,7 @@ export const getLancamentosMensal = async (
         cliente: parcela.lancamento.cliente?.nome || null,
         conta: contaFinanceiraId === null ? null : nomesDasContas.get(contaFinanceiraId) ?? null,
         contaFinanceiraId,
+        cartaoVinculo: parcela.cartaoVinculo,
         valor,
         tipo: parcela.lancamento.tipo,
         status,
@@ -541,6 +547,7 @@ export const getLancamentosMensal = async (
         cobrancaLink: string | null;
         ignorado: boolean;
         contaIgnoradaNosCalculos: boolean;
+        cartaoVinculo: (typeof parcelas)[number]["cartaoVinculo"];
       }>;
     }>);
 
@@ -669,6 +676,7 @@ export const getLacamento = async (
         },
         parcelas: {
           include: {
+            cartaoVinculo: { include: cartaoVinculoInclude },
             CobrancasFinanceiras: true,
             ContaFinanceira: true,
           }
@@ -776,6 +784,7 @@ export const updateLancamentoBasico = async (
         where: {
           id: contasFinanceiroId,
           contaId: customData.contaId,
+          finalidade: "OPERACIONAL",
         },
         select: { id: true },
       }),
@@ -1160,7 +1169,7 @@ export const pagarParcela = async (
   if (!req.body) return res.status(400).json({ message: "Dados obrigatorio!" });
   if (!req.body.metodoPagamento || !req.body.dataPagamento) return res.status(400).json({ message: "Preencha os dados (metodoPagamento, dataPagamento)!" });
   try {
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", parcelaId);
+    await assertMovimentacaoEditavel(customData.contaId, "parcela", parcelaId, { permitirVinculoCartao: true });
     const parcela = await prisma.parcelaFinanceiro.findFirst({
       where: {
         id: parcelaId,
@@ -1169,6 +1178,7 @@ export const pagarParcela = async (
         },
       },
       include: {
+        cartaoVinculo: { include: { fatura: true } },
         lancamento: {
           select: { contasFinanceiroId: true },
         },
@@ -1190,7 +1200,7 @@ export const pagarParcela = async (
     }
 
     const valorRecebido = new Decimal(req.body.valorRecebido ?? parcela.valor);
-    if (valorRecebido.lte(0)) {
+    if (!valorRecebido.isFinite() || valorRecebido.lte(0)) {
       return res.status(400).json({ message: "O valor recebido deve ser maior que zero." });
     }
     const criarSaldoPendente = Boolean(req.body.criarSaldoPendente) && valorRecebido.lt(parcela.valor);
@@ -1198,13 +1208,21 @@ export const pagarParcela = async (
     const novoVencimento = criarSaldoPendente
       ? startOfDay(req.body.novoVencimento)
       : null;
-    if (criarSaldoPendente && (!novoVencimento || Number.isNaN(novoVencimento.getTime()))) {
+    if (!parcela.cartaoVinculo && criarSaldoPendente && (!novoVencimento || Number.isNaN(novoVencimento.getTime()))) {
       return res.status(400).json({ message: "Informe a data da nova parcela para o valor pendente." });
     }
 
     await assertFutureSettlementAllowed(customData.contaId, [req.body.dataPagamento]);
 
     const pagamentoResult = await prisma.$transaction(async (tx) => {
+      const cartao = await pagarParcelaCartao(tx, customData.contaId, parcelaId, {
+        valor: valorRecebido, data: startOfDay(req.body.dataPagamento), contaPagamento,
+        metodoPagamento: req.body.metodoPagamento,
+      });
+      if (cartao) return { ...cartao,
+        automacao: await processarPosPagamentoAssinaturaPagar(tx, cartao.lancamentoId),
+        recorrencia: await processarPosPagamentoRecorrencia(tx, cartao.lancamentoId),
+      };
       await registrarPagamentoSePendente(tx, parcelaId, {
           pago: true,
           valorPago: valorRecebido,
@@ -1214,7 +1232,7 @@ export const pagarParcela = async (
           formaPagamento: req.body.metodoPagamento,
           dataPagamento: startOfDay(req.body.dataPagamento),
           contaFinanceira: contaPagamento,
-        });
+        }, true);
 
       if (criarSaldoPendente) {
         const ultimaParcela = await tx.parcelaFinanceiro.findFirst({
@@ -1251,15 +1269,17 @@ export const pagarParcela = async (
         lancamentoId: parcelaAtualizada?.lancamentoId || null,
         automacao,
         recorrencia,
+        saldoCriado: criarSaldoPendente,
+        somenteEfetivacao: false,
       };
-    });
+    }, { isolationLevel: "ReadCommitted", timeout: 30000 });
 
     await atualizarStatusLancamentos(customData.contaId);
     const vendasAtualizadas = await syncVendasStatusByLancamentosFinanceiros(prisma, customData.contaId, [pagamentoResult.lancamentoId]);
     if (vendasAtualizadas.length) {
       sendVendasUpdateTable(customData.contaId, { reason: "financeiro-venda-atualizado", vendaIds: vendasAtualizadas });
     }
-    sendFinanceiroUpdated(customData.contaId, { reason: criarSaldoPendente ? "parcela-paga-parcial" : "parcela-paga", parcelaId, lancamentoId: pagamentoResult.lancamentoId });
+    sendFinanceiroUpdated(customData.contaId, { reason: pagamentoResult.saldoCriado ? "parcela-paga-parcial" : "parcela-paga", parcelaId, lancamentoId: pagamentoResult.lancamentoId });
 
     if (pagamentoResult.automacao?.generated && pagamentoResult.automacao.lancamentoId) {
       sendFinanceiroUpdated(customData.contaId, {
@@ -1276,10 +1296,10 @@ export const pagarParcela = async (
       });
     }
 
-    return res.json({ message: criarSaldoPendente ? "Pagamento parcial registrado e saldo reagendado." : "Parcela efetivada com o valor recebido." });
+    return res.json({ message: pagamentoResult.somenteEfetivacao ? "Parcela efetivada. O pagamento já estava registrado na fatura." : pagamentoResult.saldoCriado ? "Pagamento parcial registrado. O restante permanece pendente." : "Parcela efetivada com o valor recebido." });
   } catch (error: any) {
     console.error("Erro ao pagar parcela:", error);
-    return res.status(500).json({ message: "Erro ao pagar parcela." });
+    return handleError(res, error);
   }
 };
 
@@ -1287,6 +1307,7 @@ type ParcelaLoteSelecionada = ParcelaLoteInput & {
   valor: Decimal;
   contaFinanceira: number | null;
   contaFinanceiraLancamento: number | null;
+  cartaoId: number | null;
 };
 
 /**
@@ -1308,6 +1329,7 @@ async function carregarParcelasDoLote(ids: number[], contaId: number): Promise<P
       valor: true,
       contaFinanceira: true,
       lancamentoId: true,
+      cartaoVinculo: { select: { fatura: { select: { cartaoId: true } } } },
       lancamento: {
         select: { contasFinanceiroId: true },
       },
@@ -1318,8 +1340,9 @@ async function carregarParcelasDoLote(ids: number[], contaId: number): Promise<P
     },
   });
 
-  return parcelas.map((parcela) => ({
+  return parcelas.sort((a, b) => (a.cartaoVinculo?.fatura.cartaoId ?? 0) - (b.cartaoVinculo?.fatura.cartaoId ?? 0) || a.id - b.id).map((parcela) => ({
     id: parcela.id,
+    cartaoId: parcela.cartaoVinculo?.fatura.cartaoId ?? null,
     numero: parcela.numero,
     pago: parcela.pago,
     valor: parcela.valor,
@@ -1403,7 +1426,7 @@ export const pagarMultiplasParcelas = async (
 
     // Erros de política (conta padrão ausente, efetivação futura bloqueada) são
     // acionáveis pelo usuário, então voltam como 400 e não como erro genérico.
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids);
+    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids, { permitirVinculoCartao: true });
     const parcelas = await carregarParcelasDoLote(ids, customData.contaId);
     const contasVinculadas = [...new Set(
       parcelas
@@ -1434,18 +1457,17 @@ export const pagarMultiplasParcelas = async (
 
     await prisma.$transaction(async (tx) => {
       for (const parcela of selecionadas) {
-        await tx.parcelaFinanceiro.update({
-          where: { id: parcela.id },
-          data: {
+        const cartao = await pagarParcelaCartao(tx, customData.contaId, parcela.id, { valor: parcela.valor, data: dataPagamento, contaPagamento, metodoPagamento });
+        if (cartao) continue;
+        await registrarPagamentoSePendente(tx, parcela.id, {
             pago: true,
             valorPago: parcela.valor,
             formaPagamento: metodoPagamento,
             dataPagamento,
             contaFinanceira: contaPagamento,
-          },
-        });
+        }, true);
       }
-    });
+    }, { isolationLevel: "ReadCommitted", timeout: 30000 });
 
     const lancamentosAfetados = [...new Set(selecionadas.map((item) => item.lancamentoId))];
     let parcelasRecorrentesGeradas = 0;
@@ -1484,7 +1506,7 @@ export const estornarMultiplasParcelas = async (
   }
 
   try {
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids);
+    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids, { permitirVinculoCartao: true });
     const parcelas = await carregarParcelasDoLote(ids, customData.contaId);
     const { aplicar, ignoradas } = separarParcelasParaEstornar(parcelas);
 
@@ -1492,16 +1514,14 @@ export const estornarMultiplasParcelas = async (
       return res.status(404).json({ message: "Nenhuma parcela válida encontrada para estorno.", data: { estornadas: 0, ignoradas } });
     }
 
-    await prisma.parcelaFinanceiro.updateMany({
-      where: { id: { in: aplicar } },
-      data: {
-        pago: false,
-        formaPagamento: null,
-        valorPago: null,
-        dataPagamento: null,
-        contaFinanceira: null,
-      },
-    });
+    await prisma.$transaction(async tx => {
+      for (const id of aplicar) {
+        if (await estornarParcelaCartao(tx, customData.contaId, id)) continue;
+        await tx.parcelaFinanceiro.updateMany({ where: { id, pago: true, lancamento: { contaId: customData.contaId } }, data: {
+          pago: false, formaPagamento: null, valorPago: null, dataPagamento: null, contaFinanceira: null,
+        } });
+      }
+    }, { isolationLevel: "ReadCommitted", timeout: 30000 });
 
     const lancamentosAfetados = [
       ...new Set(parcelas.filter((parcela) => aplicar.includes(parcela.id)).map((item) => item.lancamentoId)),
@@ -1586,7 +1606,7 @@ export const estornarParcela = async (
   const parcelaId = parseInt(req.params.id);
   const customData = getCustomRequest(req).customData;
   try {
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", parcelaId);
+    await assertMovimentacaoEditavel(customData.contaId, "parcela", parcelaId, { permitirVinculoCartao: true });
     const parcela = await prisma.parcelaFinanceiro.findFirst({
       where: {
         id: parcelaId,
@@ -1603,7 +1623,10 @@ export const estornarParcela = async (
         .json({ message: "Parcela não existe ou não foi paga." });
     }
 
-    const parcelaAtualizada = await prisma.parcelaFinanceiro.update({
+    const parcelaAtualizada = await prisma.$transaction(async tx => {
+      const cartao = await estornarParcelaCartao(tx, customData.contaId, parcelaId);
+      if (cartao) return cartao;
+      return tx.parcelaFinanceiro.update({
       where: { id: parcelaId },
       data: {
         pago: false,
@@ -1617,6 +1640,8 @@ export const estornarParcela = async (
       },
     });
 
+    }, { isolationLevel: "ReadCommitted", timeout: 30000 });
+
     await atualizarStatusLancamentos(customData.contaId);
     const vendasAtualizadas = await syncVendasStatusByLancamentosFinanceiros(prisma, customData.contaId, [parcelaAtualizada.lancamentoId]);
     if (vendasAtualizadas.length) {
@@ -1626,8 +1651,7 @@ export const estornarParcela = async (
 
     return res.json({ message: "Pagamento estornado com sucesso." });
   } catch (error) {
-    if (error instanceof AppRequirementError) return handleError(res, error);
-    return res.status(500).json({ message: "Erro ao estornar parcela." });
+    return handleError(res, error);
   }
 };
 

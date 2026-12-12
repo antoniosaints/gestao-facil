@@ -3133,6 +3133,8 @@ model LancamentoFinanceiro {
   emprestimoRecebimento      EmprestimoPagamento?
   caixinhaMovimentos         CaixinhaMovimento[]
   pagamentosFatura           FaturaCartao[]
+  pagamentoIndividualCartao  CartaoParcela? @relation("PagamentoIndividualCartao")
+  contrapartidaIndividualCartao CartaoParcela? @relation("ContrapartidaIndividualCartao")
 
   @@unique([assinaturaPagarId, referenciaRecorrencia])
   @@index([contaId, status, dataLancamento])
@@ -5048,6 +5050,10 @@ model CartaoParcela {
   parcela               ParcelaFinanceiro @relation(fields: [parcelaId], references: [id], onDelete: Restrict)
   vencimentoOriginal    DateTime
   contaOriginalId       Int?
+  pagamentoIndividualId Int? @unique
+  pagamentoIndividual LancamentoFinanceiro? @relation("PagamentoIndividualCartao", fields: [pagamentoIndividualId], references: [id], onDelete: Restrict)
+  contrapartidaIndividualId Int? @unique
+  contrapartidaIndividual LancamentoFinanceiro? @relation("ContrapartidaIndividualCartao", fields: [contrapartidaIndividualId], references: [id], onDelete: Restrict)
   createdAt             DateTime @default(now())
 
   @@index([faturaId])

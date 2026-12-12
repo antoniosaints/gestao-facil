@@ -165,6 +165,11 @@ routerPlanejamento.get(
     ),
   ),
 );
+routerPlanejamento.get(
+  "/cartoes/lancamentos/:id/vinculo",
+  ...guard,
+  endpoint((r, c) => service.vinculoLancamento(c.contaId, id(r))),
+);
 routerPlanejamento.post(
   "/cartoes/lancamentos/:id/vinculo",
   ...guard,

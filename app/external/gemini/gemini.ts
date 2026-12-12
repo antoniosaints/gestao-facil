@@ -1,7 +1,9 @@
+import { financialDateKey } from "../../helpers/financialDate";
+import { systemFunctionsRelatoriosIA, toolsRelatorios } from "./tools/relatorios";
 import { systemFunctionsVendasIA, toolsVendas } from "./tools/vendas";
 import { SchemaType, Tool } from "@google/generative-ai";
 import Decimal from "decimal.js";
-import { parcelaDeContaContabilizada } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
+import { parcelaDeContaOperacional } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
 import { prisma } from "../../utils/prisma";
 import { gerarIdUnicoComMetaFinal } from "../../helpers/generateUUID";
 import { CustomData } from "../../helpers/getCustomRequest";
@@ -20,6 +22,7 @@ export const systemFunctionsIA = {
   ...systemFunctionsProdutosIA,
   ...systemFunctionsGestaoIA,
   ...systemFunctionsAnaliseIA,
+  ...systemFunctionsRelatoriosIA,
   buscarAjudaSistema: async (args: { consulta?: string }) => buscarAjudaSistemaParaIa(args),
   buscarClientePorNomeParaOperacao: async (args: { nome: string }, request: CustomData) => {
     const nome = String(args?.nome || "").trim();
@@ -116,7 +119,7 @@ export const systemFunctionsIA = {
     const periodo = resolverPeriodoIa(args?.inicio, args?.fim);
     const tipo = String(args?.tipo || "").toUpperCase();
 
-    const parcelasConsideradas = { ignorado: false, ...parcelaDeContaContabilizada };
+    const parcelasConsideradas = { ignorado: false, ...parcelaDeContaOperacional };
     const lancamentos = await prisma.lancamentoFinanceiro.findMany({
       where: {
         contaId: request.contaId,
@@ -145,10 +148,11 @@ export const systemFunctionsIA = {
 
     return {
       periodo: {
-        inicio: periodo.inicio.toISOString().slice(0, 10),
-        fim: periodo.fim.toISOString().slice(0, 10),
+        inicio: financialDateKey(periodo.inicio),
+        fim: financialDateKey(periodo.fim),
         assumido: periodo.assumido,
       },
+      criterio: "Data de lançamento, somando as parcelas consideradas de contas operacionais. Não representa o saldo bancário nem as pendências por vencimento; para isso use a consulta de pendências.",
       totais: {
         receitas: brlIa(receitas.toNumber()),
         despesas: brlIa(despesas.toNumber()),
@@ -160,7 +164,7 @@ export const systemFunctionsIA = {
         tipo: l.tipo,
         valor: brlIa(l.valor.toNumber()),
         status: l.status,
-        data: l.dataLancamento?.toISOString().slice(0, 10),
+        data: l.dataLancamento ? financialDateKey(l.dataLancamento) : undefined,
       })),
     };
   },
@@ -191,8 +195,8 @@ export const systemFunctionsIA = {
 
     return {
       periodo: {
-        inicio: periodo.inicio.toISOString().slice(0, 10),
-        fim: periodo.fim.toISOString().slice(0, 10),
+        inicio: financialDateKey(periodo.inicio),
+        fim: financialDateKey(periodo.fim),
         assumido: periodo.assumido,
       },
       totais: {
@@ -204,7 +208,7 @@ export const systemFunctionsIA = {
         cliente: o.Cliente?.nome || "Sem cliente",
         status: o.status,
         valor: brlIa(valorOrdem(o)),
-        data: o.data?.toISOString().slice(0, 10),
+        data: o.data ? financialDateKey(o.data) : undefined,
       })),
     };
   },
@@ -233,8 +237,8 @@ export const systemFunctionsIA = {
 
     return {
       periodo: {
-        inicio: periodo.inicio.toISOString().slice(0, 10),
-        fim: periodo.fim.toISOString().slice(0, 10),
+        inicio: financialDateKey(periodo.inicio),
+        fim: financialDateKey(periodo.fim),
         assumido: periodo.assumido,
       },
       totais: {
@@ -250,7 +254,7 @@ export const systemFunctionsIA = {
         cliente: v.cliente?.nome || "Sem cliente",
         valor: brlIa(Number(v.valor || 0)),
         status: v.status,
-        data: v.data?.toISOString().slice(0, 10),
+        data: v.data ? financialDateKey(v.data) : undefined,
       })),
     };
   },
@@ -418,6 +422,7 @@ export const toolsIA: Tool[] = [
       ...toolsProducts,
       ...toolsGestao,
       ...toolsAnalise,
+      ...toolsRelatorios,
     ],
   },
 ];

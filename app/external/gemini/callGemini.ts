@@ -28,7 +28,10 @@ import {
 } from "../../services/ia/coreIaToolPolicy";
 import { textOnlyHistory } from "../../services/ia/coreIaProtocol";
 import { runCoreIaAgent } from "../../services/ia/coreIaAgent";
-import { identifyCoreIaIntent } from "../../services/ia/coreIaIntent";
+import {
+  resolveCoreIaContext,
+  applyCoreIaReadContext,
+} from "../../services/ia/coreIaIntent";
 import {
   transcribeCoreIaAudio,
   TRANSCRIPTION_INSTRUCTION,
@@ -83,6 +86,7 @@ export const callChatGeminiService = async (
   const genAI = new GoogleGenerativeAI(coreConfig.apiKey);
   const results: GenerateContentResult[] = [];
   try {
+    const originalPrompt = prompt;
     let transcript: string | undefined;
     if (audio) {
       // Quarantined speech recognition: no ERP tools, no history and no execution authority.
@@ -119,16 +123,35 @@ export const callChatGeminiService = async (
       await iaUsageService.assertWithinQuota(request.contaId);
     }
     const cleanHistory = textOnlyHistory(history);
-    const retrievalQuery = [
-      ...cleanHistory
-        .filter((item) => item.role === "user")
-        .slice(-2)
-        .flatMap((item) => item.parts.map((part) => part.text || "")),
-      prompt,
-    ]
-      .join("\n")
-      .slice(-10000);
-    const intent = identifyCoreIaIntent(prompt);
+    const intent = resolveCoreIaContext(
+      audio ? [transcript, originalPrompt].filter(Boolean).join("\n") : prompt,
+      cleanHistory,
+    );
+    if (intent.periodError) {
+      const reply = `Não consegui usar o período informado: ${intent.periodError}. Informe as datas corretas para continuar.`;
+      return {
+        reply,
+        pendingActions: [],
+        history: textOnlyHistory([
+          ...cleanHistory,
+          { role: "user", parts: [{ text: prompt }] },
+          { role: "model", parts: [{ text: reply }] },
+        ]),
+        intent,
+        transcript,
+      };
+    }
+    const retrievalQuery = intent.switched
+      ? prompt
+      : [
+          ...cleanHistory
+            .filter((item) => item.role === "user")
+            .slice(-2)
+            .flatMap((item) => item.parts.map((part) => part.text || "")),
+          prompt,
+        ]
+          .join("\n")
+          .slice(-10000);
     const knowledge = retrieveCoreIaKnowledge({ prompt: retrievalQuery });
     const model = genAI.getGenerativeModel(
       {
@@ -141,7 +164,7 @@ export const callChatGeminiService = async (
           hoje: todayInBrazil(),
           baseUrlFrontend: env.BASE_URL_FRONTEND,
           temImagem: Boolean(image),
-          intentContext: `${intent.mode}: ${intent.entity}`,
+          intentContext: `${intent.mode}: ${intent.entity}. ${intent.period ? `Período do pedido/contexto: ${intent.period.inicio} a ${intent.period.fim}.` : ""} ${intent.periodError ? `Período inválido: ${intent.periodError}. Peça correção, não gere relatório.` : ""} ${intent.switched ? "O usuário mudou de assunto. O módulo atual prevalece sobre o anterior." : ""}`,
         }),
       },
       { timeout: 60_000 },
@@ -149,24 +172,37 @@ export const callChatGeminiService = async (
     let chat = model.startChat({ history: cleanHistory });
     const intentTool: Record<string, string> = {
       cliente: "createClienteNovo",
-      produto: "createProdutoNovo",
+      produto: /reponha|repor|reposi[cç][aã]o|reabaste[cç]/i.test(prompt)
+        ? "createReposicaoEstoqueProduto"
+        : "createProdutoNovo",
       serviço: "createServicoNovo",
       "lançamento financeiro": "createLancamentoFinanceiro",
       venda: "createVendaNova",
     };
     const trackedChat = {
-      async sendMessage(message: string | Part[], requireTool = false) {
+      async sendMessage(
+        message: string | Part[],
+        requireTool: boolean | string = false,
+      ) {
         if (
           requireTool &&
-          intent.mode === "cadastro" &&
-          intentTool[intent.entity]
+          (typeof requireTool === "string" ||
+            (intent.mode === "cadastro" && intentTool[intent.entity]) ||
+            intent.reportTool ||
+            intent.queryTool)
         ) {
           chat = model.startChat({
             history: await chat.getHistory(),
             toolConfig: {
               functionCallingConfig: {
                 mode: FunctionCallingMode.ANY,
-                allowedFunctionNames: [intentTool[intent.entity]],
+                allowedFunctionNames: [
+                  typeof requireTool === "string"
+                    ? requireTool
+                    : (intent.reportTool ??
+                      intent.queryTool ??
+                      intentTool[intent.entity]),
+                ],
               },
             },
           });
@@ -199,8 +235,15 @@ export const callChatGeminiService = async (
           prisma,
           resolverContaFinanceira,
         ),
-      read: (name, args, request) => functions[name](args, request),
+      read: (name, args, request) =>
+        functions[name](applyCoreIaReadContext(name, args, intent), request),
       knownTools: new Set(Object.keys(functions)),
+      requiredReadTool: intent.periodError ? undefined : intent.reportTool,
+      requiredReadTools: intent.reportTools,
+      initialReadTool: intent.periodError
+        ? undefined
+        : (intent.reportTool ?? intent.queryTool),
+      readOnly: intent.mode !== "cadastro",
     });
     return { ...response, transcript, intent, sources: knowledge.sources };
   } finally {

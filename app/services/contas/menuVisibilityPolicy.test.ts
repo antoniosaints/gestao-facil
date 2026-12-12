@@ -23,6 +23,8 @@ const FRONTEND_SUBMENU_KEYS = [
   "financeiro:contas-a-receber",
   "financeiro:contas-a-pagar",
   "financeiro:contas",
+  "financeiro:caixinhas",
+  "financeiro:cartoes",
   "financeiro:assinaturas-a-pagar",
   "financeiro:inadimplencia",
   "financeiro:cobrancas",
@@ -229,4 +231,14 @@ describe("menuVisibilityPolicy", () => {
       `KNOWN_SUBMENU_KEYS possui keys ausentes no frontend: ${extra.join(", ")}.`
     );
   });
+});
+
+it("persiste a ativação e a desativação explícitas de caixinhas e cartões sem habilitar por padrão", () => {
+  assert.deepEqual(normalizeVisibleMenuKeys(["financeiro"]), ["financeiro", "configuracoes"]);
+  const habilitado = normalizeVisibleMenuKeys(["financeiro", "financeiro:caixinhas", "financeiro:cartoes"]);
+  assert.ok(habilitado?.includes("financeiro:caixinhas"));
+  assert.ok(habilitado?.includes("financeiro:cartoes"));
+  const oculto = normalizeVisibleMenuKeys(habilitado!.filter(key => key !== "financeiro:cartoes"));
+  assert.ok(oculto?.includes("financeiro:caixinhas"));
+  assert.equal(oculto?.includes("financeiro:cartoes"), false);
 });

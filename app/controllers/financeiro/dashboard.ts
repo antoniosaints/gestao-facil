@@ -66,7 +66,7 @@ export const getDashboardFinanceiroVisaoGeral = async (
         orderBy: { nome: "asc" },
       }),
       prisma.parcelaFinanceiro.findMany({
-        where: buildParcelaFinanceiroWhere(contaId, filters),
+        where: { ...buildParcelaFinanceiroWhere(contaId, filters), cartaoVinculo: { is: null } },
         select: {
           id: true,
           valor: true,
@@ -74,6 +74,7 @@ export const getDashboardFinanceiroVisaoGeral = async (
           vencimento: true,
           dataPagamento: true,
           contaFinanceira: true,
+          cartaoVinculo: { select: { id: true } },
           formaPagamento: true,
           lancamento: {
             select: {
@@ -146,7 +147,7 @@ export const getDashboardFinanceiroVisaoGeral = async (
       .filter((conta) => !conta.ignorarNosCalculos)
       .reduce((acc, conta) => acc + decimalToNumber(conta.saldoInicial), 0);
 
-    const todasParcelas = parcelasBrutas.map((parcela) => ({
+    const todasParcelas = parcelasBrutas.filter(p => !p.cartaoVinculo).map((parcela) => ({
       id: parcela.id,
       valor: decimalToNumber(parcela.valor),
       pago: parcela.pago,

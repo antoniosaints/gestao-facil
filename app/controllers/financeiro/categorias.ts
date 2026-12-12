@@ -1,3 +1,4 @@
+import { includesSearchText } from '../../helpers/searchText'
 import { Request, Response } from "express";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { prisma } from "../../utils/prisma";
@@ -74,7 +75,7 @@ export const select2Categorias = async (
 
     const termo = search?.trim().toLowerCase() || "";
     const results = opcoes
-      .filter((categoria) => !termo || categoria.caminho.toLowerCase().includes(termo))
+      .filter((categoria) => !termo || includesSearchText(categoria.caminho, termo))
       .slice(0, 30)
       .map(paraOpcao);
 

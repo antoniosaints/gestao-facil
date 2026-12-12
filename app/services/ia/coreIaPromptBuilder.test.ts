@@ -74,4 +74,11 @@ describe("buildCoreIaSystemInstruction", () => {
     const prompt = buildCoreIaSystemInstruction(base);
     assert.ok(prompt.includes("sem que a ferramenta tenha confirmado"));
   });
+  it("distingue contas operacionais de reservas e controles de cartão", () => {
+    const prompt = buildCoreIaSystemInstruction(base);
+    assert.ok(prompt.includes("somente contas financeiras operacionais retornadas pela ferramenta"));
+    assert.ok(prompt.includes("Reservas de caixinhas e controles internos de cartões não são opções de conta"));
+    assert.ok(prompt.includes("não deduza") || prompt.includes("Não deduza"));
+  });
+
 });

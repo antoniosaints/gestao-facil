@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { resumoSaldoOperacional } from "../../services/financeiro/saldoOperacionalService";
 import PDFDocument from "pdfkit";
 import { prisma } from "../../utils/prisma";
 import Decimal from "decimal.js";
@@ -1264,46 +1265,12 @@ export const getLancamentosTotaisGerais = async (
   const periodo = parseOptionalPeriodo(req.query.inicio, req.query.fim);
   const { contaId } = getCustomRequest(req).customData;
 
-  const parcelas = await prisma.parcelaFinanceiro.findMany({
-    where: {
-      ...parcelaDeContaContabilizada,
-      pago: true,
-      ignorado: false,
-      ...(periodo
-        ? {
-            dataPagamento: {
-              gte: periodo.inicio,
-              lte: periodo.fim,
-            },
-          }
-        : {}),
-      lancamento: {
-        contaId,
-        ignorado: false,
-      },
-    },
-    select: {
-      valor: true,
-      valorPago: true,
-      lancamento: {
-        select: {
-          tipo: true,
-        },
-      },
-    },
-  });
-
-  const totalReceitas = parcelas
-    .filter((parcela) => parcela.lancamento.tipo === "RECEITA")
-    .reduce((total, parcela) => total.plus(getParcelaPagoValue(parcela)), new Decimal(0));
-
-  const totalDespesas = parcelas
-    .filter((parcela) => parcela.lancamento.tipo === "DESPESA")
-    .reduce((total, parcela) => total.plus(getParcelaPagoValue(parcela)), new Decimal(0));
-
+  const resumo = await resumoSaldoOperacional(prisma, contaId, periodo);
   res.json({
-    receitas: formatCurrency(totalReceitas),
-    despesas: formatCurrency(totalDespesas),
-    saldo: formatCurrency(totalReceitas.minus(totalDespesas)),
+    receitas: formatCurrency(resumo.receitas),
+    despesas: formatCurrency(resumo.despesas),
+    saldo: formatCurrency(resumo.saldo),
+    saldoPrevistoMes: formatCurrency(resumo.saldoPrevistoMes),
+    previsaoAte: resumo.fimMes,
   });
 };

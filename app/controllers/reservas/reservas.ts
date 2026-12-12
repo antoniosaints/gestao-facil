@@ -1,3 +1,4 @@
+import { includesSearchText } from '../../helpers/searchText'
 import type { Request, Response } from "express";
 import { ReservaStatus } from "../../../generated";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
@@ -128,7 +129,7 @@ export async function adminResourceOptions(req: Request, res: Response) {
       results: resources
         .filter((item) => item.ativo)
         .filter((item) => !selectedId || item.id === selectedId)
-        .filter((item) => !search || item.nome.toLocaleLowerCase("pt-BR").includes(search))
+        .filter((item) => !search || includesSearchText(item.nome, search))
         .slice(0, 30)
         .map((item) => ({ id: item.id, label: item.nome })),
     });
@@ -226,7 +227,7 @@ export async function adminServiceOptions(req: Request, res: Response) {
       results: services
         .filter((item) => item.ativo)
         .filter((item) => !selectedId || item.id === selectedId)
-        .filter((item) => !search || item.Servico.nome.toLocaleLowerCase("pt-BR").includes(search))
+        .filter((item) => !search || includesSearchText(item.Servico.nome, search))
         .slice(0, 30)
         .map((item) => ({ id: item.id, label: item.Servico.nome })),
     });

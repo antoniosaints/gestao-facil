@@ -1,3 +1,4 @@
+import { includesSearchText } from '../../helpers/searchText'
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import type { Request, Response } from "express";
@@ -95,7 +96,7 @@ const dataTableResponse = (
     .toLocaleLowerCase("pt-BR");
   const filtered = search
     ? rows.filter((row) =>
-        searchable(row).toLocaleLowerCase("pt-BR").includes(search),
+        includesSearchText(searchable(row), search),
       )
     : rows;
   const total = filtered.length;
@@ -5010,9 +5011,7 @@ export async function listCommissions(req: Request, res: Response) {
       .toLowerCase();
     const filtered = search
       ? data.filter((row: any) =>
-          `${row.usuario?.nome || ""} ${row.tipo} ${row.etapaId}`
-            .toLowerCase()
-            .includes(search),
+          includesSearchText(`${row.usuario?.nome || ""} ${row.tipo} ${row.etapaId}`, search),
         )
       : data;
     const total = filtered.length;

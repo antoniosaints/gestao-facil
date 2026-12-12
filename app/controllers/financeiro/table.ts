@@ -1,3 +1,4 @@
+import { cartaoVinculoInclude } from "../../services/financeiro/cartaoLancamentoPolicy";
 import { Request, Response } from "express";
 import { clampPageSize } from "../../utils/pagination";
 import { prisma } from "../../utils/prisma";
@@ -80,6 +81,7 @@ export const tableFinanceiro = async (
       where,
       include: {
         parcelas: {
+          include: { cartaoVinculo: { include: cartaoVinculoInclude } },
           orderBy: [{ vencimento: "asc" }, { numero: "asc" }, { id: "asc" }],
         },
         recorrencia: true,

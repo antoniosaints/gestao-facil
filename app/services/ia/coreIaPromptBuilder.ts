@@ -16,7 +16,7 @@ const METODO_DE_TRABALHO = `## Como trabalhar
 Antes de responder, classifique o pedido:
 - **Consulta simples**: o usuário quer um dado pontual. Busque com a ferramenta certa e responda direto.
 - **Análise**: o usuário quer entender, comparar ou decidir algo. Colete os números com as ferramentas de análise ANTES de opinar.
-- **Operação de escrita**: o usuário quer criar ou alterar registro. Resolva os dados que faltam e chame a ferramenta de cadastro para preparar a revisão. A interface solicita confirmação por botão e o servidor executa.
+- **Operação de escrita**: o usuário quer criar registro nas operações suportadas. Alterações e exclusões não estão disponíveis pelas ferramentas atuais; oriente a tela correta. Para cadastros, resolva os dados que faltam e chame a ferramenta de cadastro para preparar a revisão. A interface solicita confirmação por botão e o servidor executa.
 - **Autoajuda**: o usuário quer saber como usar o sistema. Use a base de conhecimento; se não bastar, chame buscarAjudaSistema.
 
 Regras de raciocínio:
@@ -31,6 +31,11 @@ const USO_DE_FERRAMENTAS = `## Uso de ferramentas
 - Encadeie ferramentas quando necessário: resolva o registro (cliente, produto, conta) antes de criar algo que dependa dele.
 - Se uma operação precisar de cliente e o usuário informar só o nome, chame buscarClientePorNomeParaOperacao. Havendo um único resultado, use o id internamente e não peça o ID ao usuário.
 - Ao criar lançamento financeiro, informe contaFinanceiraId ou contaFinanceira. Se a ferramenta retornar precisaEscolherContaFinanceira, mostre apenas os nomes das contas e peça para o usuário escolher.
+- Para entradas e saídas financeiras comuns, use somente contas financeiras operacionais retornadas pela ferramenta. Reservas de caixinhas e controles internos de cartões não são opções de conta. Não deduza a conta pelo histórico ou por nomes semelhantes; use o nome exato informado e peça uma escolha quando houver ambiguidade.
+- O pedido atual prevalece sobre o contexto anterior: mude de módulo quando o usuário mudar de assunto. Em referências como "e do mês passado?" ou "gere isso em PDF", preserve apenas o módulo e os filtros pertinentes. Nunca repita nem confirme automaticamente um cadastro anterior.
+- "Gere/crie um relatório" é consulta/exportação, não cadastro. Para PDF use gerarRelatorioProdutosPdf, gerarRelatorioVendasPdf ou gerarRelatorioFinanceiroPdf. O servidor anexa o arquivo real ao chat. Nunca invente URLs ou afirme que enviou arquivo sem essa ferramenta. O catálogo/estoque é posição atual; produtos vendidos usam o período. DRE em PDF usa visao DRE e regime CAIXA/COMPETENCIA.
+- Para pendências do mês, contas a pagar/receber e vencimentos, use consultarPendenciasFinanceiras pelo vencimento das parcelas, não a data de criação do lançamento. Os totais já vêm calculados. Informe o período e diferencie atrasos dentro dele de atrasos anteriores.
+- Se perguntarem o que você pode fazer, use getCapacidadesCoreIa. As ferramentas não cobrem todas as escritas de todos os módulos: para operações indisponíveis, explique e indique a tela adequada.
 - Se uma ferramenta retornar erro, explique o que houve e ofereça um caminho alternativo. Não repita a mesma chamada com os mesmos argumentos.
 - Nunca afirme que registrou, alterou ou excluiu algo sem que a ferramenta tenha confirmado. Sem confirmação, diga o que falhou.
 - As ferramentas de criação preparam uma revisão, sem gravar. Quando tiver os dados essenciais, chame a ferramenta diretamente: a interface exibe os valores e os botões Confirmar/Cancelar. Não peça uma confirmação em texto antes da revisão.

@@ -1,5 +1,7 @@
+import { cartaoVinculoInclude, impedimentoVinculoCartao } from "./cartaoLancamentoPolicy";
 import Decimal from "decimal.js";
-import type { Prisma, PrismaClient } from "../../../generated/client";
+import type { Prisma, PrismaClient, MetodoPagamento } from "../../../generated/client";
+import { abatimentosIndividuais, resumoPagamentoFatura } from './cartaoPagamentoPolicy';
 import { gerarIdUnicoComMetaFinal } from "../../helpers/generateUUID";
 import { financialDateKey } from "../../helpers/financialDate";
 import {
@@ -73,6 +75,7 @@ async function lancamento(
   descricao: string,
   origemSistema: "CAIXINHA" | "CARTAO",
   categoriaId: number,
+  formaPagamento: MetodoPagamento = 'TRANSFERENCIA',
 ) {
   return db.lancamentoFinanceiro.create({
     data: {
@@ -82,7 +85,7 @@ async function lancamento(
       tipo,
       valorTotal: valor,
       valorBruto: valor,
-      formaPagamento: "TRANSFERENCIA",
+      formaPagamento,
       status: "PAGO",
       origemSistema,
       contasFinanceiroId: contaFinanceiraId,
@@ -98,7 +101,7 @@ async function lancamento(
           valorPago: valor,
           dataPagamento: data,
           contaFinanceira: contaFinanceiraId,
-          formaPagamento: "TRANSFERENCIA",
+          formaPagamento,
         },
       },
     },
@@ -380,20 +383,18 @@ export class PlanejamentoFinanceiroService {
             where: { paga: false, valor: { gt: 0 } },
             orderBy: { vencimento: "asc" },
             take: 3,
+            include: { parcelas: { where: { pagamentoIndividualId: { not: null } }, select: { pagamentoIndividualId: true, parcela: { select: { valor: true } } } } },
           },
         },
       }),
-      this.db.faturaCartao.groupBy({
-        by: ["cartaoId"],
+      this.db.faturaCartao.findMany({
         where: { contaId, paga: false },
-        _sum: { valor: true },
+        include: { parcelas: { where: { pagamentoIndividualId: { not: null } }, select: { pagamentoIndividualId: true, parcela: { select: { valor: true } } } } },
       }),
     ]);
     const hoje = diaFinanceiro(financialDateKey(new Date())).getTime();
     return rows.map((row) => {
-      const utilizado = Number(
-        totais.find((t) => t.cartaoId === row.id)?._sum.valor ?? 0,
-      );
+      const utilizado = totais.filter(t => t.cartaoId === row.id).reduce((total, f) => total.plus(resumoPagamentoFatura(f).saldoDevedor), new Decimal(0)).toNumber();
       return {
         ...row,
         limite: Number(row.limite),
@@ -401,7 +402,7 @@ export class PlanejamentoFinanceiroService {
         disponivel: Math.max(0, Number(row.limite) - utilizado),
         faturas: row.faturas.map((f) => ({
           ...f,
-          valor: Number(f.valor),
+          ...resumoPagamentoFatura(f),
           fechamento: financialDateKey(f.fechamento),
           vencimento: financialDateKey(f.vencimento),
           lembrar:
@@ -474,14 +475,14 @@ export class PlanejamentoFinanceiroService {
         orderBy: { vencimento: "desc" },
         take: 12,
         skip: (page - 1) * 12,
-        include: { _count: { select: { parcelas: true } } },
+        include: { _count: { select: { parcelas: true } }, parcelas: { where: { pagamentoIndividualId: { not: null } }, select: { pagamentoIndividualId: true, parcela: { select: { valor: true } } } } },
       }),
       this.db.faturaCartao.count({ where }),
     ]);
     return {
       items: items.map((f) => ({
         ...f,
-        valor: Number(f.valor),
+        ...resumoPagamentoFatura(f),
         fechamento: financialDateKey(f.fechamento),
         vencimento: financialDateKey(f.vencimento),
       })),
@@ -517,7 +518,7 @@ export class PlanejamentoFinanceiroService {
     if (!fatura) fail("Fatura não encontrada.", 404);
     return {
       ...fatura,
-      valor: Number(fatura.valor),
+      ...resumoPagamentoFatura(fatura),
       fechamento: financialDateKey(fatura.fechamento),
       vencimento: financialDateKey(fatura.vencimento),
       cartao: { ...fatura.cartao, limite: Number(fatura.cartao.limite) },
@@ -529,6 +530,7 @@ export class PlanejamentoFinanceiroService {
         numero: v.parcela.numero,
         valor: Number(v.parcela.valor),
         pago: v.parcela.pago,
+        pagoIndividualmente: Boolean(v.pagamentoIndividualId),
       })),
     };
   }
@@ -539,7 +541,7 @@ export class PlanejamentoFinanceiroService {
   }
   async desvincular(contaId: number, lancamentoId: number) {
     return this.transaction(async (tx) => {
-      const vinculos = await tx.cartaoParcela.findMany({
+      let vinculos = await tx.cartaoParcela.findMany({
         where: {
           parcela: { lancamentoId, lancamento: { contaId } },
           fatura: { contaId },
@@ -551,6 +553,10 @@ export class PlanejamentoFinanceiroService {
       await tx.cartaoCredito.update({
         where: { id: card.id },
         data: { updatedAt: new Date() },
+      });
+      vinculos = await tx.cartaoParcela.findMany({
+        where: { parcela: { lancamentoId, lancamento: { contaId } }, fatura: { contaId } },
+        include: { parcela: true, fatura: { include: { cartao: true } } },
       });
       // A condição é verificada novamente após o bloqueio compartilhado com o pagamento.
       if (
@@ -566,7 +572,11 @@ export class PlanejamentoFinanceiroService {
           where: { id: v.parcelaId },
           data: {
             vencimento: v.vencimentoOriginal,
-            contaFinanceira: v.contaOriginalId,
+            // Compatibilidade com vínculos antigos que usavam o controle como conta.
+            // Vínculos novos nunca alteram a conta escolhida para a parcela.
+            ...(v.parcela.contaFinanceira === card.contaControleId
+              ? { contaFinanceira: v.contaOriginalId }
+              : {}),
           },
         });
         await tx.cartaoParcela.delete({ where: { id: v.id } });
@@ -601,12 +611,12 @@ export class PlanejamentoFinanceiroService {
       if (!source) fail("Informe a conta de pagamento.");
       await validarData(tx, contaId, data);
       await assertTransferAllowed(contaId, tx);
-      const valor = dinheiro(fatura.valor);
+      const valor = dinheiro(new Decimal(fatura.valor).minus(abatimentosIndividuais(fatura.parcelas)));
       const real = fatura.parcelas.reduce(
         (sum, item) => sum.plus(item.parcela.valor),
         new Decimal(0),
       );
-      if (!real.eq(valor))
+      if (!real.eq(fatura.valor))
         fail("Os valores da fatura foram alterados. Recarregue os dados.", 409);
       const claim = await tx.faturaCartao.updateMany({
         where: { id, contaId, paga: false },
@@ -651,7 +661,6 @@ export class PlanejamentoFinanceiroService {
           tx,
           contaId,
           fatura.parcelas.map((v) => v.parcelaId),
-          card.contaControleId,
           data,
         );
       return {
@@ -663,7 +672,7 @@ export class PlanejamentoFinanceiroService {
   }
   async efetivarFatura(contaId: number, id: number) {
     return this.transaction(async (tx) => {
-      const fatura = await tx.faturaCartao.findFirst({
+      let fatura = await tx.faturaCartao.findFirst({
         where: { id, contaId },
         include: { cartao: true, parcelas: true },
       });
@@ -673,66 +682,65 @@ export class PlanejamentoFinanceiroService {
         where: { id: fatura.cartaoId },
         data: { updatedAt: new Date() },
       });
+      fatura = await tx.faturaCartao.findFirst({ where: { id, contaId }, include: { cartao: true, parcelas: true } });
+      if (!fatura?.paga || !fatura.pagaEm) fail("A fatura não está paga. Recarregue os dados.", 409);
       await efetivarItens(
         tx,
         contaId,
         fatura.parcelas.map((v) => v.parcelaId),
-        fatura.cartao.contaControleId,
         fatura.pagaEm,
       );
       return { id };
     });
   }
+  async vinculoLancamento(contaId: number, lancamentoId: number) {
+    const item = await this.db.lancamentoFinanceiro.findFirst({
+      where: { id: lancamentoId, contaId },
+      include: { recorrencia: true, parcelas: { include: { cartaoVinculo: { include: cartaoVinculoInclude } } } },
+    });
+    if (!item) fail("Lançamento não encontrado.", 404);
+    const vinculos = item.parcelas.flatMap(p => p.cartaoVinculo ? [p.cartaoVinculo] : []);
+    const motivo = impedimentoVinculoCartao(item);
+    const faturas = [...new Map(vinculos.map(v => [v.fatura.id, v.fatura])).values()];
+    return {
+      id: item.id, descricao: item.descricao, valorTotal: Number(item.valorTotal),
+      dataLancamento: financialDateKey(item.dataLancamento), numeroParcelas: item.parcelas.length,
+      podeVincular: !motivo, motivo,
+      cartao: vinculos[0]?.fatura.cartao ?? null,
+      faturas,
+      podeDesvincular: vinculos.length > 0 && !faturas.some(f => f.paga) && !item.parcelas.some(p => p.pago),
+    };
+  }
   async lancamentosDisponiveis(contaId: number, search: string, page = 1) {
+    // Sem filtro por forma de pagamento, quantidade de parcelas ou período.
+    // Itens pagos/gerenciados continuam visíveis com o motivo do impedimento.
     const where: Prisma.LancamentoFinanceiroWhereInput = {
-      contaId,
-      tipo: "DESPESA",
+      contaId, tipo: "DESPESA",
       origemSistema: { notIn: ["EMPRESTIMO", "CAIXINHA", "CARTAO"] },
-      ignorado: false,
-      recorrencia: { is: null },
-      parcelas: {
-        some: {},
-        none: {
-          OR: [
-            { pago: true },
-            { ignorado: true },
-            { cartaoVinculo: { isNot: null } },
-          ],
-        },
-      },
-      ...(search.trim()
-        ? { OR: [
-            { descricao: { contains: search.trim() } },
-            { Uid: { contains: search.trim() } },
-          ] }
-        : {}),
+      ...(search.trim() ? { OR: [
+        { descricao: { contains: search.trim() } }, { Uid: { contains: search.trim() } },
+      ] } : {}),
     };
     const [items, total] = await Promise.all([
       this.db.lancamentoFinanceiro.findMany({
         where,
-        select: {
-          id: true,
-          Uid: true,
-          descricao: true,
-          valorTotal: true,
-          dataLancamento: true,
-          _count: { select: { parcelas: true } },
-        },
-        take: 15,
-        skip: (page - 1) * 15,
+        include: { recorrencia: true, parcelas: { select: { pago: true, ignorado: true, cartaoVinculo: { select: { id: true } } } } },
+        take: 15, skip: (page - 1) * 15,
         orderBy: [{ dataLancamento: "desc" }, { id: "desc" }],
       }),
       this.db.lancamentoFinanceiro.count({ where }),
     ]);
     return {
-      items: items.map((item) => ({
-        ...item,
-        valorTotal: Number(item.valorTotal),
-        dataLancamento: financialDateKey(item.dataLancamento),
-      })),
-      page,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / 15)),
+      items: items.map(item => {
+        const motivo = impedimentoVinculoCartao(item);
+        return {
+          id: item.id, Uid: item.Uid, descricao: item.descricao,
+          valorTotal: Number(item.valorTotal), dataLancamento: financialDateKey(item.dataLancamento),
+          _count: { parcelas: item.parcelas.length },
+          podeVincular: !motivo, motivo,
+        };
+      }),
+      page, total, totalPages: Math.max(1, Math.ceil(total / 15)),
     };
   }
 }
@@ -761,23 +769,18 @@ export async function vincularLancamentoCartao(
       recorrencia: true,
     },
   });
-  if (
-    !item ||
-    item.tipo !== "DESPESA" ||
-    ["EMPRESTIMO", "CAIXINHA", "CARTAO"].includes(item.origemSistema) ||
-    item.ignorado ||
-    item.recorrencia
-  )
-    fail("Selecione uma despesa avulsa ou parcelada disponível para o cartão.");
-  if (!item.parcelas.length || item.parcelas.some((p) => p.pago || p.ignorado))
-    fail("O lançamento deve ter somente parcelas pendentes e ativas.");
-  if (item.parcelas.some((p) => p.cartaoVinculo)) {
-    if (
-      item.parcelas.every((p) => p.cartaoVinculo?.fatura.cartaoId === card.id)
-    )
+  if (!item) fail("Lançamento não encontrado.", 404);
+  if (item.parcelas.some(p => p.cartaoVinculo)) {
+    if (item.parcelas.every(p => p.cartaoVinculo?.fatura.cartaoId === card.id))
       return { lancamentoId, jaVinculado: true };
     fail("O lançamento já está vinculado a um cartão.", 409);
   }
+  const impedimento = impedimentoVinculoCartao(item);
+  if (impedimento) fail(impedimento);
+  if (!item.contasFinanceiroId) fail("Informe a conta financeira do lançamento antes de vincular o cartão.");
+  // Cartão é uma relação com a fatura, nunca uma conta financeira de entrada/saída.
+  const contas = new Set([item.contasFinanceiroId, ...item.parcelas.map(p => p.contaFinanceira ?? item.contasFinanceiroId)]);
+  for (const id of contas) await contaOperacional(tx, contaId, id);
   for (const [indice, parcela] of item.parcelas.entries()) {
     const ciclo = cicloFatura(
       item.dataLancamento,
@@ -805,14 +808,11 @@ export async function vincularLancamentoCartao(
         contaOriginalId: parcela.contaFinanceira ?? item.contasFinanceiroId,
       },
     });
-    await tx.parcelaFinanceiro.update({
-      where: { id: parcela.id },
-      data: {
-        contaFinanceira: card.contaControleId,
-        vencimento: fatura.vencimento,
-        formaPagamento: "CREDITO",
-      },
+    const claim = await tx.parcelaFinanceiro.updateMany({
+      where: { id: parcela.id, pago: false, valor: parcela.valor },
+      data: { vencimento: fatura.vencimento, formaPagamento: "CREDITO" },
     });
+    if (claim.count !== 1) fail("A parcela foi alterada em outra sessão. Recarregue os dados.", 409);
     await tx.faturaCartao.update({
       where: { id: fatura.id },
       data: { valor: { increment: parcela.valor } },
@@ -828,7 +828,6 @@ async function efetivarItens(
   tx: Db,
   contaId: number,
   ids: number[],
-  accountId: number,
   data: Date,
 ) {
   const parcelas = await tx.parcelaFinanceiro.findMany({
@@ -843,7 +842,6 @@ async function efetivarItens(
         valorPago: parcela.valor,
         dataPagamento: data,
         formaPagamento: "CREDITO",
-        contaFinanceira: accountId,
       },
     });
   for (const lancamentoId of new Set(parcelas.map((p) => p.lancamentoId))) {
@@ -863,3 +861,5 @@ async function efetivarItens(
     }
   }
 }
+
+export { categoria as categoriaPlanejamento, lancamento as criarMovimentacaoPlanejamento, validarData as validarDataMovimentacaoPlanejamento };

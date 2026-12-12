@@ -47,6 +47,15 @@ const STOP_WORDS = new Set([
 
 export const CORE_IA_KNOWLEDGE_BASE: CoreIaKnowledgeChunk[] = [
   {
+    id: "core_ia.relatorios", module: "Core IA", title: "Consultas, contexto e relatórios PDF no chat",
+    intent: ["relatório pdf", "pendências financeiras do mês", "contas a pagar", "contas a receber", "o que você consegue fazer", "exportar produtos", "relatório de vendas", "dre em pdf"],
+    keywords: ["pdf", "arquivo", "baixar", "relatorio", "pendencias", "vencimento", "contexto", "capacidades"],
+    summary: "O chat completo e o flutuante anexam PDFs reais de produtos (catálogo atual, estoque baixo ou itens vendidos), vendas por período e financeiro (parcelas por vencimento, pagamentos pelo regime caixa ou DRE). Pergunte pelas pendências do mês para consultar a pagar/a receber pelos vencimentos, incluindo lançamentos antigos. Controles internos de caixinhas/cartões não são contas operacionais. Os relatórios respeitam as permissões e a empresa autenticada.",
+    steps: ["Exemplo: Quais as despesas pendentes de novembro?", "Depois: Gere isso em PDF. Preserva o módulo, filtro e período referenciados.", "Agora as vendas em PDF muda o assunto, preservando o período referido e sem confirmar cadastros anteriores.", "Baixe o arquivo pelo botão do anexo no chat. Para um novo assunto sem contexto, use Nova conversa."],
+    tools: ["consultarPendenciasFinanceiras", "gerarRelatorioProdutosPdf", "gerarRelatorioVendasPdf", "gerarRelatorioFinanceiroPdf", "getCapacidadesCoreIa"], routes: ["/chat/ia"],
+    cautions: ["Cada PDF lista até 1.000 registros e informa quando precisa refinar o filtro. Até três PDFs por resposta; arquivos ficam na memória da conversa, sem links públicos.", "Catálogo é a posição atual; vendas não equivalem a recebimento. DRE reaproveita os critérios do painel.", "A IA não edita/exclui registros, movimenta bancos ou envia relatórios por e-mail/WhatsApp. Outros módulos recebem orientação pelas telas disponíveis.", "Cadastro exige confirmação explícita no botão. Uma consulta nova não confirma uma revisão antiga."],
+  },
+  {
     id: "core_ia.cadastros_assistidos", module: "Core IA", title: "Cadastros por texto e áudio",
     intent: ["registrar venda", "vendi", "registrar despesa", "paguei", "gastei", "recebi", "cadastrar produto", "cadastrar serviço", "cadastrar cliente", "enviar áudio"],
     keywords: ["audio", "voz", "microfone", "transcricao", "cadastro", "confirmar", "revisao"],
