@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 
-export const API_SCOPES = ["produtos:ler", "produtos:criar", "produtos:editar", "produtos:estoque", "vendas:ler", "vendas:criar"] as const;
+export const API_SCOPES = ["produtos:ler", "produtos:criar", "produtos:editar", "produtos:estoque", "vendas:ler", "vendas:criar", "financeiro:ler", "financeiro:criar", "financeiro:saldo"] as const;
 export type ApiScope = typeof API_SCOPES[number];
 export const API_SCOPE_LABELS: Record<ApiScope, string> = {
   "produtos:ler": "Consultar produtos",
@@ -10,6 +10,9 @@ export const API_SCOPE_LABELS: Record<ApiScope, string> = {
   "produtos:estoque": "Repor e descartar estoque",
   "vendas:ler": "Consultar vendas",
   "vendas:criar": "Criar vendas",
+  "financeiro:ler": "Consultar lançamentos",
+  "financeiro:criar": "Registrar receitas e despesas",
+  "financeiro:saldo": "Consultar saldo e previsão",
 };
 
 export class ApiError extends Error {

@@ -9,6 +9,10 @@ import { apiProductCreateSchema } from "../../services/api/schemas";
 import { createApiSale } from "../../services/api/sales";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { sendUpdateTable as updateSales } from "../../hooks/vendas/socket";
+import { sendFinanceiroUpdated } from "../../hooks/financeiro/socket";
+import { apiLancamentoQuerySchema } from "../../services/api/schemas";
+import { criarLancamentoApi, lancamentoSelect, saldoEPrevisaoApi, serializeLancamento } from "../../services/api/financeiro";
+import { endOfDay, startOfDay } from "../../helpers/financialDate";
 
 export const routerPublicApi = Router();
 routerPublicApi.use(createApiAuthentication({
@@ -110,4 +114,77 @@ routerPublicApi.post("/vendas", requireApiScope("vendas:criar"), endpoint(async 
   const result = await createApiSale(req);
   if (!result.replay) void updateSales(account(req)).catch(() => console.warn("[api] Falha ao atualizar a lista de vendas em tempo real."));
   res.status(result.replay ? 200 : 201).json(result);
+}));
+
+routerPublicApi.get("/financeiro/categorias", requireApiScope("financeiro:ler"), endpoint(async (req, res) => {
+  const { page, pageSize, search } = paginationSchema.parse(req.query);
+  const where = { contaId: account(req), ...(search ? { nome: { contains: search } } : {}) };
+  const [data, total] = await Promise.all([
+    prisma.categoriaFinanceiro.findMany({ where, select: { id: true, nome: true, parentId: true }, orderBy: { nome: "asc" }, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.categoriaFinanceiro.count({ where }),
+  ]);
+  res.json({ data, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
+}));
+routerPublicApi.get("/financeiro/contas", requireApiScope("financeiro:saldo"), endpoint(async (req, res) => {
+  const saldo = await saldoEPrevisaoApi(account(req));
+  res.json({ data: saldo.contas, referencia: saldo.referencia });
+}));
+routerPublicApi.get("/financeiro/lancamentos", requireApiScope("financeiro:ler"), endpoint(async (req, res) => {
+  const query = apiLancamentoQuerySchema.parse(req.query);
+  const where = {
+    contaId: account(req),
+    ignorado: false,
+    ...(query.search ? { descricao: { contains: query.search } } : {}),
+    ...(query.tipo ? { tipo: query.tipo } : {}),
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.categoriaId ? { categoriaId: query.categoriaId } : {}),
+    ...(query.contaFinanceiraId ? { contasFinanceiroId: query.contaFinanceiraId } : {}),
+    ...(query.inicio || query.fim ? { dataLancamento: {
+      ...(query.inicio ? { gte: startOfDay(query.inicio) } : {}),
+      ...(query.fim ? { lte: endOfDay(query.fim) } : {}),
+    } } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.lancamentoFinanceiro.findMany({ where, select: lancamentoSelect, orderBy: [{ dataLancamento: "desc" }, { id: "desc" }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
+    prisma.lancamentoFinanceiro.count({ where }),
+  ]);
+  res.json({ data: rows.map(serializeLancamento), pagination: { page: query.page, pageSize: query.pageSize, total, totalPages: Math.ceil(total / query.pageSize) } });
+}));
+routerPublicApi.get("/financeiro/lancamentos/:id", requireApiScope("financeiro:ler"), endpoint(async (req, res) => {
+  const id = entityId.parse(req.params.id);
+  const data = await prisma.lancamentoFinanceiro.findFirst({ where: { id, contaId: account(req) }, select: lancamentoSelect });
+  if (!data) throw new ApiError(404, "entry_not_found", "Lançamento não encontrado nesta conta.");
+  res.json({ data: serializeLancamento(data) });
+}));
+const criarLancamento = (tipo: "RECEITA" | "DESPESA") => endpoint(async (req, res) => {
+  const body = { ...(req.body ?? {}) };
+  if (body.tipo && body.tipo !== tipo) throw new ApiError(422, "entry_type_mismatch", `Este endpoint registra apenas ${tipo === "RECEITA" ? "receitas" : "despesas"}.`);
+  delete body.tipo;
+  const data = await criarLancamentoApi(account(req), tipo, body);
+  sendFinanceiroUpdated(account(req), { reason: "lancamento-api-criado", lancamentoId: data.id });
+  res.status(201).json({ data });
+});
+routerPublicApi.post("/financeiro/receitas", requireApiScope("financeiro:criar"), criarLancamento("RECEITA"));
+routerPublicApi.post("/financeiro/despesas", requireApiScope("financeiro:criar"), criarLancamento("DESPESA"));
+routerPublicApi.post("/financeiro/lancamentos", requireApiScope("financeiro:criar"), endpoint(async (req, res) => {
+  const tipo = req.body?.tipo;
+  if (tipo !== "RECEITA" && tipo !== "DESPESA") throw new ApiError(422, "entry_type_required", "Informe tipo RECEITA ou DESPESA.");
+  const body = { ...req.body };
+  delete body.tipo;
+  const data = await criarLancamentoApi(account(req), tipo, body);
+  sendFinanceiroUpdated(account(req), { reason: "lancamento-api-criado", lancamentoId: data.id });
+  res.status(201).json({ data });
+}));
+routerPublicApi.get("/financeiro/saldo", requireApiScope("financeiro:saldo"), endpoint(async (req, res) => {
+  res.json({ data: await saldoEPrevisaoApi(account(req)) });
+}));
+routerPublicApi.get("/financeiro/previsao", requireApiScope("financeiro:saldo"), endpoint(async (req, res) => {
+  const saldo = await saldoEPrevisaoApi(account(req));
+  res.json({ data: {
+    referencia: saldo.referencia,
+    fimDoMes: saldo.fimDoMes,
+    saldoAtual: saldo.geral.saldoAtual,
+    saldoPrevistoFimDoMes: saldo.geral.saldoPrevistoFimDoMes,
+    contas: saldo.contas,
+  } });
 }));
