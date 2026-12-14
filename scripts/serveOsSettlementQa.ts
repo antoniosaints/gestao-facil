@@ -100,7 +100,7 @@ async function main() {
     writeFileSync(resolve(output, "before.json"), JSON.stringify(await snapshot(), null, 2));
     const token = JwtUtil.encode({ id: user.id, contaId, email, permissao: "admin", tv: 0 }, 7200);
     const app = express(); app.use(express.json());
-    app.get("/qa/context", (_req, res) => res.json({ token, user: { id: user.id, contaId, nome: user.nome, permissao: "admin", superAdmin: false }, defaults: { banco: banco.nome, categoria: categoria.nome } }));
+    app.get("/qa/context", (_req, res) => { res.json({ token, user: { id: user.id, contaId, nome: user.nome, permissao: "admin", superAdmin: false }, defaults: { banco: banco.nome, categoria: categoria.nome } }) });
     app.post("/qa/finish", (req, res) => { if (req.headers.authorization !== `Qa ${secret}`) return void res.sendStatus(403); res.json({ finishing: true }); setTimeout(() => void finish(), 50) });
     app.use("/api", authenticateJWT, (req, res, next) => {
       if (getCustomRequest(req).customData.contaId !== contaId) return void res.sendStatus(403);
@@ -111,8 +111,8 @@ async function main() {
     });
     app.get("/api/servicos/lista/ordens/tabela", tableOrdensServico);
     app.post("/api/servicos/ordens/:id/efetivar", efetivarOrdemServico);
-    app.get("/api/qa/verificacao", async (_req, res) => res.json(await snapshot!()));
-    app.use((_req, res) => res.status(404).json({ message: "Rota fora do cenário de validação." }));
+    app.get("/api/qa/verificacao", async (_req, res) => { res.json(await snapshot!()) });
+    app.use((_req, res) => { res.status(404).json({ message: "Rota fora do cenário de validação." }) });
     server = app.listen(4198, "127.0.0.1", () => { writeFileSync(controlFile, JSON.stringify({ port: 4198, secret }), { mode: 0o600 }); console.log("OS_SETTLEMENT_UI_QA_READY http://127.0.0.1:4198") });
     server.on("error", error => { console.error(error.message); void finish(false) });
     process.on("SIGINT", () => void finish(false)); process.on("SIGTERM", () => void finish(false));

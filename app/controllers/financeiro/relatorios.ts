@@ -1,3 +1,4 @@
+import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { resumoSaldoOperacional } from "../../services/financeiro/saldoOperacionalService";
 import PDFDocument from "pdfkit";
@@ -64,7 +65,7 @@ function serializeGroupedMap(map: Map<string, Decimal>) {
     .map(([categoria, valor]) => ({ categoria, valor }));
 }
 
-async function buildDrePayload(contaId: number, inicio: Date, fim: Date): Promise<DREPayload> {
+async function buildDrePayload(contaId: number, inicio: Date, fim: Date, clienteId?: number): Promise<DREPayload> {
   const parcelas = await prisma.parcelaFinanceiro.findMany({
     where: {
       ...parcelaDeContaContabilizada,
@@ -75,6 +76,7 @@ async function buildDrePayload(contaId: number, inicio: Date, fim: Date): Promis
       },
       lancamento: {
         contaId,
+        ...(clienteId ? { clienteId } : {}),
         ignorado: false,
       },
     },
@@ -193,7 +195,7 @@ export const getDRELancamentos = async (
   }
 
   const contaId = getCustomRequest(req).customData.contaId;
-  const dre = await buildDrePayload(contaId, periodo.inicio, periodo.fim);
+  const dre = await buildDrePayload(contaId, periodo.inicio, periodo.fim, positiveId(req.query.clienteId));
 
   res.json(dre);
 };
@@ -216,7 +218,7 @@ export const getDRELancamentosPDF = async (
         id: customData.contaId,
       },
     }),
-    buildDrePayload(customData.contaId, periodo.inicio, periodo.fim),
+    buildDrePayload(customData.contaId, periodo.inicio, periodo.fim, positiveId(req.query.clienteId)),
   ]);
 
   const inicio = formatDate(periodo.inicio, "yyyy-MM-dd");
@@ -578,7 +580,7 @@ export const getDRELancamentosPDFV2 = async (
         id: customData.contaId,
       },
     }),
-    buildDrePayload(customData.contaId, periodo.inicio, periodo.fim),
+    buildDrePayload(customData.contaId, periodo.inicio, periodo.fim, positiveId(req.query.clienteId)),
   ]);
 
   const categoriaMap = new Map<string, { receita: Decimal; despesa: Decimal }>();

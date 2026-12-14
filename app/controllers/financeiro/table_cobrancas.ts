@@ -1,3 +1,4 @@
+import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { clampPageSize, sanitizeSort } from "../../utils/pagination";
 import { prisma } from "../../utils/prisma";
@@ -26,6 +27,7 @@ export const tableCobrancas = async (
       
         const where: Prisma.CobrancasFinanceirasWhereInput = buildOperationalChargeWhere(
           customData.contaId,
+          positiveId(req.query.clienteId),
         );
       
         if (search) {
@@ -45,7 +47,7 @@ export const tableCobrancas = async (
             LancamentoParcela: true,
             Ordemservico: true,
           },
-          orderBy: sanitizeSort(sortBy, order, { fallback: "dataVencimento" }),
+          orderBy: [sanitizeSort(sortBy, order, { fallback: "dataVencimento" }), { id: "asc" }],
           skip: (page - 1) * pageSize,
           take: pageSize,
         });

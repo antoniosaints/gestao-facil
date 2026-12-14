@@ -125,7 +125,7 @@ export const tableVendas = async (req: Request, res: Response) => {
   const total = await prisma.vendas.count({ where });
   const data = await prisma.vendas.findMany({
     where,
-    orderBy: sanitizeSort(sortBy, order),
+    orderBy: [sanitizeSort(sortBy, order), { id: "asc" }],
     skip: (page - 1) * pageSize,
     take: pageSize,
     include: {

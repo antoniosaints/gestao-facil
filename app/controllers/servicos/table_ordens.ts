@@ -1,3 +1,4 @@
+import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { clampPageSize, sanitizeSort } from "../../utils/pagination";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
@@ -14,6 +15,7 @@ export const tableOrdensServico = async (req: Request, res: Response) => {
 
   const where: Prisma.OrdensServicoWhereInput = {
     contaId: customData.contaId,
+    ...(positiveId(req.query.clienteId) ? { clienteId: positiveId(req.query.clienteId) } : {}),
   };
 
   if (search) {
@@ -68,7 +70,7 @@ export const tableOrdensServico = async (req: Request, res: Response) => {
   const total = await prisma.ordensServico.count({ where });
   const data = await prisma.ordensServico.findMany({
     where,
-    orderBy: sanitizeSort(sortBy, order),
+    orderBy: [sanitizeSort(sortBy, order), { id: "asc" }],
     skip: (page - 1) * pageSize,
     take: pageSize,
     include: {
@@ -103,6 +105,7 @@ export const ListagemMobileOrdens = async (
 
     const where: Prisma.OrdensServicoWhereInput = {
       contaId: customData.contaId,
+      ...(positiveId(req.query.clienteId) ? { clienteId: positiveId(req.query.clienteId) } : {}),
     };
     if (search) {
       where.OR = [
@@ -150,7 +153,7 @@ export const ListagemMobileOrdens = async (
         where,
         skip,
         take,
-        orderBy: { data: "asc" },
+        orderBy: [{ data: "asc" }, { id: "asc" }],
         include: {
             ItensOrdensServico: true,
             Cliente: true

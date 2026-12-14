@@ -21,9 +21,14 @@ export function isInternalSystemCharge(charge: {
   return INTERNAL_CHARGE_PATTERNS.some((pattern) => observacao.includes(pattern));
 }
 
-export function buildOperationalChargeWhere(contaId: number): Prisma.CobrancasFinanceirasWhereInput {
+export function buildOperationalChargeWhere(contaId: number, clienteId?: number): Prisma.CobrancasFinanceirasWhereInput {
   return {
     contaId,
+    ...(clienteId ? { AND: [{ OR: [
+      { Venda: { clienteId } },
+      { LancamentoParcela: { lancamento: { clienteId } } },
+      { Ordemservico: { clienteId } },
+    ] }] } : {}),
     NOT: INTERNAL_CHARGE_PATTERNS.map((pattern) => ({
       observacao: {
         contains: pattern,

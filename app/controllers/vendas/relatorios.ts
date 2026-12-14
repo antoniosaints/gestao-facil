@@ -1,3 +1,4 @@
+import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import PDFDocument from "pdfkit";
 import Decimal from "decimal.js";
@@ -85,12 +86,14 @@ async function buildResumoRelatorioVendas(
   contaId: number,
   inicio: Date,
   fim: Date,
+  clienteId?: number,
 ): Promise<ResumoRelatorioVendas> {
   // O relatório é focado em registros de vendas: cobranças e lançamentos
   // financeiros são considerados apenas quando estão vinculados a uma venda.
   const vendas = await prisma.vendas.findMany({
     where: {
       contaId,
+      ...(clienteId ? { clienteId } : {}),
       data: {
         gte: inicio,
         lte: fim,
@@ -408,6 +411,7 @@ export async function getLucroPorVendas(
       customData.contaId,
       periodo.inicio,
       periodo.fim,
+      positiveId(req.query.clienteId),
     );
 
     return res.json({
@@ -448,7 +452,7 @@ export async function getResumoVendasPDF(
           id: customData.contaId,
         },
       }),
-      buildResumoRelatorioVendas(customData.contaId, periodo.inicio, periodo.fim),
+      buildResumoRelatorioVendas(customData.contaId, periodo.inicio, periodo.fim, positiveId(req.query.clienteId)),
     ]);
 
     const doc = new PDFDocument({

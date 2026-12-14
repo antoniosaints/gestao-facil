@@ -125,7 +125,7 @@ export const ListagemMobileVendas = async (
         where,
         skip,
         take,
-        orderBy: { data: "asc" },
+        orderBy: [{ data: "asc" }, { id: "asc" }],
       }),
       model.count({ where }),
     ]);

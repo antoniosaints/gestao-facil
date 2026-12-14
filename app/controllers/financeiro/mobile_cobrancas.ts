@@ -1,3 +1,4 @@
+import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { prisma } from "../../utils/prisma";
@@ -17,6 +18,7 @@ export const ListagemMobileCobrancas = async (req: Request, res: Response): Prom
 
     const where: Prisma.CobrancasFinanceirasWhereInput = buildOperationalChargeWhere(
       customData.contaId,
+      positiveId(req.query.clienteId),
     );
     if (search) {
       where.OR = [
@@ -35,7 +37,7 @@ export const ListagemMobileCobrancas = async (req: Request, res: Response): Prom
         where,
         skip,
         take,
-        orderBy: { dataVencimento: "desc" },
+        orderBy: [{ dataVencimento: "desc" }, { id: "asc" }],
       }),
       model.count({ where }),
     ]);

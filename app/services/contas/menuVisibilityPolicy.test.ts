@@ -242,3 +242,11 @@ it("persiste a ativação e a desativação explícitas de caixinhas e cartões 
   assert.ok(oculto?.includes("financeiro:caixinhas"));
   assert.equal(oculto?.includes("financeiro:cartoes"), false);
 });
+
+
+it("preserva o menu API ao ativar, salvar novamente e desativar a visibilidade", () => {
+  const selected = normalizeVisibleMenuKeys(["dashboard", "api", "configuracoes"]);
+  assert.deepEqual(selected, ["dashboard", "api", "configuracoes"]);
+  assert.deepEqual(normalizeVisibleMenuKeys(selected), selected);
+  assert.deepEqual(normalizeVisibleMenuKeys(selected!.filter(key => key !== "api")), ["dashboard", "configuracoes"]);
+});
