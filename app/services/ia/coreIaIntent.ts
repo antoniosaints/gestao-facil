@@ -1,5 +1,6 @@
 import type { Content } from "@google/generative-ai";
 import { coreIaPeriodFromText } from "./coreIaPeriod";
+import type { WriteToolName } from "./coreIaToolPolicy";
 const normalized = (value: string) =>
   value
     .normalize("NFD")
@@ -18,30 +19,33 @@ export function identifyCoreIaIntent(value: string) {
   const sale = /\b(vendi|vender|venda|vendas|faturamento|ticket medio)\b/.test(
     text,
   );
-  const finance =
+  const finance = /\bcontas?\b.*\bvenc|\bvenc\w*\b.*\bcontas?\b/.test(text) ||
     /\b(financeiro|financeiras?|lancamentos?|lancar|despesas?|receitas?|paguei|gastei|recebi|pendencias?|vencimentos?|inadimplencia|contas? a pagar|contas? a receber|saldo|dre|demonstrativo|lucro|margem)\b/.test(
       text,
     );
+  const explicitFinancialEntry = /\b(?:lancamento financeiro|(?:lance|lancar|lanca|registre|registrar|registra|crie|criar|cria|nova?)\s+(?:(?:uma?|o|a)\s+)?(?:entrada|saida|receita|despesa|lancamento))\b/.test(text) &&
+    !/\b(?:dar entrada|entrada (?:no|de) estoque)\b/.test(text);
   const write =
-    !/\b(nao (?:cadastre|crie|registre|lance)|sem (?:cadastrar|criar|registrar|gravar))\b/.test(
-      text,
-    ) &&
+    !cancelsWrite(value) &&
     (/\b(cadastre|cadastrar|cadastra|registre|registrar|registra|crie|criar|cria|adicione|adicionar|adiciona|inclua|incluir|lance|lancar|lanca|vendi|vender|paguei|gastei|recebi|comprei|reponha|repor)\b/.test(
       text,
     ) ||
+      /\bdar entrada\b/.test(text) ||
       /\b(?:faca|faz|fazer|nova?|registre) (?:uma? |o |a )?(?:venda|despesa|receita|lancamento|cliente|produto|servico|reposicao)\b/.test(
         text,
       ));
   const soldProducts = report && /produt\w*.*vendid/.test(text);
   const entity = soldProducts
     ? "produto"
-    : sale
+    : explicitFinancialEntry
+      ? "lançamento financeiro"
+      : sale
       ? "venda"
       : finance
         ? "lançamento financeiro"
         : /\b(client\w*|fornecedor\w*)\b/.test(text)
           ? "cliente"
-          : /\b(produt\w*|mercadoria|itens?|estoque|catalogo|reposicao)\b/.test(
+          : /\b(produt\w*|mercadoria|itens?|estoque|catalogo|reposicao|repor|reponha|reabastec\w*|dar entrada)\b/.test(
                 text,
               )
             ? "produto"
@@ -66,6 +70,97 @@ export function identifyCoreIaIntent(value: string) {
   };
 }
 
+function writeToolFor(entity: string, text: string): WriteToolName | undefined {
+  const tools: Record<string, WriteToolName> = {
+    cliente: "createClienteNovo",
+    produto: /\b(reponha|repor|reposicao|reabastec\w*|dar entrada|entrada (?:no|de) estoque)\b/.test(normalized(text))
+      ? "createReposicaoEstoqueProduto"
+      : "createProdutoNovo",
+    serviço: "createServicoNovo",
+    "lançamento financeiro": "createLancamentoFinanceiro",
+    venda: "createVendaNova",
+  };
+  return tools[entity];
+}
+
+function cancelsWrite(value: string) {
+  return /\b(cancele|cancelar|pare|esqueca|outro assunto|nova conversa|nao (?:cadastre|crie|registre|lance|reponha)|sem (?:cadastrar|criar|registrar|gravar|repor)|nao (?:quero|preciso)(?: mais)? (?:cadastrar|criar|registrar|lancar|repor|dar entrada))\b/.test(normalized(value)) ||
+    /^(?:confirmar|cancelar) operacao revisada\b/.test(normalized(value).trim());
+}
+
+function interruptsWrite(value: string) {
+  const text = normalized(value).trim();
+  const mode = identifyCoreIaIntent(value).mode;
+  return ["autoajuda", "relatório", "análise"].includes(mode) ||
+    /\?|\b(mostre|mostrar|liste|listar|consulte|consultar|busque|buscar|pesquise|pesquisar|veja|quais|quantos?|quantas?|como|onde|quando|por que|pendencias?|resumo|saldo|dre|demonstrativo)\b/.test(text) ||
+    /^(?:(?:meu|o) )?(?:estoque(?: atual)?|catalogo atual)[.!]*$/.test(text) ||
+    cancelsWrite(value);
+}
+
+// Herda escrita somente enquanto a IA aguarda dados de um pedido explícito.
+// Um cadastro concluído/revisado ou uma nova consulta encerra essa continuação.
+function pendingWriteContinuation(prompt: string, history: Content[]) {
+  const current = identifyCoreIaIntent(prompt);
+  const text = normalized(prompt).trim();
+  if (current.mode !== "consulta" || interruptsWrite(prompt) ||
+    /^(?:sim|nao|ok|certo|confirmo|pode(?: confirmar| continuar)?)[.!\s]*$/.test(text)) return;
+  const turns = history.slice(-16);
+  const last = turns.at(-1);
+  const question = normalized(last?.parts.map(part => part.text ?? "").join(" ") ?? "");
+  if (last?.role !== "model" || !/\?|\b(informe|me diga|preciso (?:do|da|dos|das)|falta|faltam)\b/.test(question)) return;
+  const terminal = /revisao pendente|aguardando.confirmacao|cadastro concluido|cadastrad[oa] com sucesso|operacao cancelada|operacao ja esta em processamento/;
+  if (terminal.test(question)) return;
+  const fields: Record<string, RegExp> = {
+    produto: /\b(nome|produto|preco|valor|estoque|quantidade|minimo|custo|codigo)\b/,
+    cliente: /\b(nome|cliente|telefone|whatsapp|email|e-mail|documento|cpf|cnpj|endereco)\b/,
+    serviço: /\b(nome|servico|descricao|preco|valor)\b/,
+    "lançamento financeiro": /\b(descricao|valor|conta|categoria|pagamento|vencimento|data|pago|receita|despesa)\b/,
+    venda: /\b(produto|itens|quantidade|cliente|preco|pagamento|desconto|venda)\b/,
+  };
+  const restockQuestion = (value: string) =>
+    /\b(repor|reposicao|reabastec\w*|dar entrada|entrada (?:no|de) estoque)\b/.test(value) &&
+    /\?|\b(informe|preciso|quantidade)\b/.test(value);
+  let awaitingRestock = restockQuestion(question);
+  for (const turn of turns.slice(0, -1).reverse()) {
+    const value = turn.parts.map(part => part.text ?? "").join(" ");
+    if (turn.role === "model") {
+      if (terminal.test(normalized(value))) return;
+      // Uma quantidade em resposta à oferta de reposição também é um pedido
+      // para preparar a revisão; não depende de repetir "reponha".
+      awaitingRestock ||= restockQuestion(normalized(value));
+      continue;
+    }
+    if (turn.role !== "user") continue;
+    const intent = identifyCoreIaIntent(value);
+    if (cancelsWrite(value)) return;
+    if (intent.mode !== "cadastro" && interruptsWrite(value)) {
+      // A consulta imediatamente anterior pode ter originado a oferta de
+      // reposição. A resposta atual aceita a oferta, sem herdar uma escrita antiga.
+      if (awaitingRestock) break;
+      return;
+    }
+    if (intent.mode !== "cadastro") continue;
+    const tool = writeToolFor(intent.entity, value);
+    if (!tool || !fields[intent.entity]?.test(question)) return;
+    if (current.entity !== "contexto da conversa" && current.entity !== intent.entity) {
+      // "Preço/valor de venda" descreve o preço do produto solicitado, não outra operação.
+      const productPrice = intent.entity === "produto" && current.entity === "venda" &&
+        /\d/.test(text) && /\b(preco|valor|(?:de|para) venda)\b/.test(text);
+      // Nomes de categoria como "Venda", "Serviços" e "Produtos" são dados
+      // do lançamento aguardado, não uma troca de módulo. Uma nova ação ou
+      // consulta explícita já foi excluída acima.
+      const financialCategory = intent.entity === "lançamento financeiro" &&
+        /\bcategoria\b/.test(question) && text.length <= 180 &&
+        text.split(/\s+/).length <= 8;
+      if (!productPrice && !financialCategory) return;
+    }
+    return { entity: intent.entity, tool: awaitingRestock && intent.entity === "produto" ? "createReposicaoEstoqueProduto" as const : tool };
+  }
+  if (awaitingRestock && fields.produto.test(question) &&
+    ["produto", "contexto da conversa"].includes(current.entity))
+    return { entity: "produto", tool: "createReposicaoEstoqueProduto" as const };
+}
+
 export function resolveCoreIaContext(
   prompt: string,
   history: Content[] = [],
@@ -85,10 +180,11 @@ export function resolveCoreIaContext(
     .reverse()
     .find((t) => identifyCoreIaIntent(t).entity !== "contexto da conversa");
   const prior = previous ? identifyCoreIaIntent(previous) : undefined;
+  const continuation = reset ? undefined : pendingWriteContinuation(prompt, history);
   const entity =
-    current.entity === "contexto da conversa" && prior
+    continuation?.entity ?? (current.entity === "contexto da conversa" && prior
       ? prior.entity
-      : current.entity;
+      : current.entity);
   const referential =
     /^(?:e\b|agora\b|o mesmo|a mesma|gere|envie|mande|exporte|em pdf|desse|dessa|isso)/.test(
       normalized(prompt).trim(),
@@ -99,7 +195,7 @@ export function resolveCoreIaContext(
     prior?.mode === "relatório" &&
     current.mode !== "autoajuda" &&
     current.mode !== "cadastro";
-  const mode = inheritedReport ? "relatório" : current.mode;
+  const mode = continuation ? "cadastro" : inheritedReport ? "relatório" : current.mode;
   let period: { inicio: string; fim: string } | undefined;
   let periodError: string | undefined;
   try {
@@ -232,6 +328,8 @@ export function resolveCoreIaContext(
   return {
     mode,
     entity,
+    continuingWrite: Boolean(continuation),
+    writeTool: mode === "cadastro" ? continuation?.tool ?? writeToolFor(entity, prompt) : undefined,
     period,
     periodError,
     reportTool,

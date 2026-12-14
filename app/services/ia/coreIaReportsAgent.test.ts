@@ -243,3 +243,55 @@ test("falha em um PDF de um pedido múltiplo informa entrega parcial", async () 
   assert.equal(r.attachments?.length, 1);
   assert.match(r.reply, /Alguns relatórios não foram gerados/);
 });
+
+test("recupera resposta vazia após buscar produto sem repetir consultas ou sugerir cadastro", async () => {
+  const t = fixture([
+    reply([{ name: "getProdutosSistema", args: { product: "ssd de 240gb" } }]),
+    reply(undefined, ""),
+  ], {
+    readOnly: true,
+    response: { produtos: [{ nome: "ssd de 240 gb", preco: "245.90", estoque: "0" }], encontrado: true },
+  });
+  const r = await runCoreIaAgent("ssd de 240gb", user, t.deps);
+  assert.match(r.reply, /ssd de 240 gb/);
+  assert.match(r.reply, /245,90/);
+  assert.equal(t.readCalls.length, 1);
+  assert.equal(t.sent.length, 2);
+  assert.equal(t.saved.length, 0);
+  assert.equal(t.prepared.length, 0);
+  assert.equal(r.pendingActions.length, 0);
+});
+
+test("recuperação de resposta vazia é limitada a uma tentativa", async () => {
+  const t = fixture([reply(undefined, ""), reply(undefined, "")], { readOnly: true });
+  const r = await runCoreIaAgent("ssd 240gb", user, t.deps);
+  assert.equal(t.sent.length, 2);
+  assert.match(r.reply, /Não consegui concluir/);
+  assert.equal(t.saved.length, 0);
+});
+
+test("não declara produto inexistente sem consultar e usa resultado real quando o modelo contradiz o catálogo", async () => {
+  const t = fixture([
+    reply(undefined, 'Não encontrei o produto "ssd 240gb".'),
+    reply([{ name: "getProdutosSistema", args: { product: "ssd 240gb" } }]),
+    reply(undefined, "Não encontrei o produto no catálogo."),
+  ], { readOnly: true, response: { produtos: [{ nome: "ssd de 240 gb", preco: "245.9", estoque: "0", codigo: "SSD-240" }] } });
+  const r = await runCoreIaAgent("ssd 240gb", user, t.deps);
+  assert.equal(t.sent[1][1], "getProdutosSistema");
+  assert.equal(t.readCalls.length, 1);
+  assert.match(r.reply, /ssd de 240 gb/);
+  assert.match(r.reply, /245,90/);
+  assert.match(r.reply, /Estoque: 0/);
+  assert.doesNotMatch(r.reply, /Não encontrei|cadastr/);
+  assert.equal(t.saved.length, 0);
+});
+
+test("busca incompleta não vira afirmação de inexistência", async () => {
+  const t = fixture([
+    reply([{ name: "getProdutosSistema", args: { product: "ssd" } }]),
+    reply(undefined, "Não encontrei o produto."),
+  ], { readOnly: true, response: { produtos: [], buscaIncompleta: true } });
+  const r = await runCoreIaAgent("ssd", user, t.deps);
+  assert.match(r.reply, /refinar a busca/);
+  assert.doesNotMatch(r.reply, /Não encontrei/);
+});

@@ -60,6 +60,17 @@ export const coreIaChatSchema = z
       4 * 1024 * 1024,
     ).optional(),
     audio: attachment(AUDIO_MIME_TYPES, MAX_AUDIO_BYTES).optional(),
+    choiceContextId: z.string().uuid().optional(),
+    conversationId: z.string().uuid().optional(),
+    task: z.object({ id: z.string().uuid(), decision: z.enum(["resume", "cancel"]) }).strict().optional(),
+    lookup: z.object({
+      choiceId: z.string().uuid(), search: z.string().trim().max(180).default(""),
+      page: z.number().int().min(1).max(1000).default(1), id: z.number().int().positive().max(2147483647).optional(),
+    }).strict().optional(),
+    selection: z.object({
+      choiceId: z.string().uuid(), decision: z.enum(["select", "cancel"]), recordId: z.number().int().positive().max(2147483647).optional(),
+      values: z.object({ quantidade: z.number().finite().positive().max(9999999.999).optional(), valor: z.number().finite().min(0).max(99999999.99).optional(), nota: z.string().max(180).optional() }).strict().optional(),
+    }).strict().optional(),
     confirmation: z
       .object({
         id: z.string().uuid(),
@@ -69,7 +80,7 @@ export const coreIaChatSchema = z
       .optional(),
   })
   .superRefine((value, ctx) => {
-    if (!value.prompt && !value.image && !value.audio && !value.confirmation)
+    if (!value.prompt && !value.image && !value.audio && !value.confirmation && !value.lookup && !value.selection && !value.task)
       ctx.addIssue({
         code: "custom",
         message: "Escreva uma mensagem ou envie um áudio ou imagem",
@@ -81,7 +92,13 @@ export const coreIaChatSchema = z
         code: "custom",
         message: "Confirme a operação separadamente",
       });
+    if (value.task && (!value.conversationId || value.prompt || value.audio || value.image || value.confirmation || value.lookup || value.selection || value.choiceContextId))
+      ctx.addIssue({ code: "custom", message: "Envie a decisão da tarefa separadamente, com a conversa correspondente." });
+    if ([value.lookup, value.selection, value.confirmation].filter(Boolean).length > 1 ||
+      ((value.lookup || value.selection) && (value.prompt || value.image || value.audio || value.choiceContextId)))
+      ctx.addIssue({ code: "custom", message: "Envie a seleção separadamente da mensagem e da confirmação." });
   });
+export type CoreIaChatInput = z.infer<typeof coreIaChatSchema>;
 
 // Function calls/results and binary attachments are never accepted back from a browser.
 export function textOnlyHistory(history: Content[]): Content[] {

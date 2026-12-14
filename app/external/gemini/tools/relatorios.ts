@@ -9,6 +9,8 @@ import { prisma } from "../../../utils/prisma";
 import { montarDemonstrativo } from "../../../services/financeiro/demonstrativoService";
 import { CoreIaReportService } from "../../../services/ia/coreIaReportService";
 
+import { CORE_IA_CAPABILITIES, coreIaCapabilitiesFor } from "../../../services/ia/coreIaCapabilities";
+
 const service = new CoreIaReportService(prisma, montarDemonstrativo);
 const read =
   (level: number, action: (contaId: number, args: unknown) => Promise<any>) =>
@@ -26,31 +28,14 @@ export const systemFunctionsRelatoriosIA = {
   gerarRelatorioFinanceiroPdf: read(3, (id, args) =>
     service.financeiro(id, args),
   ),
-  getCapacidadesCoreIa: async () => ({
-    consultas: [
-      "Clientes, produtos, serviços e estoque",
-      "Vendas e ordens de serviço",
-      "Panorama do negócio e DRE",
-      "Pendências financeiras pelo vencimento e período",
-    ],
-    pdfNoChat: [
-      "Catálogo, estoque baixo ou produtos vendidos",
-      "Vendas por período/status/cliente",
-      "Lançamentos financeiros, pendências por vencimento ou DRE em caixa/competência",
-    ],
-    cadastrosComRevisao: [
-      "Cliente",
-      "Produto",
-      "Serviço do catálogo",
-      "Venda de produtos/serviços",
-      "Receita ou despesa em conta operacional",
-      "Reposição de estoque",
-    ],
-    funcionamento:
-      "Interpreta o pedido atual e referências recentes, permite mudar de assunto e gera arquivos PDF anexados ao chat. Escritas exigem revisão e confirmação pelo botão.",
-    limites:
-      "Não altera/exclui registros existentes, não liquida contas bancárias, não envia e-mail/WhatsApp e não cadastra OS, contratos ou recursos de outros módulos por estas ferramentas. Para essas operações, orienta a tela correta. Dados dependem das permissões do usuário.",
-  }),
+  getCapacidadesCoreIa: async (_args: unknown, request: CustomData) => {
+    const access = await Promise.all(CORE_IA_CAPABILITIES.map(async c => [c.name, await hasPermission(request, c.permission)] as const));
+    return {
+      capacidades: coreIaCapabilitiesFor(access.filter(([, allowed]) => allowed).map(([name]) => name)),
+      funcionamento: "Especialistas por domínio compartilham a conversa. Seleções usam SelectAjax; escritas exigem revisão e confirmação pelo botão.",
+      limites: "Operações ausentes deste catálogo não são executadas pelo chat. Cadastro de serviço não cria OS. Venda finalizada não equivale a receber o pagamento. Não envia mensagens externas nem movimenta bancos.",
+    };
+  },
 };
 const common: Record<string, Schema> = {
   inicio: {

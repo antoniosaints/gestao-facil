@@ -12,7 +12,7 @@ import { createCoreIaChatHandler } from "./coreIaHttpHandler";
 import { runCoreIaAgent } from "./coreIaAgent";
 import { prepareCoreIaAction } from "./coreIaPrepareAction";
 import { coreIaChatSchema, textOnlyHistory } from "./coreIaProtocol";
-import { identifyCoreIaIntent } from "./coreIaIntent";
+import { identifyCoreIaIntent, resolveCoreIaContext } from "./coreIaIntent";
 import {
   retrieveCoreIaKnowledge,
   searchCoreIaKnowledge,
@@ -97,6 +97,7 @@ const writes: [WriteToolName, any][] = [
       desconto: 4.7,
     },
   ],
+  ["createReposicaoEstoqueProduto", { produto: "Café", quantidade: 10 }],
 ];
 function modelChat(call: { name: string; args: any }) {
   return {
@@ -140,15 +141,29 @@ describe("Core IA — integração HTTP → ferramentas → revisão → confirm
         quota: async () => {},
         decide: (id, decision, request) =>
           actions.decide(id, decision, request),
-        chat: async (request, prompt, _history, _image, audio) => {
+        chat: async (request, prompt, history, _image, audio) => {
           const transcript = audio
             ? await transcribeCoreIaAudio(audio, async () =>
                 JSON.stringify({ transcript: "Cadastre o cliente Maria" }),
               )
             : undefined;
-          const [name, args] = writes[Number(prompt) || 0];
+          const continuation = prompt === "ssd 240gb no valor de 245,90 de venda";
+          const categoryReply = prompt === "venda";
+          const context = resolveCoreIaContext(prompt, history);
+          const [name, args] = categoryReply
+            ? ["createLancamentoFinanceiro" as const, { descricao: "Venda de SSD", valor: 300, tipo: "RECEITA", contaFinanceira: "Nubank", categoria: "Venda", formaPagamento: "PIX" }]
+            : continuation
+            ? ["createProdutoNovo" as const, { nome: "ssd 240gb", preco: 245.9 }]
+            : writes[Number(prompt) || 0];
+          let categoryTurns = 0;
+          const plannedChat = modelChat({ name, args });
           const response = await runCoreIaAgent(transcript || prompt, request, {
-            chat: modelChat({ name, args }),
+            chat: categoryReply ? {
+              ...plannedChat,
+              sendMessage: async () => ++categoryTurns === 1
+                ? { response: { functionCalls: () => undefined, text: () => 'A entrada de R$ 300,00 na Nubank foi registrada com sucesso na categoria "Venda".' } }
+                : plannedChat.sendMessage(),
+            } : plannedChat,
             actions,
             authorize: async () => true,
             prepare: (name, args, request) =>
@@ -157,6 +172,7 @@ describe("Core IA — integração HTTP → ferramentas → revisão → confirm
               throw new Error("Read not expected");
             },
             knownTools: new Set(writes.map(([name]) => name)),
+            ...(continuation || categoryReply ? { readOnly: context.mode !== "cadastro", writeTool: context.writeTool } : {}),
           });
           return { ...response, transcript };
         },
@@ -182,6 +198,50 @@ describe("Core IA — integração HTTP → ferramentas → revisão → confirm
     });
     return { status: response.status, body: (await response.json()) as any };
   }
+  it("prepara o SSD informado após a pergunta de nome/preço, sem gravar ou trocar para venda", async () => {
+    const count = executions.length;
+    const prompt = "ssd 240gb no valor de 245,90 de venda";
+    const history = [
+      { role: "user", parts: [{ text: "Quero cadastrar um produto" }] },
+      { role: "model", parts: [{ text: "Qual o nome do produto, preço e, se tiver, o estoque inicial e o estoque mínimo?" }] },
+    ];
+    const prepared = await post({ prompt, history });
+    assert.equal(prepared.status, 200);
+    assert.equal(executions.length, count);
+    assert.equal(prepared.body.data.pendingActions.length, 1);
+    const action = prepared.body.data.pendingActions[0];
+    assert.equal(action.title, "Cadastrar produto");
+    assert.ok(action.fields.some((field: any) => field.label === "Nome" && field.value === "ssd 240gb"));
+    assert.ok(action.fields.some((field: any) => field.label === "Preço" && field.value.includes("245,90")));
+    assert.ok(action.fields.some((field: any) => field.label === "Estoque inicial" && field.value === "0"));
+    assert.ok(action.fields.some((field: any) => field.label === "Estoque mínimo" && field.value === "0"));
+    assert.doesNotMatch(prepared.body.data.reply, /pedido atual é uma consulta/);
+    const unrelated = await post({ prompt, history: [] });
+    assert.equal(unrelated.body.data.pendingActions.length, 0);
+    assert.equal(executions.length, count);
+  });
+  it("HTTP: responder Venda à categoria entrega revisão; apenas confirmar executa, uma única vez", async () => {
+    const count = executions.length;
+    const prepared = await post({ prompt: "venda", history: [
+      { role: "user", parts: [{ text: "Lance uma entrada de 300 reais na Nubank referente à venda de SSD" }] },
+      { role: "model", parts: [{ text: "Por favor, me informe a categoria correta para essa entrada." }] },
+    ] });
+    assert.equal(prepared.status, 200);
+    assert.equal(executions.length, count);
+    assert.match(prepared.body.data.reply, /Revise/);
+    assert.doesNotMatch(JSON.stringify(prepared.body.data.history), /registrada com sucesso/);
+    const review = prepared.body.data.pendingActions[0];
+    assert.equal(review.title, "Registrar lançamento");
+    assert.ok(review.fields.some((f: any) => f.label === "Categoria" && f.value === "Venda"));
+    assert.ok(review.fields.some((f: any) => f.label === "Valor" && f.value.includes("300,00")));
+    const confirmation = { confirmation: { id: review.id, decision: "confirm" }, history: prepared.body.data.history };
+    const done = await post(confirmation);
+    assert.match(done.body.data.reply, /concluído com sucesso/);
+    await post(confirmation);
+    assert.equal(executions.length, count + 1);
+    assert.equal(executions.at(-1).name, "createLancamentoFinanceiro");
+    assert.equal(executions.at(-1).args.categoria, "Venda");
+  });
   for (const [index, [name]] of writes.entries())
     it(`prepara e confirma ${name} sem gravar antes da aprovação`, async () => {
       const count = executions.length;

@@ -18,6 +18,10 @@ export type CoreIaHttpDependencies = {
     request: CustomData,
   ): Promise<{ reply?: string; actionId: string }>;
   onError(res: Response, error: unknown): void;
+  lookup?(input: any, request: CustomData): Promise<any>;
+  select?(input: any, request: CustomData): Promise<any>;
+  continueChoice?(id: string, prompt: string, request: CustomData): Promise<any>;
+  conversation?(input: import("./coreIaProtocol").CoreIaChatInput, request: CustomData): Promise<any>;
 };
 export function createCoreIaChatHandler(deps: CoreIaHttpDependencies) {
   return async (req: Request, res: Response): Promise<any> => {
@@ -40,7 +44,15 @@ export function createCoreIaChatHandler(deps: CoreIaHttpDependencies) {
           });
       const data = parsed.data;
       let result: any;
-      if (data.confirmation) {
+      if (deps.conversation && !data.lookup && (!data.selection && !data.confirmation || data.conversationId) && (data.conversationId || data.history.length === 0)) {
+        result = await deps.conversation(data, custom);
+      } else if (data.task) {
+        throw Object.assign(new Error("Esta tarefa exige uma conversa ativa."), { status: 422 });
+      } else if (data.lookup || data.selection) {
+        const handler = data.lookup ? deps.lookup : deps.select;
+        if (!handler) throw Object.assign(new Error("Seleção indisponível."), { status: 503 });
+        result = await handler(data.lookup ?? data.selection, custom);
+      } else if (data.confirmation) {
         result = await deps.decide(
           data.confirmation.id,
           data.confirmation.decision,
@@ -69,14 +81,18 @@ export function createCoreIaChatHandler(deps: CoreIaHttpDependencies) {
           ]),
         };
       } else {
-        await deps.quota(custom.contaId);
-        result = await deps.chat(
+        if (data.choiceContextId && !data.image && !data.audio && deps.continueChoice)
+          result = await deps.continueChoice(data.choiceContextId, data.prompt, custom);
+        if (!result) {
+          await deps.quota(custom.contaId);
+          result = await deps.chat(
           custom,
           data.prompt,
           data.history,
           data.image,
           data.audio,
-        );
+          );
+        }
       }
       return res
         .status(200)

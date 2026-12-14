@@ -2,6 +2,8 @@ import Decimal from "decimal.js";
 import type { CustomData } from "../../helpers/getCustomRequest";
 import type { PreparedAction } from "./coreIaActions";
 import { validateWrite, type WriteToolName } from "./coreIaToolPolicy";
+import { searchCoreIaProducts } from "./coreIaProductSearch";
+import { CoreIaChoiceRequired } from "./coreIaChoiceSpec";
 
 const brl = (value: number | string) =>
   new Decimal(value)
@@ -87,19 +89,32 @@ export async function prepareCoreIaAction(
       field("Estoque mínimo", args.minimo);
     }
   } else if (name === "createReposicaoEstoqueProduto") {
-    const product = await db.produto.findFirst({
-      where: { ...where, id: args.idProduto },
-      select: { nome: true },
-    });
-    if (!product) throw new Error("Produto não encontrado nesta conta.");
-    field("Produto", product.nome);
+    let product;
+    if (args.produto) {
+      const result = await searchCoreIaProducts(db, request.contaId, args.produto, 8);
+      if (result.buscaIncompleta || result.produtos.length > 1)
+        throw new CoreIaChoiceRequired({ kind: "produto", query: args.produto, action: { name, args, field: "produto" } }, `Qual produto/variante deseja repor? ${result.produtos.map(p => `${p.nome} / ${p.nomeVariante}${p.codigo ? ` (${p.codigo})` : ""}`).join(", ")}. Preserve a quantidade ${args.quantidade} já informada e peça apenas a escolha do produto.`);
+      product = result.produtos[0];
+    } else {
+      product = await db.produto.findFirst({
+        where: { ...where, id: args.idProduto },
+        select: { id: true, nome: true, nomeVariante: true, codigo: true },
+      });
+    }
+    if (!product) throw new CoreIaChoiceRequired({ kind: "produto", query: args.produto, action: { name, args, field: "produto" } }, "Produto não encontrado nesta conta.");
+    args = {
+      idProduto: product.id, quantidade: args.quantidade,
+      ...(args.valor !== undefined ? { valor: args.valor } : {}),
+      ...(args.nota ? { nota: args.nota } : {}),
+    };
+    field("Produto", `${product.nome}${product.nomeVariante && product.nomeVariante !== "Padrão" ? ` / ${product.nomeVariante}` : ""}${product.codigo ? ` (${product.codigo})` : ""}`);
     field("Quantidade", args.quantidade);
     if (args.valor !== undefined) field("Custo unitário", brl(args.valor));
     if (args.nota) field("Nota", args.nota);
   } else if (name === "createLancamentoFinanceiro") {
     const account = await resolveAccount(args, request.contaId);
     if (!account.conta)
-      throw new Error(
+      throw new CoreIaChoiceRequired({ kind: "conta", query: args.contaFinanceira, action: { name, args, field: "conta" } },
         `${account.mensagem} Opções: ${(account.opcoes || []).map((item: any) => item.nome).join(", ")}`,
       );
     args.contaFinanceiraId = account.conta.id;
@@ -127,7 +142,7 @@ export async function prepareCoreIaAction(
             nome: true,
           });
       if (matches.length !== 1)
-        throw new Error(
+        throw new CoreIaChoiceRequired({ kind: "cliente", query: args.cliente, action: { name, args, field: "cliente" } },
           matches.length
             ? `Há mais de um cliente. Peça uma identificação adicional: ${matches.map((c: any) => c.nome).join(", ")}`
             : "Cliente não encontrado. Pergunte se deseja cadastrá-lo primeiro.",
@@ -137,7 +152,7 @@ export async function prepareCoreIaAction(
     } else field("Cliente", "Consumidor não identificado");
     const itens = [];
     let total = new Decimal(0);
-    for (const item of args.itens) {
+    for (const [index, item] of args.itens.entries()) {
       const table = item.tipo === "PRODUTO" ? db.produto : db.servicos;
       const select = {
         id: true,
@@ -147,17 +162,22 @@ export async function prepareCoreIaAction(
           ? { estoque: true, saidas: true, codigo: true }
           : {}),
       };
+      const productSearch = !item.id && item.tipo === "PRODUTO"
+        ? await searchCoreIaProducts(db, request.contaId, item.nome, 8)
+        : undefined;
       const matches = item.id
         ? await table.findMany({
             where: { ...where, id: item.id },
             select,
             take: 1,
           })
-        : await findNamedRecords(table, where, item.nome, select);
+        : productSearch?.produtos ?? await findNamedRecords(table, where, item.nome, select);
+      if (productSearch?.buscaIncompleta)
+        throw new CoreIaChoiceRequired({ kind: "produto", query: item.nome, action: { name, args, field: "item", index } }, `Há mais produtos para ${item.nome}. Peça nome, variante ou código mais específico antes de preparar a venda.`);
       if (matches.length !== 1)
-        throw new Error(
+        throw new CoreIaChoiceRequired({ kind: item.tipo === "PRODUTO" ? "produto" : "servico", query: item.nome, action: { name, args, field: "item", index } },
           matches.length
-            ? `Qual item deseja usar para ${item.nome}? ${matches.map((c: any) => `${c.nome}${c.codigo ? ` (${c.codigo})` : ""}`).join(", ")}. Peça a escolha e resolva o ID pela consulta do catálogo.`
+            ? `Qual item deseja usar para ${item.nome}? ${matches.map((c: any) => `${c.nome}${c.nomeVariante ? ` / ${c.nomeVariante}` : ""}${c.codigo ? ` (${c.codigo})` : ""}`).join(", ")}. Peça a escolha e resolva o ID pela consulta do catálogo.`
             : `Item não encontrado: ${item.nome}. Consulte o catálogo ou cadastre primeiro.`,
         );
       const record = matches[0];

@@ -100,7 +100,7 @@ async function cleanup() {
       const page = await redis.scan(
         cursor,
         "MATCH",
-        `core-ia:action:${id}:${userId}:*`,
+        `core-ia:*:${id}:${userId}:*`,
         "COUNT",
         100,
       );

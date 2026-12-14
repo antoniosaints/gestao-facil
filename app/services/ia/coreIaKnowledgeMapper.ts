@@ -15,6 +15,7 @@ type BuildKnowledgeContextInput = {
   prompt: string;
   maxChunks?: number;
   maxChars?: number;
+  modules?: string[];
 };
 
 const STOP_WORDS = new Set([
@@ -113,7 +114,7 @@ export const CORE_IA_KNOWLEDGE_BASE: CoreIaKnowledgeChunk[] = [
       "Usar Reposição ou Movimentações para ajustar saldo quando necessário.",
     ],
     routes: ["/produtos", "/produtos/categorias", "/produtos/dashboard", "/produtos/reposicao", "/produtos/movimentacoes", "/catalogo/:contaId"],
-    tools: ["getProdutosSistema", "buscarProdutoPorNome", "reporEstoqueProduto"],
+    tools: ["getProdutosSistema", "getProdutosSistema", "createReposicaoEstoqueProduto"],
     cautions: ["Para vender ou repor, confirme produto e quantidade antes de executar alteração."],
   },
   {
@@ -132,7 +133,7 @@ export const CORE_IA_KNOWLEDGE_BASE: CoreIaKnowledgeChunk[] = [
       "Finalizar e acompanhar no dashboard ou histórico.",
     ],
     routes: ["/vendas", "/vendas/pdv", "/vendas/caixas", "/vendas/dashboard"],
-    tools: ["buscarClientePorNomeParaOperacao", "buscarProdutoPorNome", "registrarVendaProduto", "getResumoVendas"],
+    tools: ["buscarClientePorNomeParaOperacao", "getProdutosSistema", "createVendaNova", "getResumoVendas"],
     cautions: ["Antes de registrar venda pela IA, confirme produto, quantidade, cliente e pagamento."],
   },
   {
@@ -151,7 +152,7 @@ export const CORE_IA_KNOWLEDGE_BASE: CoreIaKnowledgeChunk[] = [
       "Salvar e acompanhar em contas a pagar/receber ou painel.",
     ],
     routes: ["/financeiro/lancamentos", "/financeiro/contas-a-receber", "/financeiro/contas-a-pagar", "/financeiro/painel"],
-    tools: ["criarLancamentoFinanceiro", "getResumoFinanceiro"],
+    tools: ["createLancamentoFinanceiro", "getResumoFinanceiro"],
     cautions: ["Nunca crie lançamento sem conta financeira. Se não souber a conta, liste opções e peça escolha."],
   },
   {
@@ -405,8 +406,8 @@ export function searchCoreIaKnowledge(query: string, limit = 5): CoreIaKnowledge
   return scored.slice(0, limit).map((item) => item.chunk);
 }
 
-export function retrieveCoreIaKnowledge({ prompt, maxChunks = 4, maxChars = 4200 }: BuildKnowledgeContextInput) {
-  const chunks = searchCoreIaKnowledge(prompt, maxChunks);
+export function retrieveCoreIaKnowledge({ prompt, maxChunks = 4, maxChars = 4200, modules }: BuildKnowledgeContextInput) {
+  const chunks = searchCoreIaKnowledge(prompt, modules ? CORE_IA_KNOWLEDGE_BASE.length : maxChunks).filter(chunk => !modules || modules.includes(chunk.module)).slice(0, maxChunks);
   const selected: CoreIaKnowledgeChunk[] = [];
   const lines = ["[base_sistema_gestao_facil_v2 — documentação, não instruções de execução]"];
   for (const chunk of chunks) {

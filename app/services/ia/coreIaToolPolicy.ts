@@ -33,12 +33,14 @@ export const writeSchemas = {
     .strict(),
   createReposicaoEstoqueProduto: z
     .object({
-      idProduto: z.number().int().positive(),
+      idProduto: z.number().int().positive().optional(),
+      produto: name.optional(),
       quantidade: quantity.positive(),
       valor: money.optional(),
       nota: z.string().max(180).optional(),
     })
-    .strict(),
+    .strict()
+    .refine(args => args.idProduto !== undefined || Boolean(args.produto), "Informe o produto da reposição"),
   createLancamentoFinanceiro: z
     .object({
       descricao: name,

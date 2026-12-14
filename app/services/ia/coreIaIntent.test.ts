@@ -9,6 +9,75 @@ import { resolveCoreIaPeriod, coreIaPeriodFromText } from "./coreIaPeriod";
 const now = new Date("2026-12-12T12:00:00-03:00");
 const history = (...turns: string[]) =>
   turns.map((text) => ({ role: "user", parts: [{ text }] }));
+const productQuestion = "Qual o nome do produto, preço e, se tiver, o estoque inicial e o estoque mínimo?";
+const pendingProduct = [
+  ...history("Quero cadastrar um produto"),
+  { role: "model", parts: [{ text: productQuestion }] },
+];
+
+test("resposta com produto e preço de venda continua o cadastro solicitado", () => {
+  for (const prompt of ["ssd 240gb no valor de 245,90 de venda", "SSD 240 GB, preço de venda R$ 245,90", "SSD 240gb por 245,90", "SSD 240GB"]) {
+    const context = resolveCoreIaContext(prompt, pendingProduct, now);
+    assert.equal(context.mode, "cadastro", prompt);
+    assert.equal(context.entity, "produto", prompt);
+    assert.equal(context.writeTool, "createProdutoNovo", prompt);
+    assert.equal(context.continuingWrite, true, prompt);
+    assert.equal(context.switched, false, prompt);
+  }
+  assert.equal(resolveCoreIaContext("ssd 240gb no valor de 245,90 de venda", [], now).mode, "consulta");
+});
+
+test("complementos sucessivos preservam a operação inclusive em reposições", () => {
+  const partial = [...pendingProduct, ...history("SSD 240GB"), { role: "model", parts: [{ text: "Qual o preço de venda?" }] }];
+  assert.equal(resolveCoreIaContext("245,90", partial, now).writeTool, "createProdutoNovo");
+  const restock = [...history("Reponha o produto SSD 240GB"), { role: "model", parts: [{ text: "Qual a quantidade e o custo unitário?" }] }];
+  assert.equal(resolveCoreIaContext("10 unidades por 150 reais", restock, now).writeTool, "createReposicaoEstoqueProduto");
+  const questionRequest = [...history("Pode cadastrar um produto?"), { role: "model", parts: [{ text: productQuestion }] }];
+  assert.equal(resolveCoreIaContext("SSD 240GB por 245,90", questionRequest, now).mode, "cadastro");
+});
+
+test("categoria Venda continua o lançamento financeiro sem mudar para vendas", () => {
+  const turns = [
+    ...history("Lance uma entrada de 300 reais na Nubank"),
+    { role: "model", parts: [{ text: "Qual a descrição e a categoria dessa entrada?" }] },
+    ...history("venda de ssd na nubank, a categoria escolhe ai"),
+    { role: "model", parts: [{ text: "Para registrar a entrada de R$ 300,00 referente à venda de SSD na conta Nubank, preciso que você confirme a categoria. Por favor, me informe a categoria correta para essa entrada." }] },
+  ];
+  for (const category of ["venda", "serviços", "produtos", "cliente", "Categoria: venda"]) {
+    const c = resolveCoreIaContext(category, turns, now);
+    assert.equal(c.writeTool, "createLancamentoFinanceiro", category);
+    assert.equal(c.entity, "lançamento financeiro", category);
+    assert.equal(c.continuingWrite, true, category);
+  }
+  for (const newRequest of ["Mostre minhas vendas", "Qual o total de vendas?", "Vendi 2 SSDs", "Cadastre um cliente", "Cancele", "sim"]) {
+    assert.notEqual(resolveCoreIaContext(newRequest, turns, now).writeTool, "createLancamentoFinanceiro", newRequest);
+  }
+  assert.notEqual(resolveCoreIaContext("venda", [], now).mode, "cadastro");
+});
+
+test("perguntas novas, consultas, ajuda e cancelamentos não continuam a escrita", () => {
+  for (const prompt of ["Qual o estoque atual?", "estoque atual", "catálogo atual", "Mostre as vendas do mês", "Gere um PDF de produtos", "Analise minhas vendas", "Como cadastrar um produto?", "e do mês passado?", "Não cadastre nada", "Não quero cadastrar", "Cancele", "Esqueça isso, outro assunto", "sim", "ok"]) {
+    const context = resolveCoreIaContext(prompt, pendingProduct, now);
+    assert.equal(context.continuingWrite, false, prompt);
+    assert.notEqual(context.mode, "cadastro", prompt);
+  }
+  const sale = resolveCoreIaContext("Vendi dois cafés para Maria", pendingProduct, now);
+  assert.equal(sale.entity, "venda");
+  assert.equal(sale.writeTool, "createVendaNova");
+});
+
+test("não reutiliza cadastro já revisado, confirmado, cancelado ou interrompido", () => {
+  for (const barrier of [
+    { role: "model", parts: [{ text: "Revisão pendente, sem gravação: Cadastrar produto. Nome: SSD" }] },
+    ...history("Confirmar operação revisada", "Cancelar operação revisada", "Mostre as vendas do mês", "Não cadastre nada"),
+    { role: "model", parts: [{ text: "Cadastrar produto: cadastro concluído com sucesso." }] },
+  ]) {
+    const context = resolveCoreIaContext("SSD 240GB por 245,90", [...pendingProduct, barrier, { role: "model", parts: [{ text: productQuestion }] }], now);
+    assert.notEqual(context.mode, "cadastro", JSON.stringify(barrier));
+  }
+  const unrelated = [...history("Cadastre um produto"), { role: "model", parts: [{ text: "Como posso ajudar você?" }] }];
+  assert.notEqual(resolveCoreIaContext("SSD 240GB por 245,90", unrelated, now).mode, "cadastro");
+});
 for (const [text, mode, entity] of [
   [
     "Quais são as pendências financeiras do mês?",
@@ -192,4 +261,34 @@ test("mudança de visão substitui filtros incompatíveis do relatório anterior
     ).situacao,
     "CANCELADO",
   );
+});
+
+const stockOffer = 'O produto "ssd 240gb" foi encontrado. Nome: ssd de 240 gb. Estoque: 0. Você gostaria de dar entrada neste produto? Se sim, qual a quantidade e, se tiver, o número da nota fiscal e o valor por unidade?';
+test("quantidade aceita a reposição oferecida para o produto encontrado", () => {
+  for (const first of ["ssd 240gb", "Busque o produto SSD 240GB"]) {
+    const turns = [...history(first), { role: "model", parts: [{ text: stockOffer }] }];
+    for (const quantity of ["10", "10 unidades", "sim, 10", "10,5 unidades por 150 reais"]) {
+      const c = resolveCoreIaContext(quantity, turns, now);
+      assert.equal(c.mode, "cadastro", `${first}: ${quantity}`);
+      assert.equal(c.entity, "produto");
+      assert.equal(c.writeTool, "createReposicaoEstoqueProduto");
+      assert.equal(c.continuingWrite, true);
+    }
+    for (const interrupt of ["Qual o estoque atual?", "Gere um PDF de produtos", "Cancele", "Não quero repor", "sim", "ok"]) {
+      const c = resolveCoreIaContext(interrupt, turns, now);
+      assert.notEqual(c.mode, "cadastro", interrupt);
+    }
+  }
+});
+
+test("preserva a operação quando nome e quantidade são respondidos em mensagens separadas", () => {
+  const turns = [
+    ...history("ssd 240gb"), { role: "model", parts: [{ text: stockOffer }] },
+    ...history("10"), { role: "model", parts: [{ text: "Para qual produto você gostaria de dar entrada no estoque? Preciso do nome do produto e a quantidade." }] },
+  ];
+  assert.equal(resolveCoreIaContext("ssd de 240 gb", turns, now).writeTool, "createReposicaoEstoqueProduto");
+  const nameFirst = [...turns, ...history("ssd de 240 gb"), { role: "model", parts: [{ text: "Qual a quantidade?" }] }];
+  assert.equal(resolveCoreIaContext("10", nameFirst, now).writeTool, "createReposicaoEstoqueProduto");
+  const interrupted = [...turns, ...history("Mostre minhas vendas"), { role: "model", parts: [{ text: "Qual o nome do produto?" }] }];
+  assert.notEqual(resolveCoreIaContext("ssd 240gb", interrupted, now).mode, "cadastro");
 });

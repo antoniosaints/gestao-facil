@@ -1,3 +1,4 @@
+import { searchCoreIaProducts } from "../../../services/ia/coreIaProductSearch";
 import { FunctionDeclaration, SchemaType } from "@google/generative-ai";
 import { prisma } from "../../../utils/prisma";
 import { hasPermission } from "../../../helpers/userPermission";
@@ -28,7 +29,7 @@ async function gerarSkuUnicoTool(tx: any, contaId: number, nome: string): Promis
 
 export const systemFunctionsProdutosIA = {
   getProdutosSistema: async (
-    args: { product: string },
+    args: { product?: string },
     request: CustomData,
   ) => {
     const auth = await hasPermission(request, 3);
@@ -38,43 +39,26 @@ export const systemFunctionsProdutosIA = {
           error: "Acesso negado, informe o usuario que ele não tem permissão!",
         },
       };
-    const product = String(args?.product || "").trim();
-    const produtos = await prisma.produto.findMany({
-      where: {
-        contaId: request.contaId,
-        ...(product ? { nome: { contains: product } } : {}),
-      },
-      select: {
-        id: true,
-        Uid: true,
-        nome: true,
-        estoque: true,
-        minimo: true,
-        preco: true,
-        codigo: true,
-      },
-      orderBy: { nome: "asc" },
-      take: 20,
-    });
-    return { produtos, totalRetornado: produtos.length };
+    const result = await searchCoreIaProducts(prisma, request.contaId, String(args?.product || ""));
+    return {
+      ...result,
+      encontrado: result.produtos.length > 0,
+      totalRetornado: result.produtos.length,
+      mensagem: result.buscaIncompleta
+        ? "Há mais resultados ou a busca precisa ser refinada. Não afirme que o produto não existe; peça nome, variante ou código mais específico."
+        : result.produtos.length ? "Produtos encontrados no catálogo. Estoque zero não significa produto inexistente."
+        : "Nenhum produto corresponde aos termos consultados nesta conta. Peça outra descrição ou código antes de sugerir cadastro.",
+    };
   },
   getProdutoReposicao: async (
     args: { produto: string },
     request: CustomData,
   ) => {
-    const response = await prisma.produto.findMany({
-      where: {
-        contaId: request.contaId,
-        nome: {
-          contains: args.produto,
-        },
-      },
-      take: 20,
-      select: { id: true, nome: true, preco: true, estoque: true },
-    });
-
+    const result = await searchCoreIaProducts(prisma, request.contaId, String(args?.produto || ""));
     return {
-      response,
+      response: result.produtos,
+      buscaIncompleta: result.buscaIncompleta,
+      mensagem: "Use o produto e a variante retornados. Havendo mais de uma opção ou busca incompleta, peça a escolha antes de repor estoque.",
     };
   },
   createProdutoNovo: async (
@@ -193,7 +177,7 @@ export const toolsProducts: FunctionDeclaration[] = [
   {
     name: "getProdutosSistema",
     description:
-      "Consulta os produtos do sistema. Peça o nome apenas se o usuário quiser um produto específico. Responda em texto curto ou bullets, sem tabela, e não mostre o ID do produto ao usuário.",
+      "Consulta produtos por termos do nome, variante, nome do produto base, SKU ou código, aceitando acentos e espaços diferentes. Use esta consulta também quando o usuário informar apenas um nome como ssd 240gb. Produtos com estoque zero continuam existentes. Peça o nome apenas se o usuário quiser um produto específico. Responda em texto curto ou bullets, sem tabela, e não mostre o ID do produto ao usuário.",
     parameters: {
       type: SchemaType.OBJECT,
       properties: {
@@ -222,16 +206,17 @@ export const toolsProducts: FunctionDeclaration[] = [
   },
   {
     name: "createReposicaoEstoqueProduto",
-    description: `Após realizar a busca do produto no sistema, peça ao usuario qual produto ele deseja repor estoque, 
-        essa função deve ser chamada apenas quando tiver o ID do produto para repor, que vem da função getProdutoReposicao, 
-        o valor e nota fiscal são opcionais, peça ao usuario caso ele tenha essas informações, se não tiver, pode realizar o cadastro, 
-        não mostre o ID para o usuario, ele não precisa saber isso.`,
+    description: `Prepara a revisão de uma entrada de estoque para um produto existente. Use o produto e a quantidade já informados na conversa, inclusive quando o usuário responder apenas a quantidade após você oferecer a reposição. Informe produto com o nome ou código já mencionado: o servidor recupera o ID no catálogo e valida ambiguidades. Não invente IDs nem peça o nome novamente quando já conhecido. Use idProduto somente se ele veio de uma consulta real nesta mensagem. Havendo várias opções, peça apenas a escolha preservando a quantidade. Produto e quantidade bastam: custo unitário e nota fiscal são opcionais e devem ser omitidos quando não informados. Nunca use o preço de venda como custo de entrada. Não execute nem afirme que houve reposição antes da confirmação na revisão.`,
     parameters: {
       type: SchemaType.OBJECT,
       properties: {
+        produto: {
+          type: SchemaType.STRING,
+          description: "Nome, variante ou código do produto informado na conversa. Preferível ao ID; resolvido no catálogo antes da revisão.",
+        },
         idProduto: {
           type: SchemaType.NUMBER,
-          description: "ID do produto",
+          description: "ID opcional retornado por uma consulta real. Não invente nem reutilize um ID ausente do histórico; informe produto pelo nome ou código.",
         },
         quantidade: {
           type: SchemaType.NUMBER,
@@ -246,7 +231,7 @@ export const toolsProducts: FunctionDeclaration[] = [
           description: "Número da Nota fiscal",
         },
       },
-      required: ["idProduto", "quantidade"],
+      required: ["quantidade"],
     },
   },
   {

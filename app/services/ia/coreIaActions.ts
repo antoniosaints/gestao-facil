@@ -18,6 +18,7 @@ export type StoredAction = PreparedAction & {
   state: "pending" | "executing" | "done";
   expiresAt: string;
   reply?: string;
+  outcome?: "done" | "cancelled" | "failed" | "uncertain";
 };
 export interface ActionStore {
   put(key: string, action: StoredAction): Promise<void>;
@@ -69,12 +70,13 @@ export class CoreIaActions {
       throw new CoreIaActionExpiredError(
         "Revisão não encontrada ou expirada. Confira o cadastro e solicite uma nova revisão.",
       );
-    if (action.state === "done") return { reply: action.reply, actionId: id };
+    if (action.state === "done") return { reply: action.reply, actionId: id, outcome: action.outcome };
     if (action.state === "executing")
       return {
         reply:
           "Esta operação já está em processamento. Confira o cadastro antes de tentar novamente.",
         actionId: id,
+        outcome: "processing",
       };
     if (Date.parse(action.expiresAt) < Date.now())
       throw new CoreIaActionExpiredError(
@@ -84,24 +86,28 @@ export class CoreIaActions {
       return {
         reply: "Esta operação já está em processamento. Confira o cadastro.",
         actionId: id,
+        outcome: "processing",
       };
     let reply = "Operação cancelada. Nenhum cadastro foi realizado.";
+    let outcome: NonNullable<StoredAction["outcome"]> = "cancelled";
     if (decision === "confirm") {
       try {
         const result = await this.execute(action.name, action.args, request);
         const error = result?.error || result?.response?.error;
+        outcome = error ? "failed" : result?.response ? "done" : "uncertain";
         reply = error
           ? `Não foi possível concluir: ${String(error)}`
           : result?.response
             ? `${action.title}: cadastro concluído com sucesso.${action.name === "createVendaNova" ? " A venda está finalizada e o pagamento pendente. Faça o faturamento/recebimento na tela de vendas." : ""}`
             : "A ferramenta não confirmou o cadastro. Confira o sistema antes de enviar novamente.";
       } catch {
+        outcome = "uncertain";
         // Do not replay uncertain writes: a transaction might have committed before a network failure.
         reply =
           "Não foi possível confirmar a conclusão. Confira o cadastro no sistema antes de enviar novamente.";
       }
     }
-    await this.store.put(key, { ...action, state: "done", reply });
-    return { reply, actionId: id };
+    await this.store.put(key, { ...action, state: "done", reply, outcome });
+    return { reply, actionId: id, outcome };
   }
 }
