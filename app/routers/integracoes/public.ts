@@ -1,18 +1,17 @@
-import { Router, type RequestHandler } from "express";
+import { Router } from "express";
 import { prisma } from "../../utils/prisma";
 import { createApiAuthentication, requireApiScope, type ApiRequest } from "../../middlewares/apiToken";
 import { contaHasActiveModule } from "../../services/contas/storeModulesService";
 import { ApiError, entityId, idempotencyKey, paginationSchema, productOperationKey } from "../../services/api/policy";
-import { handleError } from "../../utils/handleError";
 import { criarProduto, editarProduto, alterarSituacaoProduto, reporEstoque, descartarEstoque } from "../../modofacil/produtos/service";
 import { apiProductCreateSchema } from "../../services/api/schemas";
 import { createApiSale } from "../../services/api/sales";
-import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { sendUpdateTable as updateSales } from "../../hooks/vendas/socket";
-import { sendFinanceiroUpdated } from "../../hooks/financeiro/socket";
 import { apiLancamentoQuerySchema } from "../../services/api/schemas";
 import { criarLancamentoApi, lancamentoSelect, saldoEPrevisaoApi, serializeLancamento } from "../../services/api/financeiro";
-import { endOfDay, startOfDay } from "../../helpers/financialDate";
+import { routerOperacoesApi } from "./operacoes";
+import { lancamentoWhereApi } from "../../services/api/financeiroPolicy";
+import { notifyFinanceiroApi, endpoint } from "../../services/api/http";
 
 export const routerPublicApi = Router();
 routerPublicApi.use(createApiAuthentication({
@@ -33,8 +32,6 @@ const saleSelect = {
   desconto: true, observacoes: true,
 } as const;
 
-const endpoint = (work: (req: ApiRequest, res: Parameters<RequestHandler>[1]) => Promise<unknown>): RequestHandler =>
-  async (req, res) => { try { await work(req as ApiRequest, res); } catch (error) { handleError(res, error); } };
 const account = (req: ApiRequest) => req.apiToken.contaId;
 async function product(req: ApiRequest) {
   const id = entityId.parse(req.params.id);
@@ -107,8 +104,11 @@ routerPublicApi.get("/vendas/:id", requireApiScope("vendas:ler"), endpoint(async
   const data = await prisma.vendas.findFirst({ where: { id, contaId: account(req) }, select: saleSelect });
   if (!data) throw new ApiError(404, "sale_not_found", "Venda não encontrada nesta conta.");
   // Fetch items through the tenant-owned sale, never by an unverified sale id.
-  const itens = await prisma.itensVendas.findMany({ where: { vendaId: data.id }, select: { produtoId: true, itemName: true, quantidade: true, valor: true } });
-  res.json({ data: { ...data, itens } });
+  const [itens, pagamentos] = await Promise.all([
+    prisma.itensVendas.findMany({ where: { vendaId: data.id }, select: { produtoId: true, servicoId: true, itemName: true, quantidade: true, valor: true }, orderBy: { id: "asc" } }),
+    prisma.pagamentoVendas.findMany({ where: { vendaId: data.id }, select: { id: true, metodo: true, status: true, valor: true }, orderBy: { id: "asc" } }),
+  ]);
+  res.json({ data: { ...data, itens, pagamentos } });
 }));
 routerPublicApi.post("/vendas", requireApiScope("vendas:criar"), endpoint(async (req, res) => {
   const result = await createApiSale(req);
@@ -120,7 +120,7 @@ routerPublicApi.get("/financeiro/categorias", requireApiScope("financeiro:ler"),
   const { page, pageSize, search } = paginationSchema.parse(req.query);
   const where = { contaId: account(req), ...(search ? { nome: { contains: search } } : {}) };
   const [data, total] = await Promise.all([
-    prisma.categoriaFinanceiro.findMany({ where, select: { id: true, nome: true, parentId: true }, orderBy: { nome: "asc" }, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.categoriaFinanceiro.findMany({ where, select: { id: true, nome: true, parentId: true }, orderBy: [{ nome: "asc" }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
     prisma.categoriaFinanceiro.count({ where }),
   ]);
   res.json({ data, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
@@ -131,19 +131,7 @@ routerPublicApi.get("/financeiro/contas", requireApiScope("financeiro:saldo"), e
 }));
 routerPublicApi.get("/financeiro/lancamentos", requireApiScope("financeiro:ler"), endpoint(async (req, res) => {
   const query = apiLancamentoQuerySchema.parse(req.query);
-  const where = {
-    contaId: account(req),
-    ignorado: false,
-    ...(query.search ? { descricao: { contains: query.search } } : {}),
-    ...(query.tipo ? { tipo: query.tipo } : {}),
-    ...(query.status ? { status: query.status } : {}),
-    ...(query.categoriaId ? { categoriaId: query.categoriaId } : {}),
-    ...(query.contaFinanceiraId ? { contasFinanceiroId: query.contaFinanceiraId } : {}),
-    ...(query.inicio || query.fim ? { dataLancamento: {
-      ...(query.inicio ? { gte: startOfDay(query.inicio) } : {}),
-      ...(query.fim ? { lte: endOfDay(query.fim) } : {}),
-    } } : {}),
-  };
+  const where = lancamentoWhereApi(account(req), query);
   const [rows, total] = await Promise.all([
     prisma.lancamentoFinanceiro.findMany({ where, select: lancamentoSelect, orderBy: [{ dataLancamento: "desc" }, { id: "desc" }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
     prisma.lancamentoFinanceiro.count({ where }),
@@ -161,7 +149,7 @@ const criarLancamento = (tipo: "RECEITA" | "DESPESA") => endpoint(async (req, re
   if (body.tipo && body.tipo !== tipo) throw new ApiError(422, "entry_type_mismatch", `Este endpoint registra apenas ${tipo === "RECEITA" ? "receitas" : "despesas"}.`);
   delete body.tipo;
   const data = await criarLancamentoApi(account(req), tipo, body);
-  sendFinanceiroUpdated(account(req), { reason: "lancamento-api-criado", lancamentoId: data.id });
+  notifyFinanceiroApi(account(req), { reason: "lancamento-api-criado", lancamentoId: data.id });
   res.status(201).json({ data });
 });
 routerPublicApi.post("/financeiro/receitas", requireApiScope("financeiro:criar"), criarLancamento("RECEITA"));
@@ -172,7 +160,7 @@ routerPublicApi.post("/financeiro/lancamentos", requireApiScope("financeiro:cria
   const body = { ...req.body };
   delete body.tipo;
   const data = await criarLancamentoApi(account(req), tipo, body);
-  sendFinanceiroUpdated(account(req), { reason: "lancamento-api-criado", lancamentoId: data.id });
+  notifyFinanceiroApi(account(req), { reason: "lancamento-api-criado", lancamentoId: data.id });
   res.status(201).json({ data });
 }));
 routerPublicApi.get("/financeiro/saldo", requireApiScope("financeiro:saldo"), endpoint(async (req, res) => {
@@ -188,3 +176,4 @@ routerPublicApi.get("/financeiro/previsao", requireApiScope("financeiro:saldo"),
     contas: saldo.contas,
   } });
 }));
+routerPublicApi.use(routerOperacoesApi);

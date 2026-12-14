@@ -1,5 +1,6 @@
 import { atualizarOrdemTx } from "../../services/servicos/ordemEdicaoService";
 import { lockOrdemFaturamento } from "../../services/servicos/ordemFaturamentoLock";
+import { resolverFinanceiroFaturamentoOs } from "../../services/servicos/ordemFinanceiroRefs";
 import Decimal from "decimal.js";
 import { enqueuePushNotification } from "../../services/pushNotificationQueueService";
 import { enqueueWhatsAppNotificationByPreference } from "../../services/notifications/whatsappNotificationQueueService";
@@ -279,33 +280,8 @@ export const efetivarOrdemServico = async (
         },
       });
 
-      // Config da conta: quando o lançamento automático de OS está ativo,
-      // toda OS faturada gera lançamento (mesma lógica das vendas), usando a
-      // categoria/conta financeira definidas nas Configurações como padrão.
-      const parametrosOs = (await tx.parametrosConta.findUnique({
-        where: { contaId: customData.contaId },
-        select: {
-          osLancamentoAutomatico: true,
-          osCategoriaFinanceiraId: true,
-          osContaFinanceiraId: true,
-        } as any,
-      })) as any;
-
-      const configAutomatico = Boolean(parametrosOs?.osLancamentoAutomatico);
-      const deveLancar = configAutomatico ? true : !lancamentoManual;
-
-      if (deveLancar) {
-        const categoriaEfetiva = categoria ?? parametrosOs?.osCategoriaFinanceiraId ?? null;
-        const contaEfetiva = conta ?? parametrosOs?.osContaFinanceiraId ?? null;
-
-        if (!categoriaEfetiva || !contaEfetiva) {
-          throw new Error(
-            configAutomatico
-              ? "Defina a categoria e a conta financeira padrão das OS em Configurações > Financeiro para lançar o financeiro automaticamente."
-              : "Conta e categoria são obrigatórias quando o lançamento automático estiver ativo."
-          );
-        }
-
+      const financeiro = await resolverFinanceiroFaturamentoOs(tx, customData.contaId, { conta, categoria, lancamentoManual });
+      if (financeiro) {
         const descricaoFinanceira = getOrdemServicoFinanceDescription(ordem.Uid);
 
         await tx.lancamentoFinanceiro.create({
@@ -320,8 +296,8 @@ export const efetivarOrdemServico = async (
             dataLancamento: new Date(dataPagamento),
             descricao: descricaoFinanceira,
             status: "PAGO",
-            categoriaId: categoriaEfetiva,
-            contasFinanceiroId: contaEfetiva,
+            categoriaId: financeiro.categoriaId,
+            contasFinanceiroId: financeiro.contaFinanceiraId,
             formaPagamento: pagamento,
             tipo: "RECEITA",
             parcelas: {
@@ -331,6 +307,7 @@ export const efetivarOrdemServico = async (
                 vencimento: new Date(dataPagamento),
                 formaPagamento: pagamento,
                 pago: true,
+                contaFinanceira: financeiro.contaFinanceiraId,
                 Uid: gerarIdUnicoComMetaFinal("PAR"),
                 valorPago: valorTotal,
                 valor: valorTotal,

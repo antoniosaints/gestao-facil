@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 
-export const API_SCOPES = ["produtos:ler", "produtos:criar", "produtos:editar", "produtos:estoque", "vendas:ler", "vendas:criar", "financeiro:ler", "financeiro:criar", "financeiro:saldo"] as const;
+export const API_SCOPES = ["produtos:ler", "produtos:criar", "produtos:editar", "produtos:estoque", "vendas:ler", "vendas:criar", "financeiro:ler", "financeiro:criar", "financeiro:saldo", "financeiro:efetivar", "financeiro:estornar", "servicos:ler", "servicos:criar", "servicos:editar", "ordens-servico:ler", "ordens-servico:criar", "ordens-servico:editar", "ordens-servico:efetivar", "ordens-servico:estornar"] as const;
 export type ApiScope = typeof API_SCOPES[number];
 export const API_SCOPE_LABELS: Record<ApiScope, string> = {
   "produtos:ler": "Consultar produtos",
@@ -13,6 +13,16 @@ export const API_SCOPE_LABELS: Record<ApiScope, string> = {
   "financeiro:ler": "Consultar lançamentos",
   "financeiro:criar": "Registrar receitas e despesas",
   "financeiro:saldo": "Consultar saldo e previsão",
+  "financeiro:efetivar": "Efetivar parcelas de receitas e despesas",
+  "financeiro:estornar": "Estornar pagamentos de parcelas",
+  "servicos:ler": "Consultar cadastro de serviços",
+  "servicos:criar": "Cadastrar serviços",
+  "servicos:editar": "Editar e desativar serviços",
+  "ordens-servico:ler": "Consultar ordens de serviço",
+  "ordens-servico:criar": "Criar ordens de serviço",
+  "ordens-servico:editar": "Editar ordens de serviço",
+  "ordens-servico:efetivar": "Faturar ordens de serviço e registrar receita",
+  "ordens-servico:estornar": "Estornar faturamento de ordens de serviço",
 };
 
 export class ApiError extends Error {

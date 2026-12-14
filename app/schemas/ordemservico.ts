@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const referenciaFinanceiraOs = z.preprocess(
+  value => value === "" ? null : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : value,
+  z.number({ invalid_type_error: "Informe um ID numérico válido." }).int().positive().max(2147483647).nullish(),
+);
+
 export const efetivarOsSchema = z.object(
   {
     pagamento: z.enum(
@@ -29,16 +34,10 @@ export const efetivarOsSchema = z.object(
       required_error: "O campo dataPagamento é obrigatório",
       invalid_type_error: "O campo dataPagamento deve ser uma string",
     }),
-    conta: z
-      .number({
-        required_error: "O campo conta é obrigatório",
-        invalid_type_error: "O campo conta deve ser um número",
-      })
-      .optional(),
-    categoria: z.number({
-      required_error: "O campo categoria é obrigatório",
-      invalid_type_error: "O campo categoria deve ser um número",
-    }),
+    // Campos vazios são legítimos quando o financeiro não será gerado ou
+    // quando a conta usa os padrões configurados. A decisão exige ler a conta.
+    conta: referenciaFinanceiraOs,
+    categoria: referenciaFinanceiraOs,
     cancelarCobrancaExterna: z.boolean().optional().default(true),
   },
   { required_error: "Informe os dados de pagamento" }

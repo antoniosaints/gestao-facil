@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import type { Prisma } from "../../../generated/client";
 import { prisma } from "../../utils/prisma";
 import { ApiError } from "./policy";
 import { apiLancamentoCreateSchema } from "./schemas";
@@ -15,13 +16,14 @@ export const lancamentoSelect = {
   valorTotal: true, desconto: true, formaPagamento: true,
   dataLancamento: true, clienteId: true, categoriaId: true,
   contasFinanceiroId: true, recorrente: true, createdAt: true,
+  vendaId: true,
   categoria: { select: { id: true, nome: true } },
   ContasFinanceiro: { select: { id: true, nome: true } },
   parcelas: {
-    select: { id: true, numero: true, valor: true, vencimento: true, pago: true, valorPago: true, dataPagamento: true },
-    orderBy: { numero: "asc" },
+    select: { id: true, numero: true, valor: true, vencimento: true, pago: true, valorPago: true, dataPagamento: true, ignorado: true, contaFinanceira: true, formaPagamento: true },
+    orderBy: [{ numero: "asc" }, { id: "asc" }],
   },
-} as const;
+} satisfies Prisma.LancamentoFinanceiroSelect;
 
 export async function criarLancamentoApi(contaId: number, tipo: "RECEITA" | "DESPESA", body: unknown) {
   const input = apiLancamentoCreateSchema.parse(body);
