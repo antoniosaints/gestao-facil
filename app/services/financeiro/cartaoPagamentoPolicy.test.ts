@@ -18,3 +18,10 @@ test('fatura paga considera também a quitação consolidada do restante', () =>
 test('sem abatimentos o saldo a pagar é o total, inclusive faturas antigas', () => {
   assert.deepEqual(resumoPagamentoFatura({ valor: 100, paga: false, parcelas: [{ parcela: { valor: 100 } }] }), { valor: 100, valorPago: 0, saldoDevedor: 100 })
 })
+
+test('baixas das próprias parcelas abatem a fatura sem lançamentos de pagamento', () => {
+  assert.deepEqual(resumoPagamentoFatura({ valor: '100.30', paga: false, parcelas: [
+    { pagamentoIndividualId: null, parcela: { valor: '40.10', pago: true } },
+    { pagamentoIndividualId: null, parcela: { valor: '60.20', pago: false } },
+  ] }), { valor: 100.3, valorPago: 40.1, saldoDevedor: 60.2 })
+})

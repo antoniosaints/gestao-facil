@@ -89,3 +89,13 @@ describe("calcularMovimentacoesRealizadasPorConta", () => {
     assert.equal(resultado.size, 0);
   });
 });
+
+it('conta a parcela quitada no cartão uma vez e preserva a exclusão dos pagamentos legados', () => {
+  const parcela = { contaFinanceira: 1, valor: '100', pago: true, dataPagamento: referencia, lancamento: { tipo: 'DESPESA' as const, contasFinanceiroId: 1 } };
+  const resultado = calcularMovimentacoesRealizadasPorConta([
+    { ...parcela, cartaoVinculo: { id: 1, fatura: { paga: true, pagamentoId: null } } },
+    { ...parcela, cartaoVinculo: { id: 2, pagamentoIndividualId: 101 } },
+    { ...parcela, cartaoVinculo: { id: 3, fatura: { paga: true, pagamentoId: 102 } } },
+  ], referencia);
+  assert.equal(resultado.get(1)?.saidasRealizadas, 100);
+});

@@ -1,8 +1,8 @@
 import Decimal from "decimal.js";
-import { contaFinanceiraEfetivaId } from "./contaFinanceiraCalculosPolicy";
+import { contaFinanceiraEfetivaId, parcelaTemBaixaLegadaCartao, type VinculoSaldoCartao } from "./contaFinanceiraCalculosPolicy";
 
 export type MovimentacaoSaldoConta = {
-  cartaoVinculo?: { id: number } | null;
+  cartaoVinculo?: VinculoSaldoCartao | null;
   contaFinanceira: number | null;
   valor: unknown;
   valorPago?: unknown | null;
@@ -40,7 +40,7 @@ export function calcularMovimentacoesRealizadasPorConta(
   }>();
 
   for (const parcela of parcelas) {
-    if (parcela.cartaoVinculo || !parcela.pago || !parcela.dataPagamento || parcela.dataPagamento > referencia) continue;
+    if (parcelaTemBaixaLegadaCartao(parcela) || !parcela.pago || !parcela.dataPagamento || parcela.dataPagamento > referencia) continue;
 
     const contaFinanceiraId = contaFinanceiraEfetivaId(parcela);
     if (!contaFinanceiraId) continue;

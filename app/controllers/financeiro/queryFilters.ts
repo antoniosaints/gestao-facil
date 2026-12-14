@@ -30,7 +30,7 @@ function parseOptionalNumber(value: unknown): number | undefined {
   if (value === undefined || value === null || value === "") return undefined;
 
   const parsed = Number(value);
-  return Number.isNaN(parsed) || parsed <= 0 ? undefined : parsed;
+  return !Number.isSafeInteger(parsed) || parsed <= 0 ? undefined : parsed;
 }
 
 function parseOptionalString(value: unknown): string | undefined {
@@ -207,12 +207,13 @@ export async function applyTotalParcelasFilter(
   where: Prisma.LancamentoFinanceiroWhereInput,
   contaId: number,
   filters: Pick<FinanceiroQueryFilters, "valorMinimo" | "valorMaximo">,
+  db: Pick<Prisma.TransactionClient, "parcelaFinanceiro"> = prisma,
 ): Promise<Prisma.LancamentoFinanceiroWhereInput> {
   if (filters.valorMinimo === undefined && filters.valorMaximo === undefined) {
     return where;
   }
 
-  const totaisPorLancamento = await prisma.parcelaFinanceiro.groupBy({
+  const totaisPorLancamento = await db.parcelaFinanceiro.groupBy({
     by: ["lancamentoId"],
     where: { lancamento: { contaId } },
     _sum: { valor: true },

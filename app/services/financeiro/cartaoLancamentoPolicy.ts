@@ -7,6 +7,7 @@ export const cartaoVinculoInclude = {
       referencia: true,
       vencimento: true,
       paga: true,
+      pagamentoId: true,
       cartao: { select: { id: true, nome: true, final: true, cor: true } },
     },
   },
@@ -37,7 +38,7 @@ export function impedimentoVinculoCartao(item: Despesa) {
     return "Esta despesa não possui parcelas para vincular.";
   if (item.parcelas.some((p) => p.cartaoVinculo))
     return "Esta despesa já está vinculada a um cartão.";
-  if (item.parcelas.some((p) => p.pago))
-    return "Despesa com pagamento registrado. Estorne o pagamento antes de vincular à fatura para evitar uma baixa duplicada.";
+  if (item.parcelas.every((p) => p.pago))
+    return "Esta despesa já está totalmente paga. Não há parcelas pendentes para vincular.";
   return null;
 }

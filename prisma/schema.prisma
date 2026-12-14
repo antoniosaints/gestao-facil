@@ -4986,8 +4986,8 @@ model CaixinhaMovimento {
   contaFinanceiraId  Int?
   competencia        String? @db.VarChar(7)
   observacao         String? @db.VarChar(500)
-  lancamentoId       Int
-  lancamento         LancamentoFinanceiro @relation(fields: [lancamentoId], references: [id], onDelete: Restrict)
+  lancamentoId       Int?
+  lancamento         LancamentoFinanceiro? @relation(fields: [lancamentoId], references: [id], onDelete: Restrict)
   usuarioId          Int
   createdAt          DateTime @default(now())
 

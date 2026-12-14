@@ -76,6 +76,7 @@ export const pagamentoFaturaSchema = z.object({
   chaveOperacao: z.string().uuid(),
   data,
   contaFinanceiraId: id,
+  // Compatibilidade com clientes antigos: o serviço sempre efetiva as parcelas pendentes.
   efetivarLancamentos: z.boolean().default(true),
 });
 export type CaixinhaInput = z.infer<typeof caixinhaSchema>;

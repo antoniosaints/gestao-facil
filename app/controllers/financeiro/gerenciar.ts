@@ -1,7 +1,9 @@
+import { calcularValoresLancamento } from '../../services/financeiro/lancamentoService';
+import { parcelaTemBaixaLegadaCartao } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
 import { cartaoVinculoInclude } from "../../services/financeiro/cartaoLancamentoPolicy";
 import { pagarParcelaCartao, estornarParcelaCartao } from '../../services/financeiro/cartaoParcelaPagamentoService';
 import { hasPermission } from "../../helpers/userPermission";
-import { vincularLancamentoCartao } from '../../services/financeiro/planejamentoService';
+import { vincularLancamentoCartao, validarLimiteCartao } from '../../services/financeiro/planejamentoService';
 import { endOfDay, endOfMonth, financialDateKey, formatFinancialDate } from '../../helpers/financialDate';
 import { registrarPagamentoSePendente } from "../../services/financeiro/parcelaPagamentoService";
 import { Request, Response } from "express";
@@ -435,7 +437,7 @@ export const getLancamentosMensal = async (
     const parcelasFiltradas = parcelas.filter((parcela) => matchesStatusFilter(parcela, filters.status, hoje));
     const parcelasFiltradasSaldo = parcelasSaldo.filter((parcela) => matchesStatusFilter(parcela, filters.status, hoje));
     const consideradaNoResumo = (parcela: (typeof parcelasSaldo)[number]) =>
-      isParcelaConsideradaNoResumo(parcela) && !parcela.cartaoVinculo && !contaIgnoradaDaParcela(parcela, contasIgnoradas);
+      isParcelaConsideradaNoResumo(parcela) && !parcelaTemBaixaLegadaCartao(parcela) && !contaIgnoradaDaParcela(parcela, contasIgnoradas);
     const parcelasParaResumo = parcelasFiltradas.filter(consideradaNoResumo);
     const parcelasParaResumoSaldo = parcelasFiltradasSaldo.filter(consideradaNoResumo);
 
@@ -475,7 +477,7 @@ export const getLancamentosMensal = async (
       const contaFinanceiraId = contaFinanceiraEfetivaId(parcela);
       const contaIgnoradaNosCalculos = contaIgnoradaDaParcela(parcela, contasIgnoradas);
       const ignorado = !isParcelaConsideradaNoResumo(parcela);
-      const incluirNoResumo = !ignorado && !parcela.cartaoVinculo && !contaIgnoradaNosCalculos;
+      const incluirNoResumo = !ignorado && !parcelaTemBaixaLegadaCartao(parcela) && !contaIgnoradaNosCalculos;
 
       if (incluirNoResumo && parcela.lancamento.tipo === "RECEITA") {
         acc[dia].entradasPrevistas += valor;
@@ -1041,11 +1043,18 @@ export const criarLancamento = async (
       throw new AppRequirementError('Sem permissão para vincular lançamentos a cartões.', 'cartao_sem_permissao', 403);
     }
     const lancamentoTx = await prisma.$transaction(async (tx) => {
+      if (req.body.cartaoCreditoId != null) {
+        const cartaoId = Number(req.body.cartaoCreditoId);
+        if (!Number.isInteger(cartaoId) || cartaoId <= 0) throw new AppRequirementError('Cartão inválido.', 'cartao_invalido', 422);
+        const valores = calcularValoresLancamento(req.body);
+        await validarLimiteCartao(tx, customData.contaId, cartaoId,
+          valores.valoresParcelas.reduce((sum, valor) => sum.plus(valor), new Decimal(0)), req.body.confirmacaoLimiteCartao);
+      }
       const created = await criarLancamentoFinanceiro(tx, customData.contaId, req.body);
       if (req.body.cartaoCreditoId != null) {
         const cartaoId = Number(req.body.cartaoCreditoId);
         if (!Number.isInteger(cartaoId) || cartaoId <= 0) throw new AppRequirementError('Cartão inválido.', 'cartao_invalido', 422);
-        await vincularLancamentoCartao(tx, customData.contaId, cartaoId, created.id);
+        await vincularLancamentoCartao(tx, customData.contaId, cartaoId, created.id, { dataCompra: created.lancamento.dataLancamento, confirmacaoLimiteCartao: req.body.confirmacaoLimiteCartao });
       }
       return created;
     }, { isolationLevel: "ReadCommitted", timeout: 30000, maxWait: 5000 });

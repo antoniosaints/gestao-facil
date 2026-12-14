@@ -2,10 +2,9 @@ import Decimal from 'decimal.js'
 import { MetodoPagamento, type Prisma } from '../../../generated/client'
 import { gerarIdUnicoComMetaFinal } from '../../helpers/generateUUID'
 import { registrarPagamentoSePendente } from './parcelaPagamentoService'
-import { dinheiro, fail } from './planejamentoPolicy'
+import { dinheiro, fail, dataDaFatura, diaFinanceiro } from './planejamentoPolicy'
 import { abatimentosIndividuais } from './cartaoPagamentoPolicy'
-import { contaOperacional, categoriaPlanejamento, criarMovimentacaoPlanejamento, validarDataMovimentacaoPlanejamento } from './planejamentoService'
-import { assertTransferAllowed } from './financeiroPolicyService'
+import { contaOperacional, validarDataMovimentacaoPlanejamento } from './planejamentoService'
 type Db = Prisma.TransactionClient
 
 async function bloquearVinculo(tx: Db, contaId: number, parcelaId: number) {
@@ -38,30 +37,24 @@ export async function pagarParcelaCartao(tx: Db, contaId: number, parcelaId: num
   const source = await contaOperacional(tx, contaId, input.contaPagamento)
   if (!source) fail('Informe a conta de pagamento.')
   await validarDataMovimentacaoPlanejamento(tx, contaId, input.data)
-  await assertTransferAllowed(contaId, tx)
   const restante = new Decimal(parcela.valor).minus(valor)
   await registrarPagamentoSePendente(tx, parcelaId, {
     pago: true, valorPago: valor, valor, dataPagamento: input.data, formaPagamento: 'CREDITO',
-    // A conta da compra não é a conta de pagamento da fatura.
+    contaFinanceira: source.id,
   })
   if (restante.gt(0)) {
     const ultima = await tx.parcelaFinanceiro.findFirst({ where: { lancamentoId: parcela.lancamentoId }, orderBy: [{ numero: 'desc' }, { id: 'desc' }], select: { numero: true } })
     const saldo = await tx.parcelaFinanceiro.create({ data: {
       Uid: gerarIdUnicoComMetaFinal('PAR'), lancamentoId: parcela.lancamentoId, numero: (ultima?.numero ?? 0) + 1,
-      valor: restante, vencimento: fatura.vencimento, pago: false, contaFinanceira: parcela.contaFinanceira,
+      valor: restante, vencimento: diaFinanceiro(dataDaFatura(fatura.vencimento)), pago: false, contaFinanceira: parcela.contaFinanceira,
       formaPagamento: 'CREDITO', descricao: `Saldo parcial da parcela ${parcela.numero}`,
     } })
     await tx.cartaoParcela.create({ data: { faturaId: fatura.id, parcelaId: saldo.id, vencimentoOriginal: link.vencimentoOriginal, contaOriginalId: link.contaOriginalId } })
   }
-  const categoria = await categoriaPlanejamento(tx, contaId, 'Transferência entre contas')
-  const descricao = `Pagamento de parcela ${parcela.Uid} · ${fatura.cartao.nome} · ${fatura.referencia}`
-  const saida = await criarMovimentacaoPlanejamento(tx, contaId, source.id, 'DESPESA', valor, input.data, descricao, 'CARTAO', categoria, input.metodoPagamento as MetodoPagamento)
-  const entrada = await criarMovimentacaoPlanejamento(tx, contaId, fatura.cartao.contaControleId, 'RECEITA', valor, input.data, descricao, 'CARTAO', categoria, input.metodoPagamento as MetodoPagamento)
-  await tx.cartaoParcela.update({ where: { id: link.id }, data: { pagamentoIndividualId: saida.id, contrapartidaIndividualId: entrada.id } })
   const itens = await tx.cartaoParcela.findMany({ where: { faturaId: fatura.id }, include: { parcela: true } })
   const total = itens.reduce((s, v) => s.plus(v.parcela.valor), new Decimal(0))
   if (!total.eq(fatura.valor)) fail('Os valores da fatura foram alterados. Recarregue os dados.', 409)
-  if (abatimentosIndividuais(itens).eq(fatura.valor)) await tx.faturaCartao.update({ where: { id: fatura.id }, data: { paga: true, pagaEm: input.data, contaPagamentoId: source.id, pagamentoId: saida.id } })
+  if (abatimentosIndividuais(itens).eq(fatura.valor)) await tx.faturaCartao.update({ where: { id: fatura.id }, data: { paga: true, pagaEm: input.data, contaPagamentoId: source.id } })
   return { lancamentoId: parcela.lancamentoId, saldoCriado: restante.gt(0), somenteEfetivacao: false }
 }
 
@@ -69,16 +62,19 @@ export async function estornarParcelaCartao(tx: Db, contaId: number, parcelaId: 
   const link = await bloquearVinculo(tx, contaId, parcelaId)
   if (!link) return null
   if (!link.parcela.pago) fail('A parcela não está paga.', 409)
-  if (!link.pagamentoIndividualId || !link.contrapartidaIndividualId) fail('Esta parcela foi efetivada pelo pagamento da fatura. O estorno individual está disponível apenas para pagamentos feitos pela própria parcela.', 409)
-  if (link.fatura.paga) {
-    const individual = link.fatura.pagamentoId && await tx.cartaoParcela.count({ where: { faturaId: link.faturaId, pagamentoIndividualId: link.fatura.pagamentoId } })
-    if (!individual) fail('A fatura foi quitada pelo pagamento consolidado. Não é possível estornar este abatimento separadamente após a quitação.', 409)
+  if (link.fatura.paga && link.fatura.pagamentoId) {
+    const individual = await tx.cartaoParcela.count({ where: { faturaId: link.faturaId, pagamentoIndividualId: link.fatura.pagamentoId } })
+    if (!individual) fail('A fatura possui um pagamento consolidado legado. Não é possível estornar a parcela separadamente.', 409)
   }
-  const ids = [link.pagamentoIndividualId, link.contrapartidaIndividualId]
-  const estornos = await tx.lancamentoFinanceiro.updateMany({ where: { id: { in: ids }, contaId, origemSistema: 'CARTAO', ignorado: false }, data: { ignorado: true, status: 'PENDENTE' } })
-  if (estornos.count !== 2) fail('O pagamento foi alterado. Recarregue os dados.', 409)
-  await tx.parcelaFinanceiro.updateMany({ where: { lancamentoId: { in: ids }, lancamento: { contaId } }, data: { ignorado: true, pago: false, valorPago: null, dataPagamento: null } })
-  await tx.parcelaFinanceiro.update({ where: { id: parcelaId }, data: { pago: false, valorPago: null, dataPagamento: null, formaPagamento: 'CREDITO' } })
+  // Pagamentos antigos mantêm suas movimentações históricas e seu estorno.
+  if (link.pagamentoIndividualId || link.contrapartidaIndividualId) {
+    if (!link.pagamentoIndividualId || !link.contrapartidaIndividualId) fail('Pagamento legado incompleto. Confira os dados.', 409)
+    const ids = [link.pagamentoIndividualId, link.contrapartidaIndividualId]
+    const estornos = await tx.lancamentoFinanceiro.updateMany({ where: { id: { in: ids }, contaId, origemSistema: 'CARTAO', ignorado: false }, data: { ignorado: true, status: 'PENDENTE' } })
+    if (estornos.count !== 2) fail('O pagamento foi alterado. Recarregue os dados.', 409)
+    await tx.parcelaFinanceiro.updateMany({ where: { lancamentoId: { in: ids }, lancamento: { contaId } }, data: { ignorado: true, pago: false, valorPago: null, dataPagamento: null } })
+  }
+  await tx.parcelaFinanceiro.update({ where: { id: parcelaId }, data: { pago: false, valorPago: null, dataPagamento: null, formaPagamento: 'CREDITO', contaFinanceira: link.contaOriginalId ?? link.parcela.contaFinanceira } })
   await tx.cartaoParcela.update({ where: { id: link.id }, data: { pagamentoIndividualId: null, contrapartidaIndividualId: null } })
   if (link.fatura.paga) await tx.faturaCartao.update({ where: { id: link.faturaId }, data: { paga: false, pagaEm: null, contaPagamentoId: null, pagamentoId: null, chavePagamento: null } })
   return { lancamentoId: link.parcela.lancamentoId }

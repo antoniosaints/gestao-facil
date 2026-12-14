@@ -57,6 +57,27 @@ export function cicloFatura(
     vencimento: vence,
   };
 }
+/** Prisma devolve @db.Date à meia-noite UTC; esse campo já é um dia civil. */
+export function dataDaFatura(value: Date) {
+  return value.toISOString().slice(0, 10);
+}
+
+/** Um lançamento existente informa o primeiro vencimento, não a data da compra. */
+export function cicloFaturaPorVencimento(
+  primeiroVencimento: Date | string,
+  fechamento: number,
+  vencimento: number,
+  parcela = 0,
+) {
+  const day = financialDateKey(primeiroVencimento);
+  let mes = day.slice(0, 7);
+  if (diaDoMes(mes, vencimento) < diaFinanceiro(day)) mes = somarMes(mes, 1);
+  mes = somarMes(mes, parcela);
+  const vence = diaDoMes(mes, vencimento);
+  let fecha = diaDoMes(mes, fechamento);
+  if (fecha >= vence) fecha = diaDoMes(somarMes(mes, -1), fechamento);
+  return { referencia: mes, fechamento: fecha, vencimento: vence };
+}
 export function lembreteMensal(
   caixinha: {
     depositoMensal: unknown;

@@ -1,6 +1,6 @@
 import { cartaoVinculoInclude } from "../../services/financeiro/cartaoLancamentoPolicy";
 import { Request, Response } from "express";
-import { clampPageSize } from "../../utils/pagination";
+import { clampPageSize, parsePage } from "../../utils/pagination";
 import { prisma } from "../../utils/prisma";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { isAccountOverdue } from "../../routers/web";
@@ -9,40 +9,11 @@ import {
   parseFinanceiroFilters,
 } from "./queryFilters";
 import { atualizarStatusLancamentos } from "./hooks";
-import { buildLancamentoWhere } from "./tableFilters";
+import { buildLancamentoOrderBy, buildLancamentoWhere } from "./tableFilters";
 import {
   getFinanceSummaryScope,
   summarizeMatchingParcels,
 } from "./tableSummaryFilter";
-
-function resolveSortField(value: unknown) {
-  const sortBy = typeof value === "string" ? value : "dataLancamento";
-
-  switch (sortBy) {
-    case "Uid":
-      return "Uid";
-    case "tipo":
-      return "tipo";
-    case "status":
-      return "status";
-    case "descricao":
-      return "descricao";
-    case "valorTotal":
-      return "valorTotal";
-    case "dataLancamento":
-      return "dataLancamento";
-    case "categoriaId":
-      return "categoriaId";
-    case "createdAt":
-      return "createdAt";
-    default:
-      return "dataLancamento";
-  }
-}
-
-function resolveSortOrder(value: unknown): "asc" | "desc" {
-  return value === "desc" ? "desc" : "asc";
-}
 
 export const tableFinanceiro = async (
   req: Request,
@@ -59,15 +30,14 @@ export const tableFinanceiro = async (
   // de consultar para não manter como pendente uma parcela já efetivada.
   await atualizarStatusLancamentos(customData.contaId);
 
-  const page = parseInt(req.query.page as string) || 1;
+  const page = parsePage(req.query.page);
   const pageSize = clampPageSize(req.query.pageSize);
   const filters = parseFinanceiroFilters(req);
   const summary = getFinanceSummaryScope(
     req.query.resumo,
     parseFinanceiroFilters(req, { defaultRange: "current-month" }),
   );
-  const sortBy = resolveSortField(req.query.sortBy);
-  const order = resolveSortOrder(req.query.order);
+  const orderBy = buildLancamentoOrderBy(req.query.sortBy, req.query.order);
 
   const where = await applyTotalParcelasFilter(
     buildLancamentoWhere(customData.contaId, filters, summary),
@@ -97,7 +67,7 @@ export const tableFinanceiro = async (
           },
         },
       },
-      orderBy: { [sortBy]: order },
+      orderBy,
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),

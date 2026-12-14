@@ -21,9 +21,9 @@ export function parcelaDaContaFinanceira(contaFinanceiraId: number): Prisma.Parc
 // A conta da parcela tem precedência. Parcelas sem conta em ambos os níveis
 // continuam nos cálculos, assim como antes da introdução desta configuração.
 export const parcelaDeContaContabilizada = {
-  // Relatórios de receitas/despesas contabilizam a compra original. Os dois lados
-  // técnicos do pagamento da fatura são apenas movimentação de caixa, não outra compra.
-  NOT: { lancamento: { origemSistema: 'CARTAO' } },
+  // Reservas e pagamentos legados de cartão movimentam saldos, sem representar
+  // receita ou despesa operacional para o DRE e os relatórios de resultado.
+  NOT: { lancamento: { origemSistema: { in: ['CARTAO', 'CAIXINHA'] } } },
   OR: [
     { ContaFinanceira: { is: { ignorarNosCalculos: false } } },
     {
@@ -43,11 +43,33 @@ export function contaIgnoradaDaParcela(parcela: ParcelaComConta, contasIgnoradas
   return id !== null && contasIgnoradas.has(id);
 }
 
+// Só os pagamentos legados possuem uma movimentação de caixa separada.
+export const parcelaSemBaixaLegadaCartao = {
+  OR: [
+    { cartaoVinculo: { is: null } },
+    { cartaoVinculo: { is: { pagamentoIndividualId: null, fatura: { is: {
+      OR: [{ paga: false }, { pagamentoId: null }],
+    } } } } },
+  ],
+} satisfies Prisma.ParcelaFinanceiroWhereInput;
+
+export const cartaoVinculoSaldoSelect = {
+  id: true, pagamentoIndividualId: true,
+  fatura: { select: { paga: true, pagamentoId: true } },
+} satisfies Prisma.CartaoParcelaSelect;
+
+export type VinculoSaldoCartao = {
+  id: number; pagamentoIndividualId?: number | null;
+  fatura?: { paga: boolean; pagamentoId?: number | null };
+};
+export function parcelaTemBaixaLegadaCartao(parcela: { cartaoVinculo?: VinculoSaldoCartao | null }) {
+  const v = parcela.cartaoVinculo;
+  return Boolean(v && (v.pagamentoIndividualId || (v.fatura?.paga && v.fatura.pagamentoId)));
+}
+
 // Para o fluxo financeiro operacional: reservas e controles de cartão são internos.
 export const parcelaDeContaOperacional = {
-  // O débito de caixa ocorre pelo pagamento da fatura, uma única vez.
-  // A compra mantém sua conta e seu vínculo, sem gerar outra saída no saldo.
-  cartaoVinculo: { is: null },
+  AND: [parcelaSemBaixaLegadaCartao],
   OR: [
     { ContaFinanceira: { is: { finalidade: 'OPERACIONAL', ignorarNosCalculos: false } } },
     { contaFinanceira: null, lancamento: { OR: [

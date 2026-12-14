@@ -4,11 +4,22 @@ import {
   type parseFinanceiroFilters,
 } from "./queryFilters";
 import type { FinanceSummaryScope } from "./tableSummaryFilter";
+import { startOfDay } from "../../helpers/financialDate";
+import { parcelaDaContaFinanceira } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
+
+/** Uma ordem total evita que empates mudem de página no LIMIT/OFFSET. */
+export function buildLancamentoOrderBy(sortBy: unknown, direction: unknown): Prisma.LancamentoFinanceiroOrderByWithRelationInput[] {
+  const fields = ["id", "Uid", "tipo", "status", "descricao", "valorTotal", "dataLancamento", "categoriaId", "createdAt"];
+  const field = typeof sortBy === "string" && fields.includes(sortBy) ? sortBy : "dataLancamento";
+  const order = direction === "desc" ? "desc" : "asc";
+  return field === "id" ? [{ id: order }] : [{ [field]: order }, { id: order }];
+}
 
 export function buildLancamentoWhere(
   contaId: number,
   filters: ReturnType<typeof parseFinanceiroFilters>,
   summary?: FinanceSummaryScope,
+  referenceDate: Date = new Date(),
 ): Prisma.LancamentoFinanceiroWhereInput {
   const where: Prisma.LancamentoFinanceiroWhereInput = {
     contaId,
@@ -23,7 +34,27 @@ export function buildLancamentoWhere(
   }
 
   if (!summary && filters.status !== "TODOS") {
-    where.status = filters.status;
+    // O status agregado PARCIAL tem precedência sobre ATRASADO. Consultar as
+    // parcelas mantém visíveis todas as dívidas, inclusive entradas já pagas.
+    switch (filters.status) {
+      case "PENDENTE":
+        where.AND = [{ parcelas: { some: { pago: false } } }];
+        break;
+      case "ATRASADO":
+        where.AND = [{ parcelas: { some: { pago: false, vencimento: { lt: startOfDay(referenceDate) } } } }];
+        break;
+      case "PARCIAL":
+        where.AND = [
+          { parcelas: { some: { pago: true } } },
+          { parcelas: { some: { pago: false } } },
+        ];
+        break;
+      case "PAGO":
+        where.AND = [
+          { parcelas: { some: { pago: true }, none: { pago: false } } },
+        ];
+        break;
+    }
   }
 
   if (filters.origem && filters.origem !== "TODOS") {
@@ -45,7 +76,8 @@ export function buildLancamentoWhere(
   applyIgnoredParcelaFilter(where, filters.ignorado);
 
   if (!summary && filters.contaFinanceiraId) {
-    where.contasFinanceiroId = filters.contaFinanceiraId;
+    const and = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
+    where.AND = [...and, { parcelas: { some: parcelaDaContaFinanceira(filters.contaFinanceiraId) } }];
   }
 
   if (filters.categoriaId) {

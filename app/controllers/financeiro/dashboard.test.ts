@@ -31,13 +31,13 @@ test('painel exclui reservas e controles de cartões sem perder o lado operacion
       parcela(2, 2, 'RECEITA', 200), // Entrada da reserva não devolve o saldo.
       parcela(3, 1, 'DESPESA', 100), // Pagamento da fatura.
       parcela(4, 3, 'RECEITA', 100), // Contrapartida do pagamento.
-      { ...parcela(5, 1, 'DESPESA', 100), cartaoVinculo: { id: 50 } }, // Compra paga mantém a conta; débito é da fatura.
+      { ...parcela(5, 1, 'DESPESA', 100), cartaoVinculo: { id: 50, pagamentoIndividualId: 100 } }, // Compra paga mantém a conta; débito é da fatura.
       parcela(6, null, 'RECEITA', 50, true, 2), // Entrada direta na reserva, conta legada.
       parcela(7, 4, 'RECEITA', 30), // Conta operacional ignorada mantém resumo próprio.
       parcela(8, null, 'RECEITA', 20, true, 1), // Conta operacional legada.
       parcela(9, 1, 'DESPESA', 50, false),
       parcela(10, 3, 'DESPESA', 999, false),
-      { ...parcela(11, 1, 'DESPESA', 999, false), cartaoVinculo: { id: 51 } },
+      { ...parcela(11, 1, 'DESPESA', 999, false), cartaoVinculo: { id: 51, fatura: { paga: true, pagamentoId: 100 } } },
     ];
   }) as any;
   prisma.assinaturaPagar.findMany = (async () => []) as any;
@@ -70,7 +70,7 @@ test('acompanhamento mensal mantém a conta visível e conta somente o pagamento
   });
   prisma.parcelaFinanceiro.findMany = (async (query: any) => {
     assert.equal(query.select.cartaoVinculo.include.fatura.select.paga, true);
-    return [row(10, 1, 'DESPESA', { id: 40, fatura: { id: 4, referencia: '2020-01', paga: false } }), row(11, 1, 'DESPESA'), row(12, 3, 'RECEITA')];
+    return [row(10, 1, 'DESPESA', { id: 40, fatura: { id: 4, referencia: '2020-01', paga: true, pagamentoId: 100 } }), row(11, 1, 'DESPESA'), row(12, 3, 'RECEITA')];
   }) as any;
   let result: any;
   const res = { json: (body: unknown) => { result = body; }, status: () => { throw Error('Resposta inesperada'); } } as unknown as Response;
@@ -87,7 +87,7 @@ test('saldo das contas exclui compras vinculadas, pois a saída já está regist
   const original = prisma.parcelaFinanceiro.findMany;
   t.after(() => { prisma.parcelaFinanceiro.findMany = original; });
   prisma.parcelaFinanceiro.findMany = (async (query: any) => {
-    assert.deepEqual(query.where.cartaoVinculo, { is: null });
+    assert.deepEqual(query.where.AND[0].OR[0].cartaoVinculo, { is: null });
     assert.equal(query.where.lancamento.contaId, 10);
     return [{ contaFinanceira: 1, valor: 100, pago: true, dataPagamento: new Date('2020-01-15T03:00:00Z'), lancamento: { contasFinanceiroId: 1, tipo: 'DESPESA' } }];
   }) as any;

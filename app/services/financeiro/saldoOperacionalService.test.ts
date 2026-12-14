@@ -51,7 +51,7 @@ test("saldo disponível exclui reserva e controle, preserva o débito operaciona
     ignorado: false,
   });
   const operacionais = parcelasQuery.where.AND[0].OR;
-  assert.deepEqual(parcelasQuery.where.AND[0].cartaoVinculo, { is: null });
+  assert.deepEqual(parcelasQuery.where.AND[0].AND[0].OR[0].cartaoVinculo, { is: null });
   assert.equal(operacionais[0].ContaFinanceira.is.finalidade, "OPERACIONAL");
   assert.equal(operacionais[0].ContaFinanceira.is.ignorarNosCalculos, false);
   assert.equal(operacionais[1].contaFinanceira, null);

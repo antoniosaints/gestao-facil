@@ -1,3 +1,4 @@
+import { parcelaSemBaixaLegadaCartao } from "./contaFinanceiraCalculosPolicy";
 import { startOfDay } from '../../helpers/financialDate';
 import { prisma } from "../../utils/prisma";
 import { calcularMovimentacoesRealizadasPorConta } from "./saldoContaFinanceiraPolicy";
@@ -13,7 +14,7 @@ export async function calcularSaldosAtuaisContas(
 
   const parcelas = await prisma.parcelaFinanceiro.findMany({
     where: {
-      cartaoVinculo: { is: null },
+      AND: [parcelaSemBaixaLegadaCartao],
       pago: true,
       ignorado: false,
       dataPagamento: {

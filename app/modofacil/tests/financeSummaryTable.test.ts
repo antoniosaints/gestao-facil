@@ -46,7 +46,7 @@ for (const [key, tipo, pago, dateField] of [
     assert.deepEqual(where.AND, [{ parcelas: { some: scope.where } }]);
   });
 }
-test("listagem comum mantém situação e período do lançamento sem filtro de parcelas", () => {
+test("listagem comum combina situação das parcelas com período do lançamento", () => {
   const where = buildLancamentoWhere(
     8,
     filters({
@@ -58,9 +58,12 @@ test("listagem comum mantém situação e período do lançamento sem filtro de 
   );
   assert.equal(where.contaId, 8);
   assert.equal(where.tipo, "RECEITA");
-  assert.equal(where.status, "PARCIAL");
+  assert.equal(where.status, undefined);
   assert.ok(where.dataLancamento);
-  assert.equal(where.AND, undefined);
+  assert.deepEqual(where.AND, [
+    { parcelas: { some: { pago: true } } },
+    { parcelas: { some: { pago: false } } },
+  ]);
   assert.equal(where.ignorado, undefined);
 });
 test("valor do card inclui só parcelas correspondentes, inclusive limites do período e centavos", () => {

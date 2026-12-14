@@ -175,9 +175,14 @@ routerPlanejamento.post(
   ...guard,
   endpoint(
     (r, c) =>
-      service.vincular(c.contaId, idSchema.parse(r.body.cartaoId), id(r)),
+      service.vincular(c.contaId, idSchema.parse(r.body.cartaoId), id(r), z.string().regex(/^[a-f0-9]{64}$/).optional().parse(r.body.confirmacaoLimiteCartao)),
     true,
   ),
+);
+routerPlanejamento.post(
+  "/cartoes/lancamentos/:id/recalcular-vinculo",
+  ...guard,
+  endpoint((r, c) => service.recalcularVinculo(c.contaId, id(r)), true),
 );
 routerPlanejamento.delete(
   "/cartoes/lancamentos/:id/vinculo",

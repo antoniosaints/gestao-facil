@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cicloFatura, diaDoMes, diaFinanceiro, dinheiro, lembreteMensal } from './planejamentoPolicy'
+import { cicloFatura, cicloFaturaPorVencimento, dataDaFatura, diaDoMes, diaFinanceiro, dinheiro, lembreteMensal } from './planejamentoPolicy'
 import { financialDateKey } from '../../helpers/financialDate'
 import { caixinhaSchema, movimentoCaixinhaSchema } from './planejamentoSchemas'
 
@@ -42,4 +42,24 @@ test('cadastro exige par valor/dia e movimento exige chave de operação válida
   assert.equal(caixinhaSchema.safeParse({nome:'Reserva',depositoMensal:100}).success,false)
   assert.equal(caixinhaSchema.safeParse({nome:'Reserva',depositoMensal:100,diaDeposito:31}).success,true)
   assert.equal(movimentoCaixinhaSchema.safeParse({tipo:'SAQUE',valor:1,data:'2026-12-11'}).success,false)
+})
+
+
+test('vínculo posterior usa 04/12 como primeiro vencimento, sem deslocar para 08/02', () => {
+  for (const fechamento of [1, 5, 28]) {
+    const ciclos = [0, 1, 2].map(i => cicloFaturaPorVencimento('2026-12-04', fechamento, 8, i))
+    assert.deepEqual(ciclos.map(c => financialDateKey(c.vencimento)), ['2026-12-08', '2027-01-08', '2027-02-08'])
+    assert.ok(ciclos.every(c => c.fechamento < c.vencimento))
+  }
+  assert.equal(cicloFaturaPorVencimento('2026-12-08', 5, 8).referencia, '2026-12')
+  assert.equal(cicloFaturaPorVencimento('2026-12-09', 5, 8).referencia, '2027-01')
+})
+test('compra nova e vínculo de despesa existente mantêm significados diferentes para a data', () => {
+  assert.equal(cicloFatura('2026-12-04', 1, 8).referencia, '2027-01')
+  assert.equal(cicloFaturaPorVencimento('2026-12-04', 1, 8).referencia, '2026-12')
+  assert.equal(cicloFaturaPorVencimento('2028-02-29', 31, 31).referencia, '2028-02')
+})
+test('datas de fatura persistidas como DATE não voltam para o dia anterior', () => {
+  assert.equal(dataDaFatura(new Date('2026-12-08T00:00:00Z')), '2026-12-08')
+  assert.equal(dataDaFatura(new Date('2026-12-08T03:00:00Z')), '2026-12-08')
 })
