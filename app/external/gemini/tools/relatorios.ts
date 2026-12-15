@@ -6,13 +6,17 @@ import {
 import type { CustomData } from "../../../helpers/getCustomRequest";
 import { hasPermission } from "../../../helpers/userPermission";
 import { prisma } from "../../../utils/prisma";
-import { montarDemonstrativo } from "../../../services/financeiro/demonstrativoService";
+import { exportarDrePdfModelo1, exportarDrePdfModelo2 } from "../../../controllers/financeiro/relatorios";
+import { createDrePdfBufferRenderer } from "../../../services/financeiro/drePdfExport";
 import { CoreIaReportService } from "../../../services/ia/coreIaReportService";
 
 import { CORE_IA_CAPABILITIES, coreIaCapabilitiesFor } from "../../../services/ia/coreIaCapabilities";
 import { coreIaAccess } from "../../../services/ia/coreIaAccess";
 
-const service = new CoreIaReportService(prisma, montarDemonstrativo);
+const service = new CoreIaReportService(prisma, createDrePdfBufferRenderer({
+  1: exportarDrePdfModelo1,
+  2: exportarDrePdfModelo2,
+}));
 const read =
   (level: number, action: (contaId: number, args: unknown) => Promise<any>) =>
   async (args: unknown, request: CustomData) => {
@@ -131,7 +135,7 @@ export const toolsRelatorios: FunctionDeclaration[] = [
   {
     name: "gerarRelatorioFinanceiroPdf",
     description:
-      "Gera e anexa ao chat um PDF dos lançamentos/parcelas em contas operacionais pelo VENCIMENTO, no período solicitado. Para pendências, contas a pagar ou a receber, use situacao PENDENTES e o tipo correspondente. Para lançamentos COMPETENCIA usa vencimento/valores previstos; CAIXA usa pagamentos/valores efetivados. Não é saldo bancário. Para DRE use visao DRE e regime CAIXA ou COMPETENCIA, sem busca/tipo/situação; reutiliza os critérios do Demonstrativo do sistema. Não cria lançamento.",
+      "Gera e anexa ao chat um PDF dos lançamentos/parcelas em contas operacionais pelo VENCIMENTO, no período solicitado. Para pendências, contas a pagar ou a receber, use situacao PENDENTES e o tipo correspondente. Para lançamentos COMPETENCIA usa vencimento/valores previstos; CAIXA usa pagamentos/valores efetivados. Não é saldo bancário. Para DRE use visao DRE e modelo 1 ou 2 (padrão 1): entrega exatamente os modelos DRE 01/02 da tela financeira e API, pelo vencimento/valor das parcelas, regime COMPETENCIA, sem busca/tipo/situação. Não cria lançamento.",
     parameters: {
       type: SchemaType.OBJECT,
       properties: {
@@ -148,7 +152,13 @@ export const toolsRelatorios: FunctionDeclaration[] = [
           format: "enum",
           enum: ["COMPETENCIA", "CAIXA"],
           description:
-            "COMPETENCIA por vencimento/valor previsto (padrão); CAIXA por data de pagamento/valor efetivado. Pendências usam competência.",
+            "COMPETENCIA por vencimento/valor previsto (padrão); CAIXA apenas para relatório de lançamentos por data de pagamento/valor efetivado. Pendências e PDFs DRE 01/02 usam competência.",
+        },
+        modelo: {
+          type: SchemaType.STRING,
+          format: "enum",
+          enum: ["1", "2"],
+          description: "Modelo padrão do PDF DRE: 1 (DRE 01, padrão) ou 2 (DRE 02). Use o solicitado pelo usuário. Sem período, mês vigente em Brasília.",
         },
         tipo: {
           type: SchemaType.STRING,

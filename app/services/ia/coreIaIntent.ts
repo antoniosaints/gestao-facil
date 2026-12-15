@@ -20,7 +20,7 @@ export function identifyCoreIaIntent(value: string) {
     text,
   );
   const finance = /\bcontas?\b.*\bvenc|\bvenc\w*\b.*\bcontas?\b/.test(text) ||
-    /\b(financeiro|financeiras?|lancamentos?|lancar|despesas?|receitas?|paguei|gastei|recebi|pendencias?|vencimentos?|inadimplencia|contas? a pagar|contas? a receber|saldo|dre|demonstrativo|lucro|margem)\b/.test(
+    /\b(financeiro|financeiras?|lancamentos?|lancar|despesas?|receitas?|paguei|gastei|recebi|pendencias?|vencimentos?|inadimplencia|contas? a pagar|contas? a receber|saldo|dre(?:\s*\d{1,2})?|demonstrativo|lucro|margem)\b/.test(
       text,
     );
   const explicitFinancialEntry = /\b(?:lancamento financeiro|(?:lance|lancar|lanca|registre|registrar|registra|crie|criar|cria|nova?)\s+(?:(?:uma?|o|a)\s+)?(?:entrada|saida|receita|despesa|lancamento))\b/.test(text) &&
@@ -98,7 +98,7 @@ function interruptsWrite(value: string) {
   const text = normalized(value).trim();
   const mode = identifyCoreIaIntent(value).mode;
   return ["autoajuda", "relatório", "análise"].includes(mode) ||
-    /\?|\b(mostre|mostrar|liste|listar|consulte|consultar|busque|buscar|pesquise|pesquisar|veja|quais|quantos?|quantas?|como|onde|quando|por que|pendencias?|resumo|saldo|dre|demonstrativo)\b/.test(text) ||
+    /\?|\b(mostre|mostrar|liste|listar|consulte|consultar|busque|buscar|pesquise|pesquisar|veja|quais|quantos?|quantas?|como|onde|quando|por que|pendencias?|resumo|saldo|dre(?:\s*\d{1,2})?|demonstrativo)\b/.test(text) ||
     /^(?:(?:meu|o) )?(?:estoque(?: atual)?|catalogo atual)[.!]*$/.test(text) ||
     cancelsWrite(value);
 }
@@ -224,7 +224,7 @@ export function resolveCoreIaContext(
     /\b(vendas|faturamento)\b/.test(normalized(prompt))
       ? "gerarRelatorioVendasPdf"
       : "",
-    /\b(financeiro|financeiras?|pendencias?|despesas?|receitas?|dre|demonstrativo)\b/.test(
+    /\b(financeiro|financeiras?|pendencias?|despesas?|receitas?|dre(?:\s*\d{1,2})?|demonstrativo)\b/.test(
       normalized(prompt),
     )
       ? "gerarRelatorioFinanceiroPdf"
@@ -248,29 +248,33 @@ export function resolveCoreIaContext(
     previous && prior?.entity === entity ? normalized(previous) : "";
   const filterText = normalized(prompt);
   const inheritedFilterText = referential ? priorSame : "";
-  const finance = (text: string) => ({
-    ...(/\b(despesas?|a pagar|saidas?)\b/.test(text) &&
-    !/\b(receitas?|a receber|entradas?)\b/.test(text)
-      ? { tipo: "DESPESA" }
-      : /\b(receitas?|a receber|entradas?)\b/.test(text) &&
-          !/\b(despesas?|a pagar|saidas?)\b/.test(text)
-        ? { tipo: "RECEITA" }
+  const finance = (text: string) => {
+    const model = text.match(/\bmodelo\s*0?(\d{1,2})\b|\bdre\s*0?(\d{1,2})\b/);
+    const isDre = /\bdre\b|demonstrativo/.test(text) || Boolean(model);
+    return {
+      ...(/\b(despesas?|a pagar|saidas?)\b/.test(text) &&
+      !/\b(receitas?|a receber|entradas?)\b/.test(text)
+        ? { tipo: "DESPESA" }
+        : /\b(receitas?|a receber|entradas?)\b/.test(text) &&
+            !/\b(despesas?|a pagar|saidas?)\b/.test(text)
+          ? { tipo: "RECEITA" }
+          : {}),
+      ...(/pendencias?|pendentes?|em aberto|a pagar|a receber|vencid|atrasad/.test(
+        text,
+      )
+        ? { situacao: "PENDENTES" }
+        : /\b(pagos?|pagas|recebidos?|efetivados?)\b/.test(text)
+          ? { situacao: "PAGOS" }
+          : {}),
+      ...(isDre ? { visao: "DRE", modelo: model ? Number(model[1] ?? model[2]) : 1, regime: "COMPETENCIA" } : {}),
+      ...(/competencia/.test(text) ? { regime: "COMPETENCIA" } : {}),
+      ...(/regime (?:de )?caixa|\bdre (?:em )?caixa|data de pagamento|pelo pagamento/.test(
+        text,
+      )
+        ? { regime: "CAIXA" }
         : {}),
-    ...(/pendencias?|pendentes?|em aberto|a pagar|a receber|vencid|atrasad/.test(
-      text,
-    )
-      ? { situacao: "PENDENTES" }
-      : /\b(pagos?|pagas|recebidos?|efetivados?)\b/.test(text)
-        ? { situacao: "PAGOS" }
-        : {}),
-    ...(/\bdre\b|demonstrativo/.test(text) ? { visao: "DRE" } : {}),
-    ...(/competencia/.test(text) ? { regime: "COMPETENCIA" } : {}),
-    ...(/regime (?:de )?caixa|\bdre (?:em )?caixa|data de pagamento|pelo pagamento/.test(
-      text,
-    )
-      ? { regime: "CAIXA" }
-      : {}),
-  });
+    };
+  };
   const financeDefaults = {
     ...(finance(filterText).visao === "DRE"
       ? {}

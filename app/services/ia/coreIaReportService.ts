@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import type { Prisma, PrismaClient } from "../../../generated/client";
 import {
@@ -7,7 +8,7 @@ import {
   startOfDay,
 } from "../../helpers/financialDate";
 import { parcelaDeContaOperacional } from "../financeiro/contaFinanceiraCalculosPolicy";
-import type { montarDemonstrativo } from "../financeiro/demonstrativoService";
+import type { DrePdfBufferRenderer } from "../financeiro/drePdfExport";
 import { resolveCoreIaPeriod } from "./coreIaPeriod";
 import {
   renderCoreIaReportPdf,
@@ -29,6 +30,7 @@ const financeSchema = base
     situacao: z.enum(["TODOS", "PENDENTES", "PAGOS"]).default("TODOS"),
     visao: z.enum(["LANCAMENTOS", "DRE"]).default("LANCAMENTOS"),
     regime: z.enum(["COMPETENCIA", "CAIXA"]).default("COMPETENCIA"),
+    modelo: z.union([z.literal(1), z.literal(2), z.enum(["1", "2", "01", "02"]).transform(value => Number(value) as 1 | 2)]).default(1),
   })
   .strict();
 const salesSchema = base
@@ -64,7 +66,7 @@ const note = (total: number, listed: number) =>
 export class CoreIaReportService {
   constructor(
     private db: PrismaClient,
-    private dre?: typeof montarDemonstrativo,
+    private dre?: DrePdfBufferRenderer,
   ) {}
   private async organization(contaId: number) {
     const c = await this.db.contas.findUnique({
@@ -223,62 +225,24 @@ export class CoreIaReportService {
         throw new Error(
           "O DRE usa os grupos completos de receitas e despesas. Use a visão de lançamentos para filtrar descrição, tipo ou situação.",
         );
-      const [dre, organization] = await Promise.all([
-        this.dre(contaId, {
-          inicio: p.inicio,
-          fim: p.fim,
-          regime: args.regime,
-          mesesHistorico: 1,
-        }),
-        this.organization(contaId),
-      ]);
-      const rows = [
-        ...dre.grupos.receitas.map((g) => [
-          "Receita",
-          g.nome,
-          brl(g.anterior),
-          brl(g.valor),
-          `${g.participacao.toFixed(1)}%`,
-        ]),
-        ...dre.grupos.despesas.map((g) => [
-          "Despesa",
-          g.nome,
-          brl(g.anterior),
-          brl(g.valor),
-          `${g.participacao.toFixed(1)}%`,
-        ]),
-      ];
-      const view: CoreIaReportView = {
-        title: "Demonstrativo financeiro (DRE)",
-        organization,
-        subtitle: `${formatFinancialDate(p.inicio)} a ${formatFinancialDate(p.fim)}`,
-        criteria: [
-          `Regime: ${args.regime}. Mesmos critérios do Demonstrativo Financeiro do sistema.`,
-          `Comparativo: ${formatFinancialDate(dre.periodo.anterior.inicio)} a ${formatFinancialDate(dre.periodo.anterior.fim)}. Participação sobre as receitas do período.`,
-        ],
-        metrics: [
-          { label: "Receitas", value: brl(dre.resumo.receitas) },
-          { label: "Despesas", value: brl(dre.resumo.despesas) },
-          { label: "Resultado", value: brl(dre.resumo.resultado) },
-          { label: "Margem", value: `${dre.resumo.margem.toFixed(1)}%` },
-        ],
-        columns: [
-          { label: "Grupo", width: 55 },
-          { label: "Categoria", width: 190 },
-          { label: "Anterior", width: 100, align: "right" },
-          { label: "Atual", width: 100, align: "right" },
-          { label: "Part.", width: 70.28, align: "right" },
-        ],
-        rows: rows.slice(0, LIMIT),
-        notice: note(rows.length, Math.min(rows.length, LIMIT)),
-      };
+      if (args.regime !== "COMPETENCIA")
+        throw new Error("Os PDFs DRE 01 e 02 usam o vencimento das parcelas, como na tela financeira. Para pagamentos em regime caixa, peça um relatório financeiro de lançamentos em vez do DRE padrão.");
+      const { buffer, filename } = await this.dre(contaId, p, args.modelo);
       return {
-        attachment: await renderCoreIaReportPdf(
-          view,
-          `dre-${financialDateKey(p.inicio)}-${args.regime.toLowerCase()}.pdf`,
-          now,
-        ),
-        resumo: { periodo: view.subtitle, regime: args.regime },
+        attachment: {
+          id: randomUUID(),
+          title: `DRE financeiro - Modelo 0${args.modelo}`,
+          name: filename,
+          mimeType: "application/pdf" as const,
+          size: buffer.length,
+          data: buffer.toString("base64"),
+        },
+        resumo: {
+          periodo: `${formatFinancialDate(p.inicio)} a ${formatFinancialDate(p.fim)}`,
+          modelo: args.modelo,
+          criterio: "Vencimento e valor das parcelas. Mesmo modelo e critérios da tela financeira e da API; ignorados e controles internos excluídos.",
+          regime: "COMPETENCIA",
+        },
       };
     }
     const [totals, rows, organization] = await Promise.all([

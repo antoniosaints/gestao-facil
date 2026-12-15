@@ -20,7 +20,10 @@ const errorResponses = Object.fromEntries([
   [500, "Não foi possível concluir a operação."],
   [503, "Verificação de autenticação temporariamente indisponível."],
 ].map(([code, description]) => [String(code), { description, content: { "application/json": { schema: ref("Erro") } } }]));
-export function operation(summary: string, scope: ApiScope, options: { body?: string; result: string; parameters?: unknown[]; description?: string; created?: boolean; idempotent?: boolean; scopes?: ApiScope[] }) {
+export function operation(summary: string, scope: ApiScope, options: { body?: string; parameters?: unknown[]; description?: string; created?: boolean; idempotent?: boolean; scopes?: ApiScope[] } & ({ result: string; pdf?: false } | { pdf: true; result?: never })) {
+  const content = options.pdf
+    ? { "application/pdf": { schema: { type: "string", format: "binary" } } }
+    : { "application/json": { schema: ref(options.result) } };
   return {
     summary, operationId: summary.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, ""),
     tags: [scope.startsWith("produtos") ? "Produtos" : scope.startsWith("vendas") ? "Vendas" : scope.startsWith("servicos") ? "Serviços" : scope.startsWith("ordens-servico") ? "Ordens de serviço" : "Financeiro"],
@@ -29,8 +32,8 @@ export function operation(summary: string, scope: ApiScope, options: { body?: st
     ...(options.parameters ? { parameters: options.parameters } : {}),
     ...(options.body ? { requestBody: { required: true, content: { "application/json": { schema: ref(options.body) } } } } : {}),
     responses: {
-      ...(!options.created || options.idempotent ? { "200": { description: options.idempotent ? "Operação já processada (replay: true)." : "Operação concluída.", content: { "application/json": { schema: ref(options.result) } } } } : {}),
-      ...(options.created ? { "201": { description: "Registro criado.", content: { "application/json": { schema: ref(options.result) } } } } : {}),
+      ...(!options.created || options.idempotent ? { "200": { description: options.idempotent ? "Operação já processada (replay: true)." : "Operação concluída.", content } } : {}),
+      ...(options.created ? { "201": { description: "Registro criado.", content } } : {}),
       ...errorResponses,
     },
   };

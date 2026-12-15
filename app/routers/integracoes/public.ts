@@ -12,6 +12,8 @@ import { criarLancamentoApi, lancamentoSelect, saldoEPrevisaoApi, serializeLanca
 import { routerOperacoesApi } from "./operacoes";
 import { lancamentoWhereApi } from "../../services/api/financeiroPolicy";
 import { notifyFinanceiroApi, endpoint } from "../../services/api/http";
+import { createApiDreExport } from "../../services/api/dre";
+import { exportarDrePdfModelo1, exportarDrePdfModelo2 } from "../../controllers/financeiro/relatorios";
 
 export const routerPublicApi = Router();
 routerPublicApi.use(createApiAuthentication({
@@ -33,6 +35,11 @@ const saleSelect = {
 } as const;
 
 const account = (req: ApiRequest) => req.apiToken.contaId;
+routerPublicApi.get("/financeiro/dre", requireApiScope("financeiro:ler"), createApiDreExport({
+  1: exportarDrePdfModelo1,
+  2: exportarDrePdfModelo2,
+}));
+
 async function product(req: ApiRequest) {
   const id = entityId.parse(req.params.id);
   const row = await prisma.produto.findFirst({ where: { id, contaId: account(req) }, select: productSelect });

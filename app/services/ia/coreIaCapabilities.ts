@@ -88,7 +88,7 @@ const entries = [
   [
     "gerarRelatorioFinanceiroPdf",
     "financeiro",
-    "Exportar financeiro ou DRE em PDF",
+    "Exportar financeiro ou DRE 01/02 padrão em PDF",
   ],
   ["getPanoramaNegocio", "analise", "Consultar panorama do negócio"],
 ] as const;

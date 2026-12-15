@@ -23,3 +23,15 @@ test("documentation examples pass the same schemas used by the routes", () => {
   assert.ok(apiProductCreateSchema.safeParse(spec.components.schemas.NovoProduto.example).success);
   assert.ok(apiSaleCreateSchema.safeParse(spec.components.schemas.NovaVenda.example).success);
 });
+
+test("DRE documentation offers the two ERP models as a PDF with optional period", () => {
+  const operation = buildOpenApi().paths["/financeiro/dre"].get;
+  assert.deepEqual(operation["x-permissions"], ["financeiro:ler"]);
+  assert.deepEqual(operation.responses["200"]?.content["application/pdf"]?.schema, { type: "string", format: "binary" });
+  const parameters = operation.parameters as { name: string; required?: boolean; schema: any }[];
+  assert.equal(parameters.find(p => p.name === "modelo")?.schema.default, "1");
+  for (const name of ["inicio", "fim"]) {
+    assert.equal(parameters.find(p => p.name === name)?.schema.format, "date");
+    assert.notEqual(parameters.find(p => p.name === name)?.required, true);
+  }
+});

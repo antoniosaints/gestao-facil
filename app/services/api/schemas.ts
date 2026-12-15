@@ -28,6 +28,14 @@ const civilDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, "Informe uma data válida no formato YYYY-MM-DD.");
+export const apiDreQuerySchema = z.object({
+  modelo: z.enum(["1", "2", "01", "02"]).default("1").transform(value => Number(value) as 1 | 2),
+  inicio: civilDate.optional(),
+  fim: civilDate.optional(),
+}).strict()
+  .refine(data => Boolean(data.inicio) === Boolean(data.fim), "Informe inicio e fim juntos ou omita ambos para usar o mês vigente em Brasília.")
+  .refine(data => !data.inicio || !data.fim || data.inicio <= data.fim, "A data inicial deve ser anterior ou igual à final.");
+
 export const apiLancamentoCreateSchema = z.object({
   descricao: z.string().trim().min(2).max(191),
   valor: money.refine(value => value > 0, "Informe um valor maior que zero."),

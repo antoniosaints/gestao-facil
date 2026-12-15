@@ -1,3 +1,4 @@
+import type { DrePdfOutput } from "../../services/financeiro/drePdfExport";
 import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { resumoSaldoOperacional } from "../../services/financeiro/saldoOperacionalService";
@@ -212,13 +213,23 @@ export const getDRELancamentosPDF = async (
       .json({ erro: 'Informe os parâmetros válidos "inicio" e "fim".' });
   }
 
+  return exportarDrePdfModelo1(customData.contaId, periodo, res, positiveId(req.query.clienteId));
+};
+
+// Compartilhado pelo ERP e pela API de integrações para preservar o modelo padrão.
+export const exportarDrePdfModelo1 = async (
+  contaId: number,
+  periodo: { inicio: Date; fim: Date },
+  res: DrePdfOutput,
+  clienteId?: number
+): Promise<void> => {
   const [conta, dre] = await Promise.all([
     prisma.contas.findFirst({
       where: {
-        id: customData.contaId,
+        id: contaId,
       },
     }),
-    buildDrePayload(customData.contaId, periodo.inicio, periodo.fim, positiveId(req.query.clienteId)),
+    buildDrePayload(contaId, periodo.inicio, periodo.fim, clienteId),
   ]);
 
   const inicio = formatDate(periodo.inicio, "yyyy-MM-dd");
@@ -238,6 +249,7 @@ export const getDRELancamentosPDF = async (
     `attachment; filename="dre_${inicio}_a_${fim}.pdf"`
   );
 
+  doc.on("error", error => res.destroy(error));
   doc.pipe(res);
   doc.registerFont("Roboto", "./public/fonts/Roboto-Regular.ttf");
   doc.registerFont("Roboto-Bold", "./public/fonts/Roboto-Bold.ttf");
@@ -574,13 +586,23 @@ export const getDRELancamentosPDFV2 = async (
       .json({ erro: 'Informe os parâmetros válidos "inicio" e "fim".' });
   }
 
+  return exportarDrePdfModelo2(customData.contaId, periodo, res, positiveId(req.query.clienteId));
+};
+
+// Compartilhado pelo ERP e pela API de integrações para preservar o modelo padrão.
+export const exportarDrePdfModelo2 = async (
+  contaId: number,
+  periodo: { inicio: Date; fim: Date },
+  res: DrePdfOutput,
+  clienteId?: number
+): Promise<void> => {
   const [conta, groupedDre] = await Promise.all([
     prisma.contas.findUnique({
       where: {
-        id: customData.contaId,
+        id: contaId,
       },
     }),
-    buildDrePayload(customData.contaId, periodo.inicio, periodo.fim, positiveId(req.query.clienteId)),
+    buildDrePayload(contaId, periodo.inicio, periodo.fim, clienteId),
   ]);
 
   const categoriaMap = new Map<string, { receita: Decimal; despesa: Decimal }>();
@@ -633,6 +655,7 @@ export const getDRELancamentosPDFV2 = async (
     `attachment; filename="dre-v2_${inicio}_a_${fim}.pdf"`
   );
 
+  doc.on("error", error => res.destroy(error));
   doc.pipe(res);
   doc.registerFont("Roboto", "./public/fonts/Roboto-Regular.ttf");
   doc.registerFont("Roboto-Bold", "./public/fonts/Roboto-Bold.ttf");

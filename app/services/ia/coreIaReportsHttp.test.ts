@@ -11,7 +11,10 @@ import { reportFixture, reportNow } from "./__fixtures__/coreIaReports";
 
 test("HTTP autentica e entrega pendências/PDF com troca de contexto, sem escrita nem binário no histórico", async () => {
   const fixture = reportFixture(),
-    reports = new CoreIaReportService(fixture.db);
+    reports = new CoreIaReportService(fixture.db, async (_id, _periodo, modelo) => ({
+      buffer: Buffer.from(`%PDF-1.3\nDRE Modelo 0${modelo}`),
+      filename: `dre-modelo-${modelo}.pdf`,
+    }));
   let authorized = true,
     tool = "",
     args: any;
@@ -124,11 +127,25 @@ test("HTTP autentica e entrega pendências/PDF com troca de contexto, sem escrit
     assert.match(sales.data.attachments[0].name, /vendas-2026-12/);
     assert.equal(reads.at(-1).filters.tipo, undefined);
     assert.equal(reads.at(-1).filters.inicio, "2026-12-01");
+    const dre1 = await post("Agora o DRE modelo 01 de novembro de 2026 em PDF", sales.data.history);
+    assert.equal(dre1.data.attachments.length, 1);
+    assert.match(dre1.data.attachments[0].title, /Modelo 01/);
+    assert.equal(reads.at(-1).filters.inicio, "2026-11-01");
+    const dre2 = await post("Agora o modelo 02 em PDF", dre1.data.history);
+    assert.equal(dre2.data.attachments.length, 1);
+    assert.match(dre2.data.attachments[0].title, /Modelo 02/);
+    assert.equal(reads.at(-1).filters.inicio, "2026-11-01");
+    assert.equal(reads.at(-1).filters.modelo, 2);
+    assert.equal(dre2.data.pendingActions.length, 0);
+    assert.ok(!JSON.stringify(dre2.data.history).includes(dre2.data.attachments[0].data));
     authorized = false;
     const before = reads.length;
     const denied = await post("PDF de produtos");
     assert.equal(reads.length, before);
     assert.ok(!denied.data.attachments?.length);
+    const deniedDre = await post("DRE modelo 2 em PDF");
+    assert.ok(!deniedDre.data.attachments?.length);
+    assert.equal(reads.length, before);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

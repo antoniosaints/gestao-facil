@@ -33,6 +33,15 @@ export function buildOpenApi() {
       },
       "/vendas/{id}": { get: operation("Consultar venda", "vendas:ler", { result: "VendaResposta", parameters: [id] }) },
       "/financeiro/categorias": { get: operation("Listar categorias financeiras", "financeiro:ler", { result: "CategoriasFinanceirasPaginadas", parameters: query }) },
+      "/financeiro/dre": { get: operation("Exportar DRE padrão em PDF", "financeiro:ler", {
+        pdf: true,
+        parameters: [
+          { name: "modelo", in: "query", schema: { type: "string", enum: ["1", "2", "01", "02"], default: "1" }, description: "Modelo 1 (DRE 01) ou 2 (DRE 02), iguais aos relatórios da tela financeira." },
+          { name: "inicio", in: "query", schema: { type: "string", format: "date" }, example: "2026-12-01", description: "Início inclusivo em Brasília. Envie junto com fim; omita ambos para usar o mês vigente." },
+          { name: "fim", in: "query", schema: { type: "string", format: "date" }, example: "2026-12-31", description: "Fim inclusivo em Brasília. Envie junto com inicio; período invertido ou data inválida retorna 422." },
+        ],
+        description: "Retorna diretamente um arquivo application/pdf com Content-Disposition attachment. Reutiliza os geradores DRE 01/02 do ERP, incluindo cabeçalho e identidade da empresa. Considera o valor das parcelas pelo vencimento no período, pagas ou pendentes, com as mesmas exclusões do ERP (lançamentos, parcelas e contas ignoradas, origens internas de cartões/caixinhas). A conta é sempre a do token. Sem inicio e fim, usa o mês vigente completo em America/Sao_Paulo; sem modelo, usa 1. Exemplos: GET /financeiro/dre?modelo=2 e GET /financeiro/dre?modelo=1&inicio=2026-12-01&fim=2026-12-31.",
+      }) },
       "/financeiro/contas": { get: operation("Listar contas financeiras e saldos", "financeiro:saldo", { result: "ContasFinanceirasResposta", description: "Contas operacionais da conta do token, com saldo atual e previsão até o fim do mês." }) },
       "/financeiro/lancamentos": {
         get: operation("Listar lançamentos", "financeiro:ler", { result: "LancamentosPaginados", parameters: [...query, { name: "tipo", in: "query", schema: { type: "string", enum: ["RECEITA", "DESPESA"] } }, { name: "status", in: "query", schema: { type: "string", enum: ["PENDENTE", "PAGO", "ATRASADO", "PARCIAL"] } }, { name: "inicio", in: "query", schema: { type: "string", format: "date" } }, { name: "fim", in: "query", schema: { type: "string", format: "date" } }, { name: "contaFinanceiraId", in: "query", schema: { type: "integer", minimum: 1 } }, { name: "categoriaId", in: "query", schema: { type: "integer", minimum: 1 } }, { name: "clienteId", in: "query", schema: { type: "integer", minimum: 1 } }, { name: "vendaId", in: "query", schema: { type: "integer", minimum: 1 } }], description: "Filtros por tipo, status calculado pelas parcelas, período da data de lançamento, conta financeira efetiva da parcela, categoria, clienteId e vendaId. PENDENTE inclui lançamentos parcialmente pagos e parcelas atrasadas. Registros e parcelas ignorados não participam do filtro." }),

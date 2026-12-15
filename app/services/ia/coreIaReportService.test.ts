@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { CoreIaReportService } from "./coreIaReportService";
 import { reportFixture, reportNow } from "./__fixtures__/coreIaReports";
 import { coreIaReportAttachment } from "./coreIaReportsPolicy";
-import Decimal from "decimal.js";
 const month = { inicio: "2026-12-01", fim: "2026-12-31" };
 test("pendências incluem vencimentos do mês de lançamentos antigos e excluem outras empresas, ignorados e controles internos", async () => {
   const { db, queries } = reportFixture();
@@ -66,43 +65,36 @@ test("regime caixa usa data de pagamento e valor pago com fallback legado", asyn
     /Pendências/,
   );
 });
-test("DRE em PDF reaproveita o demonstrativo com período e regime do pedido", async () => {
+test("DRE anexa os modelos padrão, com o período e a empresa autenticada", async () => {
   const { db } = reportFixture();
-  let captured: any;
-  const dre: any = async (id: number, args: any) => {
-    captured = { id, args };
-    return {
-      periodo: {
-        anterior: {
-          inicio: new Date("2026-11-01"),
-          fim: new Date("2026-11-30"),
-        },
-      },
-      resumo: {
-        receitas: new Decimal(1000),
-        despesas: new Decimal(250),
-        resultado: new Decimal(750),
-        margem: 75,
-      },
-      grupos: {
-        receitas: [
-          { nome: "Vendas", valor: 1000, anterior: 900, participacao: 100 },
-        ],
-        despesas: [
-          { nome: "Energia", valor: 250, anterior: 200, participacao: 25 },
-        ],
-      },
-    };
+  const calls: any[] = [];
+  const buffer = Buffer.from("%PDF-1.3\nmodelo padrão");
+  const dre = async (id: number, periodo: any, modelo: 1 | 2) => {
+    calls.push({ id, periodo, modelo });
+    return { buffer, filename: `dre-modelo-${modelo}.pdf` };
   };
-  const r = await new CoreIaReportService(db, dre).financeiro(
-    10,
-    { ...month, visao: "DRE", regime: "CAIXA" },
-    reportNow,
+  const service = new CoreIaReportService(db, dre);
+  for (const modelo of [1, 2, "01", "02"] as const) {
+    const r = await service.financeiro(10, { ...month, visao: "DRE", modelo }, reportNow);
+    assert.equal(calls.at(-1).id, 10);
+    assert.equal(calls.at(-1).modelo, Number(modelo));
+    assert.equal(calls.at(-1).periodo.inicio.toISOString(), "2026-12-01T03:00:00.000Z");
+    assert.equal(calls.at(-1).periodo.fim.toISOString(), "2027-01-01T02:59:59.999Z");
+    assert.deepEqual(Buffer.from(coreIaReportAttachment(r.attachment).data, "base64"), buffer);
+    assert.equal(r.resumo.regime, "COMPETENCIA");
+    assert.equal(r.resumo.modelo, Number(modelo));
+  }
+  await service.financeiro(10, { visao: "DRE" }, reportNow);
+  assert.equal(calls.at(-1).modelo, 1);
+  assert.equal(calls.at(-1).periodo.inicio.toISOString(), "2026-12-01T03:00:00.000Z");
+  const before = calls.length;
+  for (const fields of [{ modelo: 3 }, { regime: "CAIXA" }, { tipo: "DESPESA" }, { busca: "outro" }, { situacao: "PAGOS" }, { contaId: 99 }])
+    await assert.rejects(service.financeiro(10, { ...month, visao: "DRE", ...fields }, reportNow));
+  assert.equal(calls.length, before, "não gera um DRE diferente quando os filtros são incompatíveis");
+  await assert.rejects(
+    new CoreIaReportService(db).financeiro(10, { visao: "DRE" }, reportNow),
+    /indisponível/,
   );
-  assert.equal(captured.id, 10);
-  assert.equal(captured.args.regime, "CAIXA");
-  assert.match(r.attachment.name, /dre/);
-  assert.equal(r.resumo.regime, "CAIXA");
 });
 test("datas ruins e filtros desconhecidos não geram PDFs com escopo diferente", async () => {
   const { db } = reportFixture();

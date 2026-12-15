@@ -240,6 +240,7 @@ test("mudança de visão substitui filtros incompatíveis do relatório anterior
   );
   assert.deepEqual(financial.financeDefaults, {
     visao: "DRE",
+    modelo: 1,
     regime: "CAIXA",
   });
   const catalog = resolveCoreIaContext(
@@ -261,6 +262,29 @@ test("mudança de visão substitui filtros incompatíveis do relatório anterior
     ).situacao,
     "CANCELADO",
   );
+});
+
+test("DRE preserva período e modelo nos pedidos de PDF e substitui o modelo ao retomar", () => {
+  const first = "Gere o DRE modelo 01 de novembro de 2026 em PDF";
+  const one = resolveCoreIaContext(first, [], now);
+  assert.equal(one.reportTool, "gerarRelatorioFinanceiroPdf");
+  assert.equal(one.financeDefaults.modelo, 1);
+  assert.equal(one.financeDefaults.visao, "DRE");
+  const two = resolveCoreIaContext("Agora o modelo 02 em PDF", history(first), now);
+  assert.equal(two.reportTool, "gerarRelatorioFinanceiroPdf");
+  assert.deepEqual(applyCoreIaReadContext("gerarRelatorioFinanceiroPdf", { modelo: 1, inicio: "2020-01-01" }, two), {
+    modelo: 2, visao: "DRE", regime: "COMPETENCIA", inicio: "2026-11-01", fim: "2026-11-30",
+  });
+  const switched = resolveCoreIaContext("Agora as vendas em PDF", history(first), now);
+  assert.equal((applyCoreIaReadContext("gerarRelatorioVendasPdf", {}, switched) as { modelo?: number }).modelo, undefined);
+  const invalid = resolveCoreIaContext("DRE modelo 3 deste mês em PDF", [], now);
+  assert.equal(invalid.financeDefaults.modelo, 3);
+  const defaults = resolveCoreIaContext("Gere o DRE em PDF", [], now);
+  assert.equal((applyCoreIaReadContext("gerarRelatorioFinanceiroPdf", { modelo: 2, regime: "CAIXA" }, defaults) as any).modelo, 1);
+  assert.equal(defaults.financeDefaults.regime, "COMPETENCIA");
+  const short = resolveCoreIaContext("Gere DRE02 deste mês em PDF", [], now);
+  assert.equal(short.reportTool, "gerarRelatorioFinanceiroPdf");
+  assert.equal(short.financeDefaults.modelo, 2);
 });
 
 const stockOffer = 'O produto "ssd 240gb" foi encontrado. Nome: ssd de 240 gb. Estoque: 0. Você gostaria de dar entrada neste produto? Se sim, qual a quantidade e, se tiver, o número da nota fiscal e o valor por unidade?';
