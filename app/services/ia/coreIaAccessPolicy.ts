@@ -193,11 +193,33 @@ export function coreIaToolAllowed(
 export class CoreIaAccessDenied extends Error {
   status = 403;
   code = "core_ia_access_denied";
-  constructor() {
+  constructor(detail?: string) {
     super(
-      "Esta operação não está disponível para seu usuário. Verifique as permissões, os menus visíveis e os apps ativos com o administrador.",
+      detail
+        ? `Esta operação não está disponível para seu usuário: ${detail}. Verifique as permissões, os menus visíveis e os apps ativos com o administrador.`
+        : "Esta operação não está disponível para seu usuário. Verifique as permissões, os menus visíveis e os apps ativos com o administrador.",
     );
   }
+}
+export function coreIaDeniedDetail(
+  state: CoreIaAccessState | null,
+  request: CustomData,
+  name: string,
+): string | undefined {
+  if (!state) return "usuário não encontrado na conta";
+  if (!coreIaChatAllowed(state, request))
+    return "o Core IA não está ativo ou visível para esta conta";
+  const rule = CORE_IA_ACCESS_RULES[name];
+  if (!rule) return "operação não reconhecida";
+  const level = state.user.superAdmin ? 100 : (levels[state.user.permissao] ?? 0);
+  if (level < (rule.level ?? requiredToolPermission(name)))
+    return `requer permissão maior que ${state.user.permissao}`;
+  const hidden = rule.menus.filter((menu) => !visible(menu, state.menus));
+  if (hidden.length)
+    return `menu ${hidden.map((menu) => menu.split(":")[0]).join(", ")} não está visível na conta`;
+  const inactive = (rule.apps ?? []).filter((app) => !moduleActive(state, app, Date.now()));
+  if (inactive.length) return `app ${inactive.join(", ")} não está ativo na conta`;
+  return undefined;
 }
 export function createCoreIaAccess(
   load: (request: CustomData) => Promise<CoreIaAccessState | null>,
@@ -231,8 +253,17 @@ export function createCoreIaAccess(
       );
     },
     async assert(request: CustomData, name: string, args?: any) {
-      if (!coreIaToolAllowed(await load(request), request, name, args))
-        throw new CoreIaAccessDenied();
+      const state = await load(request);
+      if (!coreIaToolAllowed(state, request, name, args)) {
+        console.warn("[core-ia] acesso negado", {
+          tool: name,
+          userId: request.userId,
+          contaId: request.contaId,
+          permissao: state?.user.permissao,
+          menus: state?.menus,
+        });
+        throw new CoreIaAccessDenied(coreIaDeniedDetail(state, request, name));
+      }
     },
   };
 }
