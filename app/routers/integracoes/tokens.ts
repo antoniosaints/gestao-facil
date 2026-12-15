@@ -7,6 +7,7 @@ import { handleError } from "../../utils/handleError";
 import { contaHasActiveModule } from "../../services/contas/storeModulesService";
 import { API_SCOPES, API_SCOPE_LABELS, ApiError, createTokenSchema, generateApiToken, paginationSchema } from "../../services/api/policy";
 import { z } from "zod";
+import { createApiTokenRemoval } from "../../services/api/tokenManagement";
 
 const publicTokenSelect = {
   id: true, nome: true, prefixo: true, permissoes: true, inicioEm: true,
@@ -56,3 +57,4 @@ routerApiTokens.delete("/:id", async (req, res) => {
     res.status(204).end();
   } catch (error) { handleError(res, error); }
 });
+routerApiTokens.delete("/:id/excluir", createApiTokenRemoval(where => prisma.apiToken.deleteMany({ where })));
