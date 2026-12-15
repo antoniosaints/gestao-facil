@@ -10,6 +10,7 @@ import type { CoreIaChoice, CoreIaSelectedRecord } from "./coreIaChoiceSpec";
 import type { ActionPreview } from "./coreIaActions";
 import { resolveCoreIaContext, identifyCoreIaIntent } from "./coreIaIntent";
 import { coreIaAgentFor } from "./coreIaAgents";
+import { coreIaFinancialInput } from "./coreIaFinancialInput";
 
 export type CoreIaTask = {
   id: string;
@@ -39,6 +40,8 @@ export type CoreIaConversation = {
   activeTaskId?: string;
   lookups?: CoreIaChoice[];
   selectedRecords?: CoreIaSelectedRecord[];
+  operationQuestion?: { prompt: string; taskId?: string };
+  accessFingerprint?: string;
 };
 export type CoreIaRuntimeContext = {
   task?: CoreIaTask;
@@ -68,6 +71,20 @@ export function newCoreIaTask(tool: WriteToolName, prompt: string): CoreIaTask {
     prompt,
     updatedAt: new Date().toISOString(),
   };
+}
+// Existing tasks already ingest user input in the conversation orchestrator.
+// Resume/selection prompts are server instructions, never field answers.
+export function initializeCoreIaRuntimeTask(
+  runtime: CoreIaRuntimeContext | undefined,
+  tool: WriteToolName | undefined,
+  prompt: string,
+) {
+  if (!runtime || runtime.task || !tool) return;
+  const task = newCoreIaTask(tool, prompt);
+  task.selected = runtime.records ?? [];
+  coreIaTaskInput(task, prompt);
+  runtime.task = task;
+  runtime.records = task.selected;
 }
 // Valida cada campo conhecido, sem aplicar defaults nos campos ainda ausentes.
 export function coreIaDraftFields(tool: WriteToolName, raw: unknown) {
@@ -120,6 +137,9 @@ export function coreIaAwaitedFields(tool: WriteToolName, reply: string) {
 }
 export function coreIaTaskInput(task: CoreIaTask, prompt: string) {
   const text = normalize(prompt);
+  if (task.tool === "createLancamentoFinanceiro" &&
+    !(task.awaiting.length === 1 && !["valor", "tipo", "contaFinanceira"].includes(task.awaiting[0])))
+    Object.assign(task.args, coreIaDraftFields(task.tool, coreIaFinancialInput(prompt)));
   const decimal = (value: string, money = false) =>
     Number(
       value.includes(",")
@@ -189,7 +209,15 @@ export function coreIaMissingPrice(task: CoreIaTask) {
       pendingActions: [],
     };
 }
-export function coreIaTaskRoute(prompt: string, state: CoreIaConversation) {
+export type CoreIaTaskRouting = {
+  context: ReturnType<typeof resolveCoreIaContext>;
+  task?: CoreIaTask;
+  resume?: CoreIaTask;
+  cancel?: CoreIaTask;
+  ambiguousResume?: boolean;
+  domain?: CoreIaDomain;
+};
+export function coreIaTaskRoute(prompt: string, state: CoreIaConversation): CoreIaTaskRouting {
   const context = resolveCoreIaContext(prompt, state.history);
   const original = identifyCoreIaIntent(prompt);
   const text = normalize(prompt);
@@ -219,6 +247,12 @@ export function coreIaTaskRoute(prompt: string, state: CoreIaConversation) {
   const active = state.tasks.find(
     (t) => t.id === state.activeTaskId && coreIaTaskOpen(t),
   );
+  // An explicit financial answer must not be swallowed by a pending sale.
+  if (original.mode === "cadastro" && original.entity === "lançamento financeiro" &&
+    /\b(receitas?|despesas?|entradas?|saidas?)\b/.test(text) &&
+    /(?:r\$\s*\d|\d[\d.,]*\s*rea(?:l|is)\b)/.test(text) &&
+    !/\b(lance|lanca|lancar|registre|registrar|registra|crie|criar|nova?)\b/.test(text))
+    return { context: resolveCoreIaContext(prompt, []), task: active?.domain === "financeiro" ? active : undefined };
   const explicitQuery =
     context.mode !== "cadastro" &&
     (/\?|\b(mostre|liste|consulte|busque|pesquise|qual|quais|como|onde|quando|resumo|saldo|pdf|relatorio|pendencias|estoque atual)\b/.test(

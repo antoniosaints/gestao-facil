@@ -20,6 +20,7 @@ export type CoreIaChoiceSpec = {
   };
 };
 export type CoreIaChoiceSnapshot = {
+  accessFingerprint?: string;
   prompt: string;
   history: Content[];
   readOnly: boolean;

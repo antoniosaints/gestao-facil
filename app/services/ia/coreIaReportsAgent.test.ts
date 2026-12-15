@@ -193,8 +193,8 @@ test("uma ferramenta de consulta comum não pode fabricar anexos", async () => {
 });
 test("novas ferramentas mantêm as permissões das áreas e preferem a consulta de pendências", async () => {
   assert.equal(requiredToolPermission("consultarPendenciasFinanceiras"), 3);
-  assert.equal(requiredToolPermission("gerarRelatorioProdutosPdf"), 3);
-  assert.equal(requiredToolPermission("gerarRelatorioVendasPdf"), 2);
+  assert.equal(requiredToolPermission("gerarRelatorioProdutosPdf"), 4);
+  assert.equal(requiredToolPermission("gerarRelatorioVendasPdf"), 3);
   assert.equal(requiredToolPermission("getCapacidadesCoreIa"), 1);
   const t = fixture(
     [

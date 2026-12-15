@@ -10,6 +10,9 @@ import { systemFunctionsIA, toolsIA } from "./gemini";
 import { env } from "../../utils/dotenv";
 import { CustomData } from "../../helpers/getCustomRequest";
 import { hasPermission } from "../../helpers/userPermission";
+import { coreIaAccess } from "../../services/ia/coreIaAccess";
+import { CoreIaAccessDenied } from "../../services/ia/coreIaAccessPolicy";
+import { coreIaCapability } from "../../services/ia/coreIaCapabilities";
 import { prisma } from "../../utils/prisma";
 import { iaPlatformService } from "../../services/ia/iaPlatformService";
 import { iaUsageService } from "../../services/ia/iaUsageService";
@@ -20,7 +23,7 @@ import { coreIaActionStore, coreIaRedis } from "../../services/ia/coreIaActionSt
 import { createCoreIaConversationStore } from "../../services/ia/coreIaConversationStore";
 import { CoreIaConversations } from "../../services/ia/coreIaConversations";
 import { coreIaAgentFor, coreIaAgentDefinition } from "../../services/ia/coreIaAgents";
-import { rememberCoreIaDraft, newCoreIaTask, coreIaTaskInput, coreIaMissingPrice, type CoreIaRuntimeContext } from "../../services/ia/coreIaTasks";
+import { rememberCoreIaDraft, initializeCoreIaRuntimeTask, coreIaMissingPrice, type CoreIaRuntimeContext } from "../../services/ia/coreIaTasks";
 import {
   prepareCoreIaAction,
   todayInBrazil,
@@ -53,6 +56,7 @@ export type CoreIaImageInput = {
 };
 export type CoreIaAudioInput = CoreIaImageInput;
 export async function transcribeCoreIaChatInput(request: CustomData, prompt: string, audio: CoreIaAudioInput) {
+  await coreIaAccess.assert(request, "buscarAjudaSistema");
   const config = await iaPlatformService.getCoreRuntimeConfig();
   if (!config.ativo || !config.apiKey) throw new Error("O Core IA não está disponível para transcrição.");
   const results: GenerateContentResult[] = [];
@@ -82,6 +86,7 @@ const functions = systemFunctionsIA as Record<
 const actions = new CoreIaActions(
   coreIaActionStore,
   async (name, args, request) => {
+    await coreIaAccess.assert(request, name, args);
     if (
       !isWriteTool(name) ||
       !(await hasPermission(request, requiredToolPermission(name)))
@@ -92,6 +97,7 @@ const actions = new CoreIaActions(
       name === "createVendaNova" ? args : validateWrite(name, args);
     return functions[name](validated, request);
   },
+  (name, args, request) => coreIaAccess.assert(request, name, args),
 );
 
 export const decideCoreIaAction = (
@@ -102,7 +108,12 @@ export const decideCoreIaAction = (
 
 export const coreIaChoices = new CoreIaChoices({
   db: prisma, store: coreIaActionStore, actions, authorize: hasPermission,
-  prepare: (name, args, request) => prepareCoreIaAction(name, args, request, prisma, resolverContaFinanceira),
+  accessFingerprint: request => coreIaAccess.fingerprint(request),
+  authorizeTool: (request, name, args) => coreIaAccess.assert(request, name, args),
+  prepare: async (name, args, request) => {
+    await coreIaAccess.assert(request, name, args);
+    return prepareCoreIaAction(name, args, request, prisma, resolverContaFinanceira);
+  },
   async resume(snapshot, record, kind, request) {
     await iaUsageService.assertWithinQuota(request.contaId);
     const records = [...(snapshot.task?.selected ?? snapshot.selectedRecords ?? []).filter(r => !(r.kind === kind && r.id === record.id)), { kind, id: record.id, nome: record.nome, nomeVariante: record.nomeVariante, codigo: record.codigo }];
@@ -118,6 +129,7 @@ export const callChatGeminiService = async (
   audio?: CoreIaAudioInput,
   selected?: CoreIaRuntimeContext,
 ): Promise<any> => {
+  await coreIaAccess.assert(request, "buscarAjudaSistema");
   const coreConfig = await iaPlatformService.getCoreRuntimeConfig();
   if (!coreConfig.ativo)
     throw new Error("O Core IA está desativado pela plataforma no momento.");
@@ -141,19 +153,17 @@ export const callChatGeminiService = async (
       cleanHistory,
     );
     const intent = selected?.task || selected?.writeTool ? { ...detectedIntent, mode: "cadastro", writeTool: selected.task?.tool ?? selected.writeTool, continuingWrite: true } : detectedIntent;
-    if (selected && !selected.task && intent.mode === "cadastro" && intent.writeTool) {
-      selected.task = newCoreIaTask(intent.writeTool, prompt);
-      selected.records = selected.task.selected;
-    }
+    if (intent.mode === "cadastro") initializeCoreIaRuntimeTask(selected, intent.writeTool, prompt);
+    const domain = selected?.task?.domain ?? selected?.domain ?? coreIaAgentFor(intent);
+    const definition = coreIaAgentDefinition(domain, intent);
+    const allowedTools = await coreIaAccess.allowed(request, definition.tools);
+    if (intent.writeTool) await coreIaAccess.assert(request, intent.writeTool, selected?.task?.args);
+    for (const name of [...intent.reportTools, ...(intent.queryTool ? [intent.queryTool] : [])]) await coreIaAccess.assert(request, name);
+    if (!["ajuda", "analise"].includes(domain) && !definition.tools.some(name => allowedTools.has(name) && coreIaCapability(name)?.domain === domain)) throw new CoreIaAccessDenied();
     if (selected?.task && !image) {
-      coreIaTaskInput(selected.task, prompt);
       const missingPrice = coreIaMissingPrice(selected.task);
       if (missingPrice) return { ...missingPrice, intent, transcript };
     }
-    const domain = selected?.task?.domain ?? selected?.domain ?? coreIaAgentFor(intent);
-    const definition = coreIaAgentDefinition(domain, intent);
-    const toolAccess = await Promise.all(definition.tools.map(async name => [name, await hasPermission(request, requiredToolPermission(name))] as const));
-    const allowedTools = new Set<string>(toolAccess.filter(([, allowed]) => allowed).map(([name]) => name));
     const agent = { ...definition, tools: definition.tools.filter(name => allowedTools.has(name)) };
     const scopedTools = toolsIA.map(tool => ({ functionDeclarations: ("functionDeclarations" in tool ? tool.functionDeclarations?.filter(fn => allowedTools.has(fn.name)) : []) })).filter(tool => tool.functionDeclarations?.length);
     if (intent.periodError) {
@@ -244,8 +254,10 @@ export const callChatGeminiService = async (
       chat: trackedChat,
       actions,
       authorize: hasPermission,
-      prepare: (name, args, request) => {
+      authorizeTool: (request, name, args) => coreIaAccess.assert(request, name, args),
+      prepare: async (name, args, request) => {
         const draft = selected?.task ? rememberCoreIaDraft(selected.task, name, args) : args;
+        await coreIaAccess.assert(request, name, draft);
         return prepareCoreIaAction(
           name,
           records.length ? bindCoreIaSelectedRecords(name, draft, records) : draft,
@@ -254,8 +266,11 @@ export const callChatGeminiService = async (
           resolverContaFinanceira,
         );
       },
-      read: (name, args, request) =>
-        functions[name](applyCoreIaReadContext(name, args, intent), request),
+      read: async (name, args, request) => {
+        const effective = applyCoreIaReadContext(name, args, intent);
+        await coreIaAccess.assert(request, name, effective);
+        return functions[name](effective, request);
+      },
       knownTools: allowedTools,
       requiredReadTool: intent.periodError ? undefined : intent.reportTool,
       requiredReadTools: intent.reportTools,
@@ -296,6 +311,8 @@ export const callChatGeminiService = async (
 
 export const coreIaConversations = new CoreIaConversations({
   store: createCoreIaConversationStore(coreIaRedis),
+  accessFingerprint: request => coreIaAccess.fingerprint(request),
+  authorizeTool: (request, name, args) => coreIaAccess.assert(request, name, args),
   transcribe: transcribeCoreIaChatInput,
   quota: contaId => iaUsageService.assertWithinQuota(contaId),
   chat: callChatGeminiService,

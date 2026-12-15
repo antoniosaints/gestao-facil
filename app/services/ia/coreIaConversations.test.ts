@@ -16,6 +16,8 @@ import {
   coreIaTaskRoute,
   coreIaTaskInput,
   newCoreIaTask,
+  initializeCoreIaRuntimeTask,
+  type CoreIaRuntimeContext,
   type CoreIaConversation,
 } from "./coreIaTasks";
 import { buildCoreIaSystemInstruction } from "./coreIaPromptBuilder";
@@ -23,8 +25,35 @@ import { coreIaAgentDefinition } from "./coreIaAgents";
 import { resolveCoreIaContext } from "./coreIaIntent";
 import { createCoreIaChatHandler } from "./coreIaHttpHandler";
 import { bareCoreIaSearch, coreIaChoiceForPrompt } from "./coreIaChoiceRouting";
+import { clarifyCoreIaOperation } from "./coreIaOperationClarification";
 
 const user = { contaId: 10, userId: 7 } as CustomData;
+test("internal resume prompts never become answers to awaited task fields", () => {
+  for (const field of ["contaFinanceira", "categoria", "descricao"]) {
+    const task = newCoreIaTask("createLancamentoFinanceiro", "Despesa QA");
+    task.args = { valor: 125.5, descricao: "Despesa QA" };
+    task.awaiting = [field];
+    const before = structuredClone(task);
+    const runtime: CoreIaRuntimeContext = { task };
+    initializeCoreIaRuntimeTask(runtime, task.tool, "Continue a tarefa com os dados já informados. Pergunte apenas o que falta ou prepare a revisão, sem executar.");
+    assert.deepEqual(task, before);
+    coreIaTaskInput(task, "Nubank QA");
+    assert.equal(task.args[field], "Nubank QA");
+  }
+});
+test("new runtime tasks collect explicit input once and preserve selected records", () => {
+  const runtime: CoreIaRuntimeContext = {
+    records: [{ kind: "cliente", id: 42, nome: "Maria QA" }],
+  };
+  const records = runtime.records;
+  initializeCoreIaRuntimeTask(runtime, "createProdutoNovo", "Cadastre um produto chamado SSD QA, preço 245,90");
+  assert.equal(runtime.task?.args.nome, "SSD QA");
+  assert.equal(runtime.task?.args.preco, 245.9);
+  assert.equal(runtime.task?.selected, records);
+  runtime.task!.awaiting = ["nome"];
+  initializeCoreIaRuntimeTask(runtime, "createProdutoNovo", "Continue a tarefa.");
+  assert.equal(runtime.task?.args.nome, "SSD QA");
+});
 class MemoryConversations implements CoreIaConversationStore {
   values = new Map<string, CoreIaConversation>();
   busy = new Set<string>();
@@ -224,6 +253,140 @@ function fixture() {
     service.handle(coreIaChatSchema.parse(body), r);
   return { store, deps, service, send, calls, writes };
 }
+test("ambiguous amount asks sale or finance before calling an agent, preserving the sale", async () => {
+  const f = fixture();
+  const first = await f.send({ prompt: "Registre uma venda" });
+  const key = coreIaConversationKey(first.conversationId, user);
+  const sale = f.store.values.get(key)!.tasks[0];
+  sale.status = "collecting";
+  sale.args = { cliente: "Maria QA", formaPagamento: "PIX" };
+  sale.awaiting = ["itens"];
+  delete sale.review;
+  const before = structuredClone(sale);
+  const callCount = f.calls.length;
+  const question = await f.send({ conversationId: first.conversationId, prompt: "lança 20 reais na nubank" });
+  assert.match(question.reply, /venda.*lançamento financeiro/);
+  assert.deepEqual(question.pendingActions, []);
+  assert.equal(f.calls.length, callCount);
+  assert.equal(question.tasks[0].active, false);
+  assert.deepEqual(f.store.values.get(key)!.tasks[0], before);
+  const finance = await f.send({ conversationId: first.conversationId, prompt: "20 reais de receita" });
+  assert.equal(f.calls.at(-1).runtime.domain, "financeiro");
+  assert.equal(f.calls.at(-1).runtime.task.tool, "createLancamentoFinanceiro");
+  assert.equal(f.calls.at(-1).runtime.task.args.valor, 20);
+  assert.equal(f.calls.at(-1).runtime.task.args.contaFinanceira, "nubank");
+  assert.equal(f.calls.at(-1).runtime.task.args.tipo, "RECEITA");
+  assert.match(f.calls.at(-1).prompt, /20 reais na nubank/);
+  assert.match(f.calls.at(-1).prompt, /20 reais de receita/);
+  assert.equal(finance.tasks.length, 2);
+  assert.deepEqual(f.store.values.get(key)!.tasks[0], before);
+  assert.equal(f.writes.length, 0);
+});
+test("financial amount correction switches away from an active sale without a preceding question", async () => {
+  const f = fixture();
+  const first = await f.send({ prompt: "Registre uma venda" });
+  const before = structuredClone(f.store.values.get(coreIaConversationKey(first.conversationId, user))!.tasks[0]);
+  await f.send({ conversationId: first.conversationId, prompt: "20 reais de receita" });
+  assert.equal(f.calls.at(-1).runtime.task.tool, "createLancamentoFinanceiro");
+  assert.deepEqual(f.store.values.get(coreIaConversationKey(first.conversationId, user))!.tasks[0], before);
+  assert.equal(f.writes.length, 0);
+});
+test("answering venda resumes the original sale with its selected customer and draft intact", () => {
+  const sale = newCoreIaTask("createVendaNova", "Registre uma venda");
+  sale.args = { cliente: "Maria", formaPagamento: "PIX" };
+  sale.selected = [{ kind: "cliente", id: 42, nome: "Maria" }];
+  const state: CoreIaConversation = { id: randomUUID(), tasks: [sale], activeTaskId: sale.id, history: [] };
+  clarifyCoreIaOperation("lança 20 reais na Nubank", state);
+  const answer = clarifyCoreIaOperation("venda", state);
+  assert.equal(answer.domain, "vendas");
+  assert.equal(answer.task, sale);
+  assert.match(answer.prompt, /20 reais na Nubank/);
+  assert.deepEqual(sale.args, { cliente: "Maria", formaPagamento: "PIX" });
+  assert.equal(sale.selected[0].id, 42);
+  assert.equal(state.operationQuestion, undefined);
+});
+test("ambiguous requests also ask in a new conversation and vague replies cannot start a sale", () => {
+  const state: CoreIaConversation = { id: randomUUID(), tasks: [], history: [] };
+  assert.match(clarifyCoreIaOperation("lança 20 reais na Nubank", state).reply!, /venda.*financeiro/);
+  assert.match(clarifyCoreIaOperation("sim", state).reply!, /venda.*financeiro/);
+  const answer = clarifyCoreIaOperation("financeiro", state);
+  assert.equal(answer.domain, "financeiro");
+  assert.match(answer.prompt, /20 reais na Nubank/);
+  assert.equal(state.tasks.length, 0);
+});
+test("choosing venda restores its existing SelectAjax instead of searching for the clarification text", async () => {
+  const f = fixture();
+  const first = await f.send({ prompt: "Registre uma venda para Maria QA" });
+  const state = f.store.values.get(coreIaConversationKey(first.conversationId, user))!;
+  const sale = state.tasks[0];
+  sale.status = "selection";
+  delete sale.review;
+  sale.choice = { id: randomUUID(), kind: "cliente", title: "Selecionar cliente", query: "Maria QA", fields: [], expiresAt: new Date(Date.now() + 600000).toISOString() };
+  const choiceId = sale.choice.id;
+  f.deps.continueChoice = async () => assert.fail("Clarification is not a lookup search");
+  await f.send({ conversationId: first.conversationId, prompt: "lança 30 reais na Nubank" });
+  const answer = await f.send({ conversationId: first.conversationId, prompt: "venda" });
+  assert.equal(answer.selections[0].id, choiceId);
+  assert.equal(answer.selections[0].query, "Maria QA");
+  const saved = f.store.values.get(coreIaConversationKey(first.conversationId, user))!;
+  assert.match(saved.tasks[0].prompt, /30 reais na Nubank/);
+  assert.equal(answer.tasks.length, 1);
+  assert.equal(f.writes.length, 0);
+});
+test("financial classification continues the financial task and plain category Venda stays data", () => {
+  const finance = newCoreIaTask("createLancamentoFinanceiro", "Registre uma receita");
+  finance.awaiting = ["valor"];
+  const state: CoreIaConversation = { id: randomUUID(), tasks: [finance], activeTaskId: finance.id, history: [] };
+  assert.equal(coreIaTaskRoute("20 reais de receita", state).task?.id, finance.id);
+  coreIaTaskInput(finance, "20 reais de receita");
+  assert.equal(finance.args.valor, 20);
+  assert.equal(finance.args.tipo, "RECEITA");
+  finance.awaiting = ["categoria"];
+  assert.equal(coreIaTaskRoute("Venda", state).task?.id, finance.id);
+  finance.args.tipo = "DESPESA";
+  coreIaTaskInput(finance, "Receitas");
+  assert.equal(finance.args.tipo, "DESPESA");
+  assert.equal(finance.args.categoria, "Receitas");
+});
+test("price answers, stock operations, explicit sales and read queries do not trigger operation questions", () => {
+  const product = newCoreIaTask("createProdutoNovo", "Cadastre um produto");
+  product.awaiting = ["preco"];
+  const state: CoreIaConversation = { id: randomUUID(), tasks: [product], activeTaskId: product.id, history: [] };
+  for (const prompt of ["20 reais", "Reponha 2 produtos com custo de 20 reais", "Registre uma venda de 20 reais", "Qual a receita de 20 reais?", "Analise as receitas de 20 reais"]) {
+    assert.equal(clarifyCoreIaOperation(prompt, state).reply, undefined, prompt);
+  }
+  assert.notEqual(resolveCoreIaContext("Analise as receitas de 20 reais").mode, "cadastro");
+});
+test("a new query or cancellation clears an unanswered operation question without touching tasks", () => {
+  const state: CoreIaConversation = { id: randomUUID(), tasks: [], history: [] };
+  clarifyCoreIaOperation("lança 20 reais na Nubank", state);
+  assert.equal(clarifyCoreIaOperation("Qual o saldo?", state).domain, undefined);
+  assert.equal(state.operationQuestion, undefined);
+  clarifyCoreIaOperation("lança 20 reais na Nubank", state);
+  assert.match(clarifyCoreIaOperation("cancelar", state).reply!, /nenhum registro/);
+  assert.equal(state.operationQuestion, undefined);
+});
+test("access changes remove forbidden tasks and private history while preserving allowed drafts", async () => {
+  const f = fixture();
+  let revision = "a";
+  const service = new CoreIaConversations({ ...f.deps,
+    accessFingerprint: async () => revision,
+    authorizeTool: async (_r, name) => { if (revision === "b" && name === "createLancamentoFinanceiro") throw Object.assign(new Error("Negado"), { status: 403 }); },
+  });
+  const send = (body: any) => service.handle(coreIaChatSchema.parse(body), user);
+  const first = await send({ prompt: "Registre uma receita" });
+  await send({ conversationId: first.conversationId, prompt: "Cadastre cliente Maria" });
+  const saved = f.store.values.get(coreIaConversationKey(first.conversationId, user))!;
+  saved.history.push({ role: "model", parts: [{ text: "PRIVATE FINANCIAL TOTAL" }] });
+  saved.tasks.forEach(task => { task.history = structuredClone(saved.history); });
+  saved.selectedRecords = [{ kind: "conta", id: 31, nome: "PRIVATE ACCOUNT" }];
+  revision = "b";
+  const result = await send({ conversationId: first.conversationId, prompt: "Oi" });
+  assert.equal(result.tasks.some((task: any) => task.domain === "financeiro"), false);
+  assert.equal(result.tasks.some((task: any) => task.domain === "clientes"), true);
+  assert.doesNotMatch(JSON.stringify(f.calls.at(-1)), /PRIVATE FINANCIAL|PRIVATE ACCOUNT/);
+  assert.equal(f.writes.length, 0);
+});
 test("pausa e retoma SelectAjax com quantidade/custo/nota preservados; apenas o botão executa uma vez", async () => {
   const f = fixture();
   const first = await f.send({ prompt: "Reponha 10 unidades de SSD" });

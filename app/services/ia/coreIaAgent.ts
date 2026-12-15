@@ -35,6 +35,7 @@ export type AgentDependencies = {
   };
   actions: CoreIaActions;
   authorize(request: CustomData, level: number): Promise<boolean>;
+  authorizeTool?(request: CustomData, name: string, args?: unknown): Promise<void>;
   prepare(
     name: WriteToolName,
     args: unknown,
@@ -212,6 +213,7 @@ export async function runCoreIaAgent(
           );
         if (!deps.knownTools.has(call.name))
           throw new Error("Ferramenta não disponível.");
+        await deps.authorizeTool?.(request, call.name, call.args);
         if (!(await deps.authorize(request, requiredToolPermission(call.name))))
           throw new Error("Você não tem permissão para esta operação.");
         if (seen.has(signature))

@@ -25,11 +25,15 @@ export function identifyCoreIaIntent(value: string) {
     );
   const explicitFinancialEntry = /\b(?:lancamento financeiro|(?:lance|lancar|lanca|registre|registrar|registra|crie|criar|cria|nova?)\s+(?:(?:uma?|o|a)\s+)?(?:entrada|saida|receita|despesa|lancamento))\b/.test(text) &&
     !/\b(?:dar entrada|entrada (?:no|de) estoque)\b/.test(text);
+  const financialAmount = /\b(receitas?|despesas?|entradas?|saidas?)\b/.test(text) &&
+    /(?:r\$\s*\d|\d[\d.,]*\s*rea(?:l|is)\b)/.test(text) &&
+    !/\?|\b(qual|quais|como|onde|quando|mostre|liste|consulte|busque|pesquise|analise|compare|evolucao|tendencia|saldo|resumo|relatorio|estoque|produto|servico)\b/.test(text) &&
+    !/\b(?:cadastre|registre|crie|nova?)\s+(?:(?:um|uma|a)\s+)?venda\b/.test(text);
   const write =
     !cancelsWrite(value) &&
     (/\b(cadastre|cadastrar|cadastra|registre|registrar|registra|crie|criar|cria|adicione|adicionar|adiciona|inclua|incluir|lance|lancar|lanca|vendi|vender|paguei|gastei|recebi|comprei|reponha|repor)\b/.test(
       text,
-    ) ||
+    ) || financialAmount ||
       /\bdar entrada\b/.test(text) ||
       /\b(?:faca|faz|fazer|nova?|registre) (?:uma? |o |a )?(?:venda|despesa|receita|lancamento|cliente|produto|servico|reposicao)\b/.test(
         text,
@@ -37,7 +41,7 @@ export function identifyCoreIaIntent(value: string) {
   const soldProducts = report && /produt\w*.*vendid/.test(text);
   const entity = soldProducts
     ? "produto"
-    : explicitFinancialEntry
+    : explicitFinancialEntry || financialAmount
       ? "lançamento financeiro"
       : sale
       ? "venda"
@@ -45,6 +49,8 @@ export function identifyCoreIaIntent(value: string) {
         ? "lançamento financeiro"
         : /\b(client\w*|fornecedor\w*)\b/.test(text)
           ? "cliente"
+          : /\b(servicos?|ordem de servico|os abertas)\b/.test(text) && !/\b(produtos?|estoque|reposicao)\b/.test(text)
+            ? "serviço"
           : /\b(produt\w*|mercadoria|itens?|estoque|catalogo|reposicao|repor|reponha|reabastec\w*|dar entrada)\b/.test(
                 text,
               )

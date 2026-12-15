@@ -30,6 +30,7 @@
     "seed": "npx prisma db seed",
     "test:core-ia": "node --import tsx --test app/services/ia/coreIa*.test.ts",
     "test:core-ia:live": "node --import tsx scripts/validateCoreIaIntegration.ts",
+    "test:core-ia:access:live": "node --import tsx scripts/validateCoreIaAccess.ts",
     "qa:core-ia:ui": "node --import tsx scripts/serveCoreIaUiQa.ts",
     "test:financeiro:contrapartida:live": "node --import tsx scripts/validateContrapartida.ts",
     "qa:inputs:persistence": "node --import tsx scripts/serveInputPersistenceQa.ts",

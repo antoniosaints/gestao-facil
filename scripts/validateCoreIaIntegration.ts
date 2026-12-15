@@ -12,7 +12,7 @@ import Redis from "ioredis";
 import { env } from "../app/utils/dotenv";
 import { actionKey } from "../app/services/ia/coreIaActions";
 
-// This workflow owns a new inactive tenant; only synthetic records can reach the LLM.
+// This workflow owns a disposable tenant with disabled-login users; only synthetic records can reach the LLM.
 const tag = `core-ia-qa-${randomUUID()}`;
 const email = `${tag}@example.invalid`;
 let tenantId: number | null = null;
@@ -29,7 +29,7 @@ async function cleanup() {
     owner &&
       owner.nome === tag &&
       owner.email === email &&
-      owner.status === "INATIVO" &&
+      owner.status === "ATIVO" &&
       owner.asaasCustomerId === tag,
     "Only the disposable tenant owned by this run may be removed",
   );
@@ -47,6 +47,7 @@ async function cleanup() {
       await tx.clientesFornecedores.deleteMany({ where: { contaId } });
       await tx.contasFinanceiro.deleteMany({ where: { contaId } });
       await (tx as any).iaUso.deleteMany({ where: { contaId } });
+      await tx.moduloOnConta.deleteMany({ where: { contaId } });
       await tx.parametrosConta.deleteMany({ where: { contaId } });
       await tx.usuarios.deleteMany({ where: { contaId } });
       await tx.contas.delete({ where: { id: contaId } });
@@ -76,7 +77,7 @@ async function cleanup() {
               userId: userId!,
               email,
               permissao: "admin",
-              contaStatus: "INATIVO",
+              contaStatus: "ATIVO",
             },
             id,
           ),
@@ -100,7 +101,8 @@ async function main() {
         email,
         valor: 0,
         data: new Date(),
-        status: "INATIVO",
+        vencimento: new Date(Date.now() + 60 * 86400000),
+        status: "ATIVO",
         asaasCustomerId: tag,
       },
       select: { id: true },
@@ -125,7 +127,7 @@ async function main() {
         email,
         senha: "!DISABLED-VALIDATION-ONLY",
         permissao: "admin",
-        status: "INATIVO",
+        status: "ATIVO",
         pushReceiver: false,
         emailReceiver: false,
       },
@@ -138,13 +140,16 @@ async function main() {
         saldoInicial: 0,
       },
     });
+    const modules = await prisma.modulosAdicionais.findMany({ where: { codigo: { in: ["core-ia", "servicos"] }, status: true }, select: { id: true } });
+    assert.equal(modules.length, 2, "The QA fixture needs active Core IA and Serviços app definitions");
+    await prisma.moduloOnConta.createMany({ data: modules.map(module => ({ contaId: account.id, moduloId: module.id, status: "ATIVO", valorAdicional: 0, vencimento: new Date(Date.now() + 86400000) })) });
     initSocket(createServer());
     const request = {
       contaId: account.id,
       userId: user.id,
       email,
       permissao: "admin",
-      contaStatus: "INATIVO",
+      contaStatus: "ATIVO",
     };
     const suffix = randomUUID().slice(0, 8);
     const audioPath = process.env.CORE_IA_QA_AUDIO_PATH;

@@ -13,11 +13,15 @@ import {
   type CoreIaTask,
   type CoreIaRuntimeContext,
   type CoreIaConversation,
+  type CoreIaTaskRouting,
 } from "./coreIaTasks";
 import { resolveCoreIaContext } from "./coreIaIntent";
+import { clarifyCoreIaOperation } from "./coreIaOperationClarification";
 
 type Dependencies = {
   store: CoreIaConversationStore;
+  accessFingerprint?(request: CustomData): Promise<string>;
+  authorizeTool?(request: CustomData, name: string, args?: unknown): Promise<void>;
   transcribe?(
     request: CustomData,
     prompt: string,
@@ -52,6 +56,29 @@ export class CoreIaConversations {
   constructor(private deps: Dependencies) {}
   async handle(input: CoreIaChatInput, request: CustomData) {
     return this.deps.store.run(input.conversationId, request, async (state) => {
+      const accessFingerprint = await this.deps.accessFingerprint?.(request);
+      if (accessFingerprint && state.accessFingerprint !== accessFingerprint) {
+        // Previously returned private data must not become model context after
+        // a demotion, a hidden menu or an app removal. Keep only allowed drafts.
+        state.history = [];
+        state.lookups = [];
+        state.selectedRecords = [];
+        delete state.operationQuestion;
+        const allowed: CoreIaTask[] = [];
+        for (const existing of state.tasks) {
+          try {
+            await this.deps.authorizeTool?.(request, existing.tool, existing.args);
+            existing.history = [];
+            existing.selected = [];
+            allowed.push(existing);
+          } catch (error) {
+            if ((error as { status?: number })?.status !== 403) throw error;
+          }
+        }
+        state.tasks = allowed;
+        if (!allowed.some(t => t.id === state.activeTaskId)) state.activeTaskId = undefined;
+        state.accessFingerprint = accessFingerprint;
+      }
       let transcript: string | undefined;
       if (input.audio && this.deps.transcribe) {
         await this.deps.quota(request.contaId);
@@ -86,6 +113,7 @@ export class CoreIaConversations {
         }
       }
       if (input.confirmation) {
+        delete state.operationQuestion;
         task = state.tasks.find((t) => t.review?.id === input.confirmation!.id);
         if (!task)
           fail("Esta revisão não pertence a uma tarefa desta conversa.");
@@ -100,6 +128,7 @@ export class CoreIaConversations {
         if (state.activeTaskId === task!.id && !coreIaTaskOpen(task!))
           state.activeTaskId = undefined;
       } else if (input.selection) {
+        delete state.operationQuestion;
         task = state.tasks.find(
           (t) =>
             t.choice?.id === input.selection!.choiceId ||
@@ -137,6 +166,7 @@ export class CoreIaConversations {
           }
         }
       } else if (input.task) {
+        delete state.operationQuestion;
         task = state.tasks.find(
           (t) => t.id === input.task!.id && coreIaTaskOpen(t),
         );
@@ -148,107 +178,125 @@ export class CoreIaConversations {
           result = await this.resume(task!, request);
         }
       } else {
-        const route = coreIaTaskRoute(input.prompt, state);
-        task = route.task ?? route.resume ?? route.cancel;
-        if (
-          route.context.mode === "cadastro" &&
-          /\bordem de servi[cç]o\b/i.test(input.prompt)
-        ) {
-          task = undefined;
-          state.activeTaskId = undefined;
-          result = {
-            reply:
-              "O agente de serviços consulta ordens de serviço e cadastra serviços do catálogo. Para criar, faturar ou estornar uma OS, use Serviços > OS. Nenhuma operação foi preparada.",
-            pendingActions: [],
-          };
-        } else if (route.ambiguousResume)
-          result = {
-            reply:
-              "Escolha a tarefa que deseja retomar nos botões da conversa.",
-            pendingActions: [],
-          };
-        else if (route.cancel)
-          result = await this.cancel(route.cancel, request);
-        else if (route.resume) {
-          state.activeTaskId = route.resume.id;
-          result = await this.resume(route.resume, request);
-        } else {
-          let intent = route.context;
-          if (intent.mode === "cadastro" && intent.writeTool && !task) {
-            if (state.tasks.filter(coreIaTaskOpen).length >= 8)
-              fail(
-                "Há oito tarefas pendentes. Retome ou cancele uma delas antes de iniciar outra.",
-                422,
-              );
-            task = newCoreIaTask(intent.writeTool, input.prompt);
-            state.tasks.push(task);
-            if (
-              /\b(esse|este|nesse|neste|desse|deste|essa|nesta)\b/i.test(
-                input.prompt,
-              )
-            )
-              task.selected = (state.selectedRecords ?? [])
-                .filter(
-                  (r) =>
-                    (task!.domain === "produtos" && r.kind === "produto") ||
-                    (task!.domain === "clientes" && r.kind === "cliente"),
-                )
-                .slice(-1);
-          }
-          state.activeTaskId = task?.id;
-          if (task?.status === "review")
+        const clarification = clarifyCoreIaOperation(input.prompt, state);
+        if (clarification.reply) result = { reply: clarification.reply, pendingActions: [] };
+        else {
+          input = { ...input, prompt: clarification.prompt };
+          if (clarification.task && clarification.task.status !== "review")
+            clarification.task.prompt = `${clarification.task.prompt}\n${clarification.prompt}`;
+          const route: CoreIaTaskRouting = clarification.domain ? {
+            context: {
+              ...resolveCoreIaContext(input.prompt, []), mode: "cadastro",
+              entity: clarification.domain === "financeiro" ? "lançamento financeiro" : "venda",
+              writeTool: clarification.domain === "financeiro" ? "createLancamentoFinanceiro" as const : "createVendaNova" as const,
+              continuingWrite: Boolean(clarification.task),
+            },
+            task: clarification.task,
+            resume: clarification.task,
+          } : coreIaTaskRoute(input.prompt, state);
+          task = route.task ?? route.resume ?? route.cancel;
+          if (
+            route.context.mode === "cadastro" &&
+            /\bordem de servi[cç]o\b/i.test(input.prompt)
+          ) {
+            task = undefined;
+            state.activeTaskId = undefined;
             result = {
               reply:
-                "Esta operação já está aguardando revisão. Confira os dados e use Confirmar ou Cancelar.",
-              pendingActions: task.review ? [task.review] : [],
+                "O agente de serviços consulta ordens de serviço e cadastra serviços do catálogo. Para criar, faturar ou estornar uma OS, use Serviços > OS. Nenhuma operação foi preparada.",
+              pendingActions: [],
             };
-          else {
-            if (task && !input.image && !input.audio)
-              coreIaTaskInput(task, input.prompt);
-            if (task && !input.image && !input.audio)
-              result = coreIaMissingPrice(task);
-            if (task?.choice && !input.audio && !input.image)
-              result = await this.deps.continueChoice(
-                task.choice.id,
-                input.prompt,
-                request,
-                task,
-              );
-            if (
-              !task &&
-              input.choiceContextId &&
-              state.lookups?.some((c) => c.id === input.choiceContextId) &&
-              intent.mode === "consulta" &&
-              !input.image &&
-              !input.audio
-            )
-              result = await this.deps.continueChoice(
-                input.choiceContextId,
-                input.prompt,
-                request,
-              );
-            if (!result) {
-              await this.deps.quota(request.contaId);
-              const runtime: CoreIaRuntimeContext = {
-                task,
-                domain: task?.domain ?? coreIaAgentFor(intent),
-                ...(!input.audio ? { intent } : {}),
-                ...(task
-                  ? { records: task.selected, writeTool: task.tool }
-                  : {}),
+          } else if (route.ambiguousResume)
+            result = {
+              reply:
+                "Escolha a tarefa que deseja retomar nos botões da conversa.",
+              pendingActions: [],
+            };
+          else if (route.cancel)
+            result = await this.cancel(route.cancel, request);
+          else if (route.resume) {
+            state.activeTaskId = route.resume.id;
+            result = await this.resume(route.resume, request);
+          } else {
+            let intent = route.context;
+            if (intent.mode === "cadastro" && intent.writeTool && !task) {
+              if (state.tasks.filter(coreIaTaskOpen).length >= 8)
+                fail(
+                  "Há oito tarefas pendentes. Retome ou cancele uma delas antes de iniciar outra.",
+                  422,
+                );
+              task = newCoreIaTask(intent.writeTool, input.prompt);
+            await this.deps.authorizeTool?.(request, task.tool, task.args);
+              state.tasks.push(task);
+              if (
+                /\b(esse|este|nesse|neste|desse|deste|essa|nesta)\b/i.test(
+                  input.prompt,
+                )
+              )
+                task.selected = (state.selectedRecords ?? [])
+                  .filter(
+                    (r) =>
+                      (task!.domain === "produtos" && r.kind === "produto") ||
+                      (task!.domain === "clientes" && r.kind === "cliente"),
+                  )
+                  .slice(-1);
+            }
+            state.activeTaskId = task?.id;
+          if (task) await this.deps.authorizeTool?.(request, task.tool, task.args);
+            if (task?.status === "review")
+              result = {
+                reply:
+                  "Esta operação já está aguardando revisão. Confira os dados e use Confirmar ou Cancelar.",
+                pendingActions: task.review ? [task.review] : [],
               };
-              result = await this.deps.chat(
-                request,
-                input.prompt,
-                task?.history ?? state.history,
-                input.image,
-                input.audio,
-                runtime,
-              );
-              if (!task && runtime.task) {
-                task = runtime.task;
-                state.tasks.push(task);
-                state.activeTaskId = task.id;
+            else {
+              if (task && !input.image && !input.audio)
+                coreIaTaskInput(task, input.prompt);
+              if (task && !input.image && !input.audio)
+                result = coreIaMissingPrice(task);
+              if (task?.choice && !input.audio && !input.image)
+                result = await this.deps.continueChoice(
+                  task.choice.id,
+                  input.prompt,
+                  request,
+                  task,
+                );
+              if (
+                !task &&
+                input.choiceContextId &&
+                state.lookups?.some((c) => c.id === input.choiceContextId) &&
+                intent.mode === "consulta" &&
+                !input.image &&
+                !input.audio
+              )
+                result = await this.deps.continueChoice(
+                  input.choiceContextId,
+                  input.prompt,
+                  request,
+                );
+              if (!result) {
+                await this.deps.quota(request.contaId);
+                const runtime: CoreIaRuntimeContext = {
+                  task,
+                  domain: task?.domain ?? coreIaAgentFor(intent),
+                  ...(!input.audio ? { intent } : {}),
+                  ...(task
+                    ? { records: task.selected, writeTool: task.tool }
+                    : {}),
+                };
+                result = await this.deps.chat(
+                  request,
+                  input.prompt,
+                  task?.history ?? state.history,
+                  input.image,
+                  input.audio,
+                  runtime,
+                );
+                if (!task && runtime.task) {
+                  task = runtime.task;
+                  state.tasks.push(task);
+                  state.activeTaskId = task.id;
+                }
               }
             }
           }
@@ -329,6 +377,7 @@ export class CoreIaConversations {
     task.updatedAt = new Date().toISOString();
   }
   private async resume(task: CoreIaTask, request: CustomData) {
+    await this.deps.authorizeTool?.(request, task.tool, task.args);
     const missingPrice = coreIaMissingPrice(task);
     if (missingPrice) return missingPrice;
     if (task.status === "review" && task.review)

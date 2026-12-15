@@ -32,7 +32,7 @@ export function createCoreIaChatHandler(deps: CoreIaHttpDependencies) {
       if (!(await deps.access(custom)))
         return res
           .status(403)
-          .json({ message: "O app CORE IA não está ativo no seu plano." });
+          .json({ message: "O Core IA não está disponível para seu usuário. Verifique as permissões, a visibilidade e a ativação do app com o administrador." });
       const parsed = coreIaChatSchema.safeParse(req.body);
       if (!parsed.success)
         return res

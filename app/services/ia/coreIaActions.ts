@@ -40,11 +40,13 @@ export class CoreIaActions {
       args: any,
       request: CustomData,
     ) => Promise<any>,
+    private authorize?: (name: string, args: any, request: CustomData) => Promise<void>,
   ) {}
   async propose(
     prepared: PreparedAction,
     request: CustomData,
   ): Promise<ActionPreview> {
+    await this.authorize?.(prepared.name, prepared.args, request);
     const action: StoredAction = {
       ...prepared,
       id: randomUUID(),
@@ -70,6 +72,7 @@ export class CoreIaActions {
       throw new CoreIaActionExpiredError(
         "Revisão não encontrada ou expirada. Confira o cadastro e solicite uma nova revisão.",
       );
+    if (decision === "confirm") await this.authorize?.(action.name, action.args, request);
     if (action.state === "done") return { reply: action.reply, actionId: id, outcome: action.outcome };
     if (action.state === "executing")
       return {
@@ -100,11 +103,12 @@ export class CoreIaActions {
           : result?.response
             ? `${action.title}: cadastro concluído com sucesso.${action.name === "createVendaNova" ? " A venda está finalizada e o pagamento pendente. Faça o faturamento/recebimento na tela de vendas." : ""}`
             : "A ferramenta não confirmou o cadastro. Confira o sistema antes de enviar novamente.";
-      } catch {
-        outcome = "uncertain";
+      } catch (error) {
+        const denied = (error as { status?: number })?.status === 403;
+        outcome = denied ? "failed" : "uncertain";
         // Do not replay uncertain writes: a transaction might have committed before a network failure.
-        reply =
-          "Não foi possível confirmar a conclusão. Confira o cadastro no sistema antes de enviar novamente.";
+        reply = denied ? "Acesso alterado ou indisponível. Nenhum cadastro foi realizado. Verifique suas permissões e os apps com o administrador."
+          : "Não foi possível confirmar a conclusão. Confira o cadastro no sistema antes de enviar novamente.";
       }
     }
     await this.store.put(key, { ...action, state: "done", reply, outcome });

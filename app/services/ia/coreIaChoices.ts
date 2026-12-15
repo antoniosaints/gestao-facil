@@ -31,6 +31,8 @@ type Dependencies = {
   store: ActionStore;
   actions: CoreIaActions;
   authorize(request: CustomData, level: number): Promise<boolean>;
+  authorizeTool?(request: CustomData, name: string, args?: unknown): Promise<void>;
+  accessFingerprint?(request: CustomData): Promise<string>;
   prepare(
     name: WriteToolName,
     args: unknown,
@@ -76,10 +78,16 @@ function option(kind: CoreIaChoiceKind, row: ChoiceRecord) {
 }
 export class CoreIaChoices {
   constructor(private deps: Dependencies) {}
-  private async access(spec: CoreIaChoiceSpec, request: CustomData) {
+  private async access(spec: CoreIaChoiceSpec, request: CustomData, snapshot?: CoreIaChoiceSnapshot) {
+    const tool = spec.action?.name ?? snapshot?.task?.tool ?? snapshot?.writeTool;
+    const lookup = spec.kind === "produto" && tool === "createVendaNova" ? "selecionarProdutoVenda"
+      : { produto: "getProdutosSistema", cliente: "getClientesSistema", servico: "getServicosSistema", conta: "selecionarContaFinanceira" }[spec.kind];
+    await this.deps.authorizeTool?.(request, lookup);
+    if (tool) await this.deps.authorizeTool?.(request, tool, snapshot?.task?.args ?? spec.action?.args);
     const level = Math.max(
-      spec.kind === "produto" || spec.kind === "conta" ? 3 : 2,
+      lookup === "selecionarProdutoVenda" ? 2 : spec.kind === "conta" ? 3 : requiredToolPermission(lookup),
       spec.action ? requiredToolPermission(spec.action.name) : 0,
+      snapshot?.writeTool ? requiredToolPermission(snapshot.writeTool) : 0,
     );
     if (!(await this.deps.authorize(request, level)))
       failure("Você não tem permissão para esta seleção.", 403);
@@ -89,7 +97,8 @@ export class CoreIaChoices {
     request: CustomData,
     snapshot: CoreIaChoiceSnapshot,
   ): Promise<CoreIaChoice> {
-    await this.access(spec, request);
+    await this.access(spec, request, snapshot);
+    if (this.deps.accessFingerprint) snapshot = { ...snapshot, accessFingerprint: await this.deps.accessFingerprint(request) };
     if (spec.action && snapshot.task) spec = { ...spec, action: { ...spec.action, args: rememberCoreIaDraft(snapshot.task, spec.action.name, spec.action.args) } };
     const id = randomUUID(),
       expiresAt = new Date(Date.now() + 600000).toISOString();
@@ -167,7 +176,15 @@ export class CoreIaChoices {
       Date.parse(saved.expiresAt) < Date.now()
     )
       failure("Esta seleção expirou. Faça a busca novamente.", 410);
-    await this.access(saved.args.spec, request);
+    await this.access(saved.args.spec, request, saved.args.snapshot);
+    if (this.deps.accessFingerprint && saved.args.snapshot.accessFingerprint !== await this.deps.accessFingerprint(request)) {
+      saved.args.snapshot.history = [];
+      saved.args.snapshot.selectedRecords = [];
+      if (saved.args.snapshot.task) {
+        saved.args.snapshot.task.history = [];
+        saved.args.snapshot.task.selected = [];
+      }
+    }
     return saved;
   }
   private async records(

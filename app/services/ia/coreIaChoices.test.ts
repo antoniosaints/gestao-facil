@@ -57,6 +57,7 @@ function fixture(
     product(2, "SSD 480GB"),
     product(3, "ssd de 240 gb", { contaId: 8 }),
   ],
+  security: { authorizeTool?: (request: CustomData, name: string, args?: unknown) => Promise<void>; accessFingerprint?: (request: CustomData) => Promise<string> } = {},
 ) {
   const store = new MemoryStore(),
     queries: any[] = [],
@@ -114,6 +115,7 @@ function fixture(
     store,
     actions,
     authorize: async () => authorized,
+    ...security,
     prepare: (name, args, request) =>
       prepareCoreIaAction(name, args, request, db, async () => ({
         conta: { id: 31, nome: "Nubank" },
@@ -144,6 +146,48 @@ const restockSpec = (quantidade?: number) => ({
     field: "produto" as const,
     args: quantidade === undefined ? {} : { quantidade },
   },
+});
+
+test("access revoked after selection creation blocks lookup, selection and continuation before querying records", async () => {
+  let blocked = false;
+  const f = fixture(undefined, { authorizeTool: async (_req, name) => {
+    if (blocked && name === "createReposicaoEstoqueProduto") throw Object.assign(new Error("Acesso revogado"), { status: 403 });
+  } });
+  const choice = await f.service.create(restockSpec(4), user, snapshot);
+  const count = f.queries.length;
+  blocked = true;
+  for (const run of [
+    () => f.service.lookup({ choiceId: choice.id, search: "ssd", page: 1 }, user),
+    () => f.service.select({ choiceId: choice.id, decision: "select", recordId: 1 }, user),
+    () => f.service.continue(choice.id, "SSD", user),
+  ]) await assert.rejects(run(), (error: any) => error.status === 403);
+  assert.equal(f.queries.length, count);
+  assert.equal(f.executed.length, 0);
+});
+test("a saved lookup cannot replay private model history after access settings change", async () => {
+  let revision = "a";
+  const f = fixture(undefined, { accessFingerprint: async () => revision, authorizeTool: async () => {} });
+  const choice = await f.service.create({ kind: "cliente", query: "Maria" }, user, {
+    prompt: "Registre uma venda", readOnly: false, writeTool: "createVendaNova",
+    history: [{ role: "user", parts: [{ text: "Financeiro" }] }, { role: "model", parts: [{ text: "PRIVATE FINANCIAL TOTAL" }] }],
+  });
+  revision = "b";
+  await f.service.select({ choiceId: choice.id, decision: "select", recordId: 11 }, user);
+  assert.equal(f.resumed.length, 1);
+  assert.deepEqual(f.resumed[0][0].history, []);
+});
+test("sale product selection uses a sale-scoped lookup without granting catalog management", async () => {
+  const checked: string[] = [];
+  const f = fixture(undefined, { authorizeTool: async (_req, name) => {
+    checked.push(name);
+    assert.notEqual(name, "getProdutosSistema");
+  } });
+  const choice = await f.service.create({ kind: "produto", query: "ssd" }, user, { prompt: "Registre uma venda de SSD", history: [], readOnly: false, writeTool: "createVendaNova" });
+  const result = await f.service.lookup({ choiceId: choice.id, search: "ssd", page: 1 }, user);
+  assert.ok(result.results.length);
+  assert.ok(checked.includes("selecionarProdutoVenda"));
+  assert.ok(checked.includes("createVendaNova"));
+  assert.equal(f.executed.length, 0);
 });
 
 test("ssd retorna produtos reais e estoque zero; escolher só prepara revisão e mantém quantidade", async () => {

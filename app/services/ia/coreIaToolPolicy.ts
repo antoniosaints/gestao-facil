@@ -111,15 +111,18 @@ export function isWriteTool(name: string): name is WriteToolName {
 }
 // Unknown/new writes fail closed, even if a developer adds a declaration without a review schema.
 export function requiredToolPermission(name: string) {
-  if (["buscarAjudaSistema", "getCapacidadesCoreIa"].includes(name)) return 1;
-  if (/Reposicao/.test(name)) return 4;
-  if (
-    /Produto|Financeir[oa]|Lancamento|Demonstrativo|Categoria|FluxoCaixa/.test(
-      name,
-    )
-  )
-    return 3;
-  return 2;
+  const permissions: Record<string, number> = {
+    buscarAjudaSistema: 1, getCapacidadesCoreIa: 1,
+    buscarClientePorNomeParaOperacao: 1, getClientesSistema: 1, createClienteNovo: 2,
+    getProdutosSistema: 4, getProdutoReposicao: 4, getMovimentacoesEstoque: 4,
+    createProdutoNovo: 4, createReposicaoEstoqueProduto: 4, gerarRelatorioProdutosPdf: 4,
+    getServicosSistema: 1, createServicoNovo: 2, getOrdensPorStatus: 2, getResumoOrdensServicos: 4,
+    createVendaNova: 2, getResumoVendas: 3, gerarRelatorioVendasPdf: 3,
+    createLancamentoFinanceiro: 3, getResumoFinanceiro: 3, getLancamentosPorPeriodo: 3,
+    consultarPendenciasFinanceiras: 3, getDemonstrativoFinanceiro: 3, gerarRelatorioFinanceiroPdf: 3,
+    getPanoramaNegocio: 4,
+  };
+  return Object.prototype.hasOwnProperty.call(permissions, name) ? permissions[name] : Infinity;
 }
 export function validateWrite(
   name: WriteToolName,

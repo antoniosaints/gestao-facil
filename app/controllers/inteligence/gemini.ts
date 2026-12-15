@@ -1,11 +1,11 @@
 import { handleError } from "../../utils/handleError";
 import { callChatGeminiService, decideCoreIaAction, coreIaChoices, coreIaConversations } from "../../external/gemini/callGemini";
-import { contaHasActiveModule } from "../../services/contas/storeModulesService";
+import { coreIaAccess } from "../../services/ia/coreIaAccess";
 import { iaUsageService, IaQuotaExcededError } from "../../services/ia/iaUsageService";
 import { createCoreIaChatHandler } from "../../services/ia/coreIaHttpHandler";
 
 export const callChatGemini = createCoreIaChatHandler({
-  access: request => contaHasActiveModule(request.contaId, "core-ia"),
+  access: request => coreIaAccess.chat(request),
   quota: contaId => iaUsageService.assertWithinQuota(contaId),
   chat: callChatGeminiService,
   conversation: (input, request) => coreIaConversations.handle(input, request),

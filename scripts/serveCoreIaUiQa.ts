@@ -63,7 +63,7 @@ async function cleanup() {
     owner?.nome === tag &&
       owner.email === email &&
       owner.asaasCustomerId === tag &&
-      owner.status === "INATIVO",
+      owner.status === "ATIVO",
   );
   const id = contaId;
   await prisma.$transaction(
@@ -144,7 +144,8 @@ async function main() {
       email,
       valor: 0,
       data: new Date(),
-      status: "INATIVO",
+      vencimento: new Date(Date.now() + 60 * 86400000),
+      status: "ATIVO",
       asaasCustomerId: tag,
     },
     select: { id: true },
@@ -169,7 +170,7 @@ async function main() {
       email,
       senha: "!DISABLED-UI-QA-NO-LOGIN",
       permissao: "admin",
-      status: "INATIVO",
+      status: "ATIVO",
       pushReceiver: false,
       emailReceiver: false,
     },
