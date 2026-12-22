@@ -1,5 +1,13 @@
 # Backend do Gestão Fácil
 
+## Score e acompanhamento do cliente
+
+O detalhe também permite selecionar dívidas por mês/período, exportar PDF e gerar checkout Mercado Pago, com escolha de PIX/boleto/cartão pelo cliente. A cobrança financeira só nasce no webhook após a escolha. O PDF também oferece PIX manual com a chave das configurações, sem baixa automática. Esse fluxo exige as migrations `20261222010000_cobranca_cliente_periodo` e `20261222020000_checkout_cliente_pix_manual`, e cliente Prisma atualizado. Para instalar em outro ambiente aprovado, revise as migrations pendentes, aplique `npx prisma migrate deploy` e execute `npx prisma generate`. Não há variáveis ou dependências novas. Regras e contrato em [app/services/clientes/README.md](app/services/clientes/README.md#cobrança-por-período).
+
+A listagem desktop aceita `sortBy=score&order=asc|desc` em `/clientes/getDataTable`, com ranking global dos clientes filtrados antes da paginação e desempate por ID crescente.
+
+As listagens de clientes (desktop/mobile) e `/clientes/:id/estatisticas` incluem score financeiro interno de 0 a 100. O detalhe também fornece saldos a receber/a pagar no mês, evolução por vencimento e pagamento nos últimos seis meses e próximos vencimentos. O cálculo considera pontualidade, proporção do saldo vencido, dias e constância dos atrasos; clientes sem histórico recebem 50 com indicação própria. Não exige migration nem variáveis novas. Fórmula, faixas, contratos e testes em [app/services/clientes/README.md](app/services/clientes/README.md).
+
 ## App API · integrações externas
 
 Ative o app gratuito **API** na App Store. Administradores (`root` e `admin`) de contas ativas gerenciam tokens em **API**, na rota do frontend `/integracoes/api`. Sessões de suporte não podem gerenciar credenciais. Na criação, informe nome, início opcional, validade obrigatória e as permissões desejadas de produtos/estoque, vendas, financeiro, serviços e ordens de serviço (listadas no Scalar e na tela de criação do token). Nenhuma permissão é implícita. O segredo aleatório `gf_…` aparece uma única vez; o banco guarda apenas SHA-256 e prefixo de identificação. Não compartilhe nem coloque o segredo em aplicações frontend.

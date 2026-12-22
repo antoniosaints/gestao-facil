@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: Cobranças do cliente por período (API privada)
+  version: 1.0.0
+servers:
+  - url: /api
+security:
+  - bearerAuth: []
+paths:
+  /clientes/{id}/dividas-periodo:
+    parameters:
+      - $ref: '#/components/parameters/ClienteId'
+    get:
+      summary: Listar saldos a receber em aberto por vencimento
+      parameters:
+        - { name: inicio, in: query, required: true, schema: { type: string, format: date } }
+        - { name: fim, in: query, required: true, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 100000, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: search, in: query, schema: { type: string, maxLength: 200 } }
+      responses:
+        '200':
+          description: Página de parcelas da conta/cliente autenticados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, page, pageSize, totalPages]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Parcela' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  totalPages: { type: integer }
+        default: { $ref: '#/components/responses/Erro' }
+  /clientes/{id}/cobrancas-periodo:
+    parameters:
+      - $ref: '#/components/parameters/ClienteId'
+    post:
+      summary: Criar ou recuperar checkout da seleção sem cobrança financeira antecipada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Selecao'
+                - type: object
+                  required: [chave]
+                  properties:
+                    chave: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Link criado ou recuperado, total calculado no servidor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [selecaoChave, paymentLink, total, vencimento]
+                    properties:
+                      selecaoChave: { type: string }
+                      paymentLink: { type: string, format: uri }
+                      total: { type: number }
+                      vencimento: { type: string, format: date-time }
+        default: { $ref: '#/components/responses/Erro' }
+  /clientes/{id}/dividas-periodo/pdf:
+    parameters:
+      - $ref: '#/components/parameters/ClienteId'
+    post:
+      summary: Exportar demonstrativo das parcelas ainda abertas na seleção
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Selecao'
+                - type: object
+                  properties:
+                    cobrancaId: { type: integer, minimum: 1, description: Inclui link e QR somente se corresponder exatamente à seleção atual. }
+                    selecaoChave: { type: string, maxLength: 191, description: Inclui o checkout da seleção vigente da conta autenticada. }
+                    incluirPixManual: { type: boolean, default: false, description: Substitui checkout por PIX manual com a chave salva na conta. }
+                    chavePixEsperada: { type: string, description: Chave salva conferida na interface; obrigatória para PIX manual e nunca usada como substituta da configuração. }
+      responses:
+        '200':
+          description: Demonstrativo A4 paginado
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Erro' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    ClienteId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  responses:
+    Erro:
+      description: '401 sem sessão; 403 acesso/app/configuração; 404 cliente; 409 conflito; 422 entrada; 502 gateway; 500 inesperado.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer }
+              title: { type: string }
+              message: { type: string }
+              data: { nullable: true }
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  details: { type: object }
+  schemas:
+    Selecao:
+      type: object
+      required: [inicio, fim, parcelaIds]
+      properties:
+        inicio: { type: string, format: date, description: 'Dia civil em Brasília, inclusivo.' }
+        fim: { type: string, format: date, description: 'Dia civil inclusivo, igual ou posterior ao início.' }
+        parcelaIds:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: integer, minimum: 1 }
+    Parcela:
+      type: object
+      required: [id, Uid, numero, valor, vencimento, lancamento]
+      properties:
+        id: { type: integer }
+        Uid: { type: string }
+        numero: { type: integer }
+        descricao: { type: string, nullable: true }
+        valor: { type: number, description: Saldo ainda devido em reais. }
+        vencimento: { type: string, format: date-time }
+        lancamento:
+          type: object
+          properties:
+            id: { type: integer }
+            Uid: { type: string }
+            descricao: { type: string }

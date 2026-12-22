@@ -36,6 +36,8 @@ import { assertOperationalChargeOriginBelongsToAccount } from "../../services/fi
 import { applyReservationPaymentEvent } from "../../services/reservas/reservaService";
 import { applyRestaurantPaymentEvent } from "../../services/restaurante/payment";
 import { sendRestaurantPublicOrderUpdate, sendRestaurantUpdate } from "../../hooks/restaurante/socket";
+import { aplicarPagamentoSelecao } from '../../services/clientes/clienteCobrancaPagamento';
+import { registrarEscolhaCheckout, metodoCheckout } from '../../services/clientes/clienteCheckoutPagamento';
 
 export async function getPaymentMercadoPago(req: Request, res: Response) {
   try {
@@ -238,6 +240,17 @@ export async function webhookMercadoPagoCobrancas(
       return res.sendStatus(204);
     }
 
+    if(reference.kind==='link' && reference.chargeUid.startsWith('CCL_')){
+      await prisma.$transaction(async tx=>{
+        const chargeId=await registrarEscolhaCheckout(tx,resolvedTenantId,reference.chargeUid,{...payment,id:paymentId});
+        const lancamentos=await aplicarPagamentoSelecao(tx,resolvedTenantId,chargeId,{id:paymentId,status:payment.status==='rejected'?'cancelled':payment.status,transaction_amount:payment.transaction_amount,currency_id:payment.currency_id},metodoCheckout(payment.payment_type_id));
+        for(const id of lancamentos)await processarPosPagamentoRecorrencia(tx,id);
+      },{isolationLevel:'ReadCommitted',timeout:60000});
+      await atualizarStatusLancamentos(resolvedTenantId);
+      sendFinanceiroUpdated(resolvedTenantId,{reason:'cliente-checkout-pagamento'});
+      return res.sendStatus(200);
+    }
+
     let cobranca = await prisma.cobrancasFinanceiras.findFirst({
       include: { cobrancasOnAgendamentos: true },
       where: {
@@ -261,6 +274,19 @@ export async function webhookMercadoPagoCobrancas(
     }
 
     if (!cobranca) return res.sendStatus(204);
+    if (cobranca.Uid.startsWith('CCP_')) {
+      const cobrancaId = cobranca.id;
+      await prisma.$transaction(async tx => {
+        const lancamentos = await aplicarPagamentoSelecao(tx, resolvedTenantId, cobrancaId, {
+          id: paymentId, status: payment.status, transaction_amount: payment.transaction_amount,
+          currency_id: payment.currency_id,
+        }, 'PIX');
+        for (const id of lancamentos) await processarPosPagamentoRecorrencia(tx, id);
+      }, {isolationLevel:'ReadCommitted',timeout:15000});
+      await atualizarStatusLancamentos(resolvedTenantId);
+      sendFinanceiroUpdated(resolvedTenantId, {reason:'cliente-cobranca-liquidada',cobrancaId:cobranca.id});
+      return res.sendStatus(200);
+    }
     if (cobranca.idCobranca !== String(paymentId)) {
       cobranca = await prisma.cobrancasFinanceiras.update({ where: { id: cobranca.id }, data: { idCobranca: String(paymentId) }, include: { cobrancasOnAgendamentos: true } });
     }

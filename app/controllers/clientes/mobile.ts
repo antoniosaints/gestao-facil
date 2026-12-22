@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { prisma } from "../../utils/prisma";
 import { Prisma } from "../../../generated";
+import { scoresDaPagina } from "../../services/clientes/clienteScoreService";
 
 export const ListagemMobileClientes = async (req: Request, res: Response): Promise<any> => {
   const customData = getCustomRequest(req).customData;
@@ -38,8 +39,9 @@ export const ListagemMobileClientes = async (req: Request, res: Response): Promi
 
     const totalPages = Math.ceil(total / take);
 
+    const scores = await scoresDaPagina(customData.contaId, data);
     res.json({
-      data,
+      data: data.map(cliente => ({ ...cliente, score: scores.get(cliente.id) })),
       pagination: {
         total,
         page: Number(page),

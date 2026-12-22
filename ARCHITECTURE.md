@@ -49,6 +49,8 @@ Importante:
 - a separação existe, mas é pragmática e híbrida.
 
 ## Modelo de dados
+Cobranças consolidadas do cliente usam `CobrancaClienteSelecao` (UUID de idempotência e snapshot JSON) e `CobrancaClienteParcela` (valor reservado e identificação da baixa) vinculadas à cobrança existente. A intenção guarda a preferência do checkout sem criar cobrança financeira. Apenas o webhook, após a escolha do cliente, materializa a cobrança e seus vínculos, consulta o pagamento e liquida/estorna a seleção em transação `ReadCommitted`, com locks e confirmação de moeda/valor. O PDF usa o mesmo filtro de saldo, aceita PIX manual com chave salva e não cria lançamentos. Detalhes em `app/services/clientes/README.md`.
+
 O schema Prisma é grande e multi-tenant por `contaId`. Os domínios mais fortes hoje são:
 - contas, usuários e permissões;
 - produtos, estoque e vendas;

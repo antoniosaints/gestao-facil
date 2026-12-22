@@ -5,6 +5,7 @@ import { handleError } from "../../utils/handleError";
 import { parcelaDeContaContabilizada } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
 import { prisma } from "../../utils/prisma";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
+import { calcularScoreCliente, resumirFinanceiroCliente } from "../../services/clientes/clienteFinanceiroPolicy";
 
 export const getClienteStats = async (req: Request, res: Response): Promise<any> => {
     try {
@@ -16,7 +17,7 @@ export const getClienteStats = async (req: Request, res: Response): Promise<any>
         // Verificar se cliente existe
         const cliente = await prisma.clientesFornecedores.findUnique({
             where: { id: clienteId, contaId: contaId },
-            select: { id: true, Uid: true, nome: true, tipo: true, status: true, telefone: true, whastapp: true, documento: true, email: true, cidade: true, estado: true, createdAt: true }
+            select: { id: true, Uid: true, nome: true, tipo: true, status: true, telefone: true, whastapp: true, documento: true, email: true, cidade: true, estado: true, endereco: true, numero: true, bairro: true, cep: true, observacaos: true, createdAt: true }
         });
 
         if (!cliente) {
@@ -113,33 +114,24 @@ export const getClienteStats = async (req: Request, res: Response): Promise<any>
                 }
             },
             select: {
+                id: true,
                 valor: true,
                 valorPago: true,
                 pago: true,
+                vencimento: true,
+                dataPagamento: true,
                 lancamento: {
                     select: {
                         tipo: true,
+                        descricao: true,
                     }
                 }
             }
         });
 
-        const totalRecebido = parcelasFinanceiras
-            .filter(p => p.pago && p.lancamento.tipo === 'RECEITA')
-            .reduce((acc, p) => acc + Number(p.valorPago ?? p.valor), 0);
-
-        const totalPago = parcelasFinanceiras
-            .filter(p => p.pago && p.lancamento.tipo === 'DESPESA')
-            .reduce((acc, p) => acc + Number(p.valorPago ?? p.valor), 0);
-
-        const totalPendenteReceber = parcelasFinanceiras
-            .filter(p => !p.pago && p.lancamento.tipo === 'RECEITA')
-            .reduce((acc, p) => acc + Number(p.valor), 0);
-
-        const totalPendentePagar = parcelasFinanceiras
-            .filter(p => !p.pago && p.lancamento.tipo === 'DESPESA')
-            .reduce((acc, p) => acc + Number(p.valor), 0);
-
+        const agora = new Date();
+        const financeiro = resumirFinanceiroCliente(parcelasFinanceiras, agora);
+        const score = calcularScoreCliente(parcelasFinanceiras, agora);
 
         const whatsappAtivo = await contaHasActiveModule(contaId, "whatsapp");
         const [parametrosWhatsapp, instanciasWhatsapp] = await Promise.all([
@@ -149,6 +141,7 @@ export const getClienteStats = async (req: Request, res: Response): Promise<any>
         return ResponseHandler(res, "Estatísticas recuperadas com sucesso", {
             whatsapp: { ativo: whatsappAtivo, instanciaPadraoId: parametrosWhatsapp?.whatsappNotificacoesInstanciaId ?? null, instancias: instanciasWhatsapp },
             cliente,
+            score,
             vendas: {
                 total: totalVendas,
                 quantidade: qtdVendas,
@@ -162,12 +155,7 @@ export const getClienteStats = async (req: Request, res: Response): Promise<any>
                 total: totalOS,
                 quantidade: qtdOS
             },
-            financeiro: {
-                recebido: totalRecebido,
-                pago: totalPago,
-                pendenteReceber: totalPendenteReceber,
-                pendentePagar: totalPendentePagar
-            }
+            financeiro,
         });
 
     } catch (err: any) {

@@ -6,12 +6,16 @@ import { getCliente, saveCliente, deleteCliente } from "../../controllers/client
 import { ListagemMobileClientes } from "../../controllers/clientes/mobile";
 import { getClienteStats } from "../../controllers/clientes/estatisticas";
 import { getClienteOperationalDetails, sendClienteWhatsapp } from "../../controllers/clientes/detalhes";
+import { listarDividasPeriodo, criarLinkPeriodo, exportarDividasPeriodo } from '../../controllers/clientes/cobrancaPeriodo';
 
 const routerClientes = Router();
 
 routerClientes.get("/select2", authenticateJWT, select2Clientes);
 routerClientes.get("/mobile", authenticateJWT, ListagemMobileClientes);
 routerClientes.get("/getDataTable", authenticateJWT, tableClientes);
+routerClientes.get('/:id/dividas-periodo', authenticateJWT, listarDividasPeriodo);
+routerClientes.post('/:id/cobrancas-periodo', authenticateJWT, criarLinkPeriodo);
+routerClientes.post('/:id/dividas-periodo/pdf', authenticateJWT, exportarDividasPeriodo);
 routerClientes.get("/:id/detalhes-operacionais", authenticateJWT, getClienteOperationalDetails);
 routerClientes.post("/:id/whatsapp/enviar", authenticateJWT, sendClienteWhatsapp);
 routerClientes.get("/:id/estatisticas", authenticateJWT, getClienteStats);

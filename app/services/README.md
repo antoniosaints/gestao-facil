@@ -5,6 +5,16 @@
 Os serviços de `financeiro` usam `app/helpers/financialDate.ts` para operações de calendário em UTC-3. Normalize diretamente o valor recebido (inclusive `YYYY-MM-DD`) antes de calcular parcelas, recorrências, pagamentos, atrasos ou períodos. Evite passar dias civis por `new Date(valor)` ou usar `startOfDay` do fuso do processo: um lançamento noturno pode mudar de dia em um servidor UTC. A persistência mantém `Date`/ISO UTC com a meia-noite de Brasília representada por `03:00:00Z`; instantes técnicos e credenciais de gateway não são datas de negócio.
 
 
+## Exclusão de cobranças operacionais
+
+`financeiro/chargeDeletionPolicy.ts` permite excluir links de checkout Mercado Pago pendentes sem PIX copia e cola. Referências legadas `CCP_`/`CCL_` são reconhecidas mesmo sem `externalLink`, para limpar também os vínculos restritivos dos checkouts cuja URL não foi persistida. Preferências `collector-uuid` exigem URL. Um URL de PIX/boleto com ID de pagamento numérico não recebe essa exceção. Efetivadas permanecem bloqueadas inclusive para root; canceladas/estornadas e a exceção anterior de root para pendentes são preservadas.
+
+`financeiro/deleteOperationalCharge.ts` é chamado pelo endpoint autenticado existente `DELETE /api/lancamentos/cobrancas/deletar/:id`, sem corpo. Usa somente a conta e o usuário de `customData`, bloqueia a linha durante a transação e relê status e ID. Cobranças internas de plano/app e vínculos de parcelas já liquidadas são protegidos. Para links antigos, remove primeiro `CobrancaClienteSelecao` e `CobrancaClienteParcela` (relações restritivas), depois o registro local. Não exclui parcelas/lançamentos nem altera quitação. Usa campos já existentes na migração base desses vínculos; não exige a migração pendente de checkout/PIX manual.
+
+O contrato mantém `200 {message}` no sucesso, valida ID positivo (`400`), retorna `404` fora da conta/inexistente, `403` para acesso ou origem interna e `409` para status bloqueado, parcela liquidada ou registro alterado. Falhas passam por `handleError`; sucesso emite `financeiro:updated`. A operação não consulta, expira nem cancela checkout/pagamento no gateway. Se o link compartilhado for usado depois da exclusão, pode ser necessária conciliação manual; o frontend esclarece que a remoção é local.
+
+Testes sem banco/gateway: `node --import tsx --test app/services/financeiro/chargeDeletionPolicy.test.ts app/services/financeiro/deleteOperationalCharge.test.ts`.
+
 ## Papel da pasta
 `services` concentra integrações, enfileiramento e regras especializadas que precisam ser reaproveitadas fora de um único controller.
 

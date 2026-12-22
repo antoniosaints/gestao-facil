@@ -14,10 +14,7 @@ import {
   assertOperationalCharge,
   buildOperationalChargeWhere,
 } from "../../services/financeiro/chargeVisibilityService";
-import {
-  canDeleteOperationalCharge,
-  getOperationalChargeDeleteBlockedMessage,
-} from "../../services/financeiro/chargeDeletionPolicy";
+import { deleteOperationalCharge } from "../../services/financeiro/deleteOperationalCharge";
 export interface BodyCobranca {
   type: "PIX" | "BOLETO" | "LINK";
   value: number;
@@ -39,6 +36,16 @@ export const generateCobranca = async (
         .status(400)
         .json({ message: "Dados inválidos, informe o corpo da requisição." });
     const { type, value, gateway, vinculo } = req.body as BodyCobranca;
+
+    if (vinculo?.tipo === 'parcela') {
+      // Fluxos individuais não podem cobrar novamente uma parcela reservada pelo resumo do cliente.
+      const agrupada = await prisma.cobrancaClienteParcela.findFirst({where:{parcelaId:Number(vinculo.id),cobranca:{contaId:customData.contaId,status:{in:['PENDENTE','EFETIVADO']}}}}).catch(error => {
+        // Em instalações ainda sem esta migration não existem cobranças agrupadas.
+        if(error?.code === 'P2021') return null;
+        throw error;
+      });
+      if(agrupada) return res.status(409).json({message:'Esta parcela já pertence a uma cobrança do cliente. Consulte a aba Cobranças.'});
+    }
 
     // Uma venda faturada já teve o recebimento registrado; gerar cobrança nela
     // duplicaria o valor a receber.
@@ -248,46 +255,14 @@ export const deletarCobranca = async (
 ): Promise<any> => {
   try {
     const { id } = req.params;
-    if (!id)
+    if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)
       return res.status(400).json({ message: "Informe o ID da cobrança." });
     const customData = getCustomRequest(req).customData;
-    const cobranca = await prisma.cobrancasFinanceiras.findUniqueOrThrow({
-      where: { id: Number(id), contaId: customData.contaId },
-      include: {
-        moduloOnContaAtual: true,
-      },
-    });
-    if (!cobranca)
-      return res.status(400).json({ message: "Cobranca nao encontrada." });
-
-    const usuario = await prisma.usuarios.findUniqueOrThrow({
-      where: {
-        id: customData.userId,
-        contaId: customData.contaId,
-      },
-      select: {
-        permissao: true,
-      },
-    });
-    const isRoot = usuario.permissao === "root";
-
-    try {
-      assertOperationalCharge(cobranca);
-    } catch (error: any) {
-      return res.status(403).json({ message: error.message });
-    }
-    if (!canDeleteOperationalCharge(cobranca.status, isRoot))
-      return res
-        .status(400)
-        .json({
-          message: getOperationalChargeDeleteBlockedMessage(isRoot),
-        });
-    await prisma.cobrancasFinanceiras.delete({
-      where: { id: cobranca.id, contaId: customData.contaId },
-    });
+    await deleteOperationalCharge(prisma, customData.contaId, customData.userId, Number(id));
+    sendFinanceiroUpdated(customData.contaId, { reason: "cobranca-excluida", cobrancaId: Number(id) });
     return res.status(200).json({ message: "Cobranca deletada com sucesso." });
   } catch (error: any) {
-    return res.status(500).json({ message: error.message });
+    return handleError(res, error);
   }
 };
 export const cancelarMercadoPagoPagamento = async (

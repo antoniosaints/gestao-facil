@@ -3064,6 +3064,8 @@ model CobrancasFinanceiras {
   dataCadastro            DateTime                  @default(now())
   status                  StatusPagamento           @default(PENDENTE)
   observacao              String?
+  clienteSelecao           CobrancaClienteSelecao?
+  clienteParcelas          CobrancaClienteParcela[]
   lancamentoId            Int?
   LancamentoParcela       ParcelaFinanceiro?        @relation(fields: [lancamentoId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   vendaId                 Int?
@@ -3158,8 +3160,35 @@ model ParcelaFinanceiro {
   lancamentoId         Int
   lancamento           LancamentoFinanceiro   @relation(fields: [lancamentoId], references: [id], onDelete: Cascade)
   CobrancasFinanceiras CobrancasFinanceiras[]
+  cobrancasCliente     CobrancaClienteParcela[]
 
   @@index([lancamentoId, id])
+}
+
+model CobrancaClienteParcela {
+  cobrancaId  Int
+  parcelaId   Int
+  valor       Decimal
+  liquidadaEm DateTime?
+  cobranca    CobrancasFinanceiras @relation(fields: [cobrancaId], references: [id], onDelete: Restrict)
+  parcela     ParcelaFinanceiro   @relation(fields: [parcelaId], references: [id], onDelete: Restrict)
+
+  @@id([cobrancaId, parcelaId])
+  @@index([parcelaId])
+}
+
+model CobrancaClienteSelecao {
+  chave       String @id
+  dados       Json
+  contaId     Int @default(0)
+  clienteId   Int @default(0)
+  expiraEm    DateTime @default(now())
+  paymentLink String? @db.Text
+  preferenciaId String?
+  cobrancaId  Int? @unique
+  cobranca    CobrancasFinanceiras? @relation(fields: [cobrancaId], references: [id], onDelete: Restrict)
+
+  @@index([contaId, clienteId, expiraEm])
 }
 
 enum TipoLancamentoFinanceiro {
