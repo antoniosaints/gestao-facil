@@ -1,3 +1,4 @@
+import { listingOverviewController } from "../../controllers/listings/overview";
 import { getCategoriaDetalhes } from "../../controllers/financeiro/categoriaDetalhes";
 import { getCobrancaRapida, gerarPixInadimplencia, gerarPixManualInadimplencia } from "../../controllers/financeiro/inadimplenciaCobranca";
 import { routerPlanejamento } from './planejamento';
@@ -58,6 +59,7 @@ import multer from "multer";
 import { criarReceitaDespesa } from "../../controllers/financeiro/contrapartida";
 
 const routerLancamentos = Router();
+routerLancamentos.get("/indicadores/listagem", authenticateJWT, listingOverviewController("lancamentos"));
 routerLancamentos.use(routerPlanejamento);
 const upload = multer({ dest: "uploads/" });
 

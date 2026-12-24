@@ -109,14 +109,7 @@ export const getClienteOperationalDetails = async (req: Request, res: Response):
 
     const chargeClientWhere: Prisma.CobrancasFinanceirasWhereInput = {
       AND: [
-        buildOperationalChargeWhere(customData.contaId),
-        {
-          OR: [
-            { Venda: { clienteId } },
-            { LancamentoParcela: { lancamento: { clienteId } } },
-            { Ordemservico: { clienteId } },
-          ],
-        },
+        buildOperationalChargeWhere(customData.contaId, clienteId),
         ...(Object.keys(period).length ? [{ dataVencimento: period }] : []),
         ...(search
           ? [
@@ -143,6 +136,7 @@ export const getClienteOperationalDetails = async (req: Request, res: Response):
           take: limit,
           skip,
           include: {
+            Cliente: { select: { id: true, nome: true } },
             Venda: { select: { id: true, Uid: true, status: true, valor: true } },
             LancamentoParcela: {
               include: {

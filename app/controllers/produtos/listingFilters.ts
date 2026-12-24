@@ -1,7 +1,7 @@
 import type { Prisma } from "../../../generated";
 import { prisma } from "../../utils/prisma";
 
-export type ProdutoEstoqueBaixoFiltro = "TODOS" | "SIM" | "NAO";
+export type ProdutoEstoqueBaixoFiltro = "TODOS" | "SIM" | "NAO" | "BAIXO" | "ESGOTADO";
 export type ProdutoMaisVendasFiltro = "TODOS" | "SIM";
 
 export type ProdutoListingFilters = {
@@ -33,7 +33,20 @@ function parseOptionalStatus(value: unknown) {
 }
 
 function parseEstoqueBaixo(value: unknown): ProdutoEstoqueBaixoFiltro {
-  return value === "SIM" || value === "NAO" ? value : "TODOS";
+  return value === "SIM" || value === "NAO" || value === "BAIXO" || value === "ESGOTADO" ? value : "TODOS";
+}
+
+/** Mesmas condições dos indicadores; a consulta filtra antes da paginação. */
+function stockCondition(filter: ProdutoEstoqueBaixoFiltro): Prisma.ProdutoWhereInput | undefined {
+  if (filter === "BAIXO") return {
+    controlaEstoque: true,
+    estoque: { gt: 0, lte: prisma.produto.fields.minimo },
+  };
+  if (filter === "ESGOTADO") return {
+    controlaEstoque: true,
+    estoque: { lte: 0 },
+  };
+  return undefined;
 }
 
 function parseMaisVendas(value: unknown): ProdutoMaisVendasFiltro {
@@ -62,6 +75,9 @@ export function buildProdutoBaseWhere(contaId: number, filters: ProdutoListingFi
     where.categoriaId = filters.categoriaId;
   }
 
+  const stock = stockCondition(filters.estoqueBaixo);
+  if (stock) where.variantes = { some: { ...stock, contaId } };
+
   return where;
 }
 
@@ -79,6 +95,8 @@ export function buildProdutoVarianteWhere(contaId: number, filters: ProdutoListi
       categoriaId: filters.categoriaId,
     };
   }
+
+  Object.assign(where, stockCondition(filters.estoqueBaixo));
 
   return where;
 }

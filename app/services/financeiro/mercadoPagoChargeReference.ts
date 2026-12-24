@@ -10,6 +10,7 @@ export type MercadoPagoChargeKind = "pix" | "boleto" | "link";
 export interface MercadoPagoChargeReference {
   contaId: number;
   chargeUid: string;
+  clienteId?: number;
   kind: MercadoPagoChargeKind;
   origin?: {
     type: OperationalChargeOriginType;
@@ -34,6 +35,8 @@ export function buildMercadoPagoChargeReference(
     `cobranca:${reference.chargeUid}`,
     `tipo:${reference.kind}`,
   ];
+
+  if (reference.clienteId != null) parts.push(`cliente:${reference.clienteId}`);
 
   if (reference.origin) {
     parts.push(`origem:${reference.origin.type}`, `entidade:${reference.origin.id}`);
@@ -74,6 +77,10 @@ export function parseMercadoPagoChargeReference(
     return null;
   }
 
+  const clienteId = fields.has("cliente") ? Number(fields.get("cliente")) : undefined;
+  if (clienteId !== undefined && (!Number.isSafeInteger(clienteId) || clienteId <= 0)) return null;
+  const client = clienteId === undefined ? {} : { clienteId };
+
   const originType = fields.get("origem") as OperationalChargeOriginType | undefined;
   const originId = Number(fields.get("entidade"));
 
@@ -91,11 +98,12 @@ export function parseMercadoPagoChargeReference(
       contaId,
       chargeUid,
       kind,
+      ...client,
       origin: { type: originType, id: originId },
     };
   }
 
-  return { contaId, chargeUid, kind };
+  return { contaId, chargeUid, kind, ...client };
 }
 
 export function buildMercadoPagoOperationalWebhookUrl(
@@ -140,6 +148,7 @@ export function buildMercadoPagoLinkChargeData(
 
   return {
     contaId: reference.contaId,
+    clienteId: reference.clienteId ?? null,
     gateway: "mercadopago",
     valor: Number(payment.transaction_amount || 0),
     idCobranca: String(paymentId),

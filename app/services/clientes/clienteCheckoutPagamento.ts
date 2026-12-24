@@ -56,6 +56,7 @@ export async function registrarEscolhaCheckout(
   const charge = await tx.cobrancasFinanceiras.create({
     data: {
       contaId,
+      clienteId: selecao.clienteId,
       Uid: chargeUid,
       idCobranca: String(payment.id),
       valor: dados.total,

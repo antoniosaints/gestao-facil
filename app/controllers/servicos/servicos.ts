@@ -158,14 +158,7 @@ export const mobileServico = async (
   try {
     const model = prisma.servicos;
 
-    const where: Prisma.ServicosWhereInput = { contaId: customData.contaId };
-    if (search) {
-      where.OR = [
-        { Uid: { contains: search } },
-        { nome: { contains: search } },
-        { descricao: { contains: search } },
-      ];
-    }
+    const where = buildServiceWhere(customData.contaId, { search, status: req.query.status });
 
     const take = Number(limit);
     const skip = (Number(page) - 1) * take;

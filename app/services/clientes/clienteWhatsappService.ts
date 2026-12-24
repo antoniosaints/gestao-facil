@@ -38,6 +38,8 @@ function hasChargeClienteVinculo(
   if (!cobranca) return false;
 
   return (
+    cobranca.clienteId === clienteId ||
+    cobranca.clienteSelecao?.clienteId === clienteId ||
     cobranca.Venda?.clienteId === clienteId ||
     cobranca.LancamentoParcela?.lancamento?.clienteId === clienteId ||
     cobranca.Ordemservico?.clienteId === clienteId
@@ -51,6 +53,7 @@ async function getCobrancaForMessage(contaId: number, cobrancaId: number) {
       contaId,
     },
     include: {
+      clienteSelecao: { select: { clienteId: true } },
       Venda: {
         select: {
           id: true,

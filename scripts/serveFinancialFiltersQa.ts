@@ -49,7 +49,7 @@ async function finish() {
   try {
     await reference()
     await cleanup()
-    writeFileSync(resolve(output, 'cleanup.json'), JSON.stringify({ syntheticOnly: true, cleanupComplete: true, traffic }, null, 2))
+    writeFileSync(resolve(output, 'cleanup.json'), JSON.stringify({ syntheticOnly: true, tag, contaId, cleanupComplete: true, traffic }, null, 2))
     try { unlinkSync(controlFile) } catch {}
     await prisma.$disconnect()
     console.log('FINANCIAL_FILTERS_UI_QA_CLEANUP_COMPLETE')
@@ -60,12 +60,14 @@ async function main() {
   assert.equal(process.env.FINANCEIRO_QA_UI, '1', 'Opt-in: FINANCEIRO_QA_UI=1')
   const tenant = await prisma.contas.create({ data: { nome: tag, email, asaasCustomerId: tag, valor: 0, data: new Date(), vencimento: new Date('2099-12-31'), status: 'ATIVO' } })
   contaId = tenant.id
+  writeFileSync(resolve(output, 'cleanup.json'), JSON.stringify({ syntheticOnly: true, tag, contaId, cleanupComplete: false }))
   await prisma.parametrosConta.create({ data: { contaId, whatsappNotificacoesAtivo: false, financeiroVencimentosNotificacoesAtivo: false, eventoVendaConcluida: false, eventoEstoqueBaixo: false, eventoProdutoAlterado: false, eventoSangria: false } })
   const user = await prisma.usuarios.create({ data: { contaId, nome: 'Operador QA Filtros', email, senha: '!DISABLED-QA-NO-LOGIN', permissao: 'admin', status: 'ATIVO', pushReceiver: false, emailReceiver: false } })
   const a = await prisma.contasFinanceiro.create({ data: { contaId, nome: 'Banco Alfa QA' } })
   const b = await prisma.contasFinanceiro.create({ data: { contaId, nome: 'Banco Beta QA' } })
   const catA = await prisma.categoriaFinanceiro.create({ data: { contaId, nome: 'Operacional QA' } })
   const catB = await prisma.categoriaFinanceiro.create({ data: { contaId, nome: 'Serviços QA' } })
+  await prisma.categoriaFinanceiro.createMany({ data: Array.from({ length: 35 }, (_, index) => ({ contaId: contaId!, nome: `Categoria de teste ${String(index + 1).padStart(2, '0')} QA` })) })
   const clientA = await prisma.clientesFornecedores.create({ data: { contaId, nome: 'Cliente Alfa QA' } })
   const clientB = await prisma.clientesFornecedores.create({ data: { contaId, nome: 'Cliente Beta QA' } })
   const today = startOfDay(financialDateKey(new Date()))
@@ -92,8 +94,8 @@ async function main() {
       origemSistema: i % 7 === 0 ? 'ASSINATURA_PAGAR' : 'MANUAL',
       ...(recurring ? { recorrencia: { create: { contaId, valorParcela: total / parts, frequencia: 'MENSAL', dataInicio: current } } } : {}),
       parcelas: { create: Array.from({ length: parts }, (_, n) => ({ numero: partial && n === 0 && i % 2 === 0 ? 0 : n + 1, valor: total / parts,
-        vencimento: overdue && n === parts - 1 ? past : future, pago: paid || (partial && n === 0),
-        dataPagamento: paid || (partial && n === 0) ? today : null,
+        vencimento: new Date((overdue && n === parts - 1 ? past : future).getTime() + (overdue && n === parts - 1 ? -i : i) * 86400000), pago: paid || (partial && n === 0),
+        dataPagamento: paid || (partial && n === 0) ? new Date(today.getTime() - (i % 5) * 86400000) : null,
         ignorado: i % 11 === 0 && n === parts - 1,
         contaFinanceira: i % 10 === 0 ? (bank === a.id ? b.id : a.id) : null,
       })) },
@@ -102,7 +104,7 @@ async function main() {
   await reference()
   const token = JwtUtil.encode({ id: user.id, contaId, email, permissao: 'admin', tv: 0 }, 7200)
   app.use(express.json())
-  app.get('/qa/context', (_req, res) => { res.json({ token, user: { id: user.id, contaId, nome: user.nome, permissao: 'admin', superAdmin: false } }) })
+  app.get('/qa/context', (_req, res) => { res.json({ token, contas: [{ id: a.id, nome: a.nome }, { id: b.id, nome: b.nome }], user: { id: user.id, contaId, nome: user.nome, permissao: 'admin', superAdmin: false } }) })
   app.post('/qa/finish', (req, res) => {
     if (req.headers.authorization !== `Qa ${secret}`) return void res.sendStatus(403)
     res.json({ finishing: true }); setTimeout(() => void finish(), 50)
@@ -117,7 +119,7 @@ async function main() {
   app.get('/api/clientes/select2', select2Clientes)
   app.use((_req, res) => { res.json({ data: [], results: [] }) })
   const server = app.listen(4192, '127.0.0.1', () => {
-    writeFileSync(controlFile, JSON.stringify({ port: 4192, secret }), { mode: 0o600 })
+    writeFileSync(controlFile, JSON.stringify({ port: 4192, secret, tag, contaId }), { mode: 0o600 })
     console.log('FINANCIAL_FILTERS_UI_QA_READY http://127.0.0.1:4192')
   })
   server.on('error', error => { console.error(error.message); void finish() })

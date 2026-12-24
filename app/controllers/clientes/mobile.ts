@@ -1,13 +1,12 @@
 import { Request, Response } from "express";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { prisma } from "../../utils/prisma";
-import { Prisma } from "../../../generated";
+import { buildPeopleWhere } from "./queryFilters";
 import { scoresDaPagina } from "../../services/clientes/clienteScoreService";
 
 export const ListagemMobileClientes = async (req: Request, res: Response): Promise<any> => {
   const customData = getCustomRequest(req).customData;
   const {
-    search = undefined,
     limit = "10",
     page = "1",
   } = req.query as { search: string; limit: string; page: string };
@@ -15,14 +14,7 @@ export const ListagemMobileClientes = async (req: Request, res: Response): Promi
   try {
     const model = prisma.clientesFornecedores;
 
-    const where: Prisma.ClientesFornecedoresWhereInput = { contaId: customData.contaId };
-    if (search) {
-      where.OR = [
-        { nome: { contains: search } },
-        { documento: { contains: search } },
-        { Uid: { contains: search } },
-      ];
-    }
+    const where = buildPeopleWhere(customData.contaId, req.query, { includeDocument: true });
 
     const take = Number(limit);
     const skip = (Number(page) - 1) * take;

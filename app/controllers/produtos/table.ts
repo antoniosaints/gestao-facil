@@ -144,7 +144,7 @@ export const tableProdutos = async (req: Request, res: Response) => {
     }
 
     const needsInMemoryProcessing =
-      filters.estoqueBaixo !== "TODOS" || filters.maisVendas === "SIM" || sortBy === "maisVendas";
+      filters.estoqueBaixo === "SIM" || filters.estoqueBaixo === "NAO" || filters.maisVendas === "SIM" || sortBy === "maisVendas";
 
     if (!needsInMemoryProcessing) {
       const variantSortMap: Record<string, Prisma.ProdutoOrderByWithRelationInput> = {
@@ -246,7 +246,7 @@ export const tableProdutos = async (req: Request, res: Response) => {
   }
 
   const needsInMemoryProcessing =
-    filters.estoqueBaixo !== "TODOS" || filters.maisVendas === "SIM" || sortBy === "maisVendas";
+    filters.estoqueBaixo === "SIM" || filters.estoqueBaixo === "NAO" || filters.maisVendas === "SIM" || sortBy === "maisVendas";
 
   if (!needsInMemoryProcessing) {
     const total = await prisma.produtoBase.count({ where });

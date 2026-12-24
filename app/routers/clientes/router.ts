@@ -1,3 +1,4 @@
+import { listingOverviewController } from "../../controllers/listings/overview";
 import { Router } from "express";
 import { authenticateJWT } from "../../middlewares/auth";
 import { select2Clientes } from "../../controllers/clientes/hooks";
@@ -9,6 +10,8 @@ import { getClienteOperationalDetails, sendClienteWhatsapp } from "../../control
 import { listarDividasPeriodo, criarLinkPeriodo, exportarDividasPeriodo } from '../../controllers/clientes/cobrancaPeriodo';
 
 const routerClientes = Router();
+
+routerClientes.get("/indicadores/listagem", authenticateJWT, listingOverviewController("clientes"));
 
 routerClientes.get("/select2", authenticateJWT, select2Clientes);
 routerClientes.get("/mobile", authenticateJWT, ListagemMobileClientes);

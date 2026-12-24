@@ -1,3 +1,4 @@
+import { listingOverviewController } from "../../controllers/listings/overview";
 import { Router } from "express";
 import { authenticateJWT } from "../../middlewares/auth";
 import {
@@ -38,6 +39,7 @@ import {
 import { getResumoCaixas } from "../../controllers/vendas/caixasResumo";
 
 const routerVendas = Router();
+routerVendas.get("/indicadores/listagem", authenticateJWT, listingOverviewController("vendas"));
 
 routerVendas.get("/", authenticateJWT, tableVendas);
 routerVendas.get("/filtros/select2", authenticateJWT, select2FiltrosVendas);

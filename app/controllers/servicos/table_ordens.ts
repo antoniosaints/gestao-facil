@@ -1,3 +1,4 @@
+import { parseOrderStatus } from "./queryFilters";
 import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { clampPageSize, sanitizeSort } from "../../utils/pagination";
@@ -56,9 +57,8 @@ export const tableOrdensServico = async (req: Request, res: Response) => {
     ];
   }
 
-  if (req.query.status) {
-    where.status = req.query.status as StatusOrdemServico;
-  }
+  const status = parseOrderStatus(req.query.status);
+  if (status) where.status = status;
 
   if (req.query["periodo[inicio]"] && req.query["periodo[fim]"]) {
     where.data = {
@@ -107,6 +107,8 @@ export const ListagemMobileOrdens = async (
       contaId: customData.contaId,
       ...(positiveId(req.query.clienteId) ? { clienteId: positiveId(req.query.clienteId) } : {}),
     };
+    const status = parseOrderStatus(req.query.status);
+    if (status) where.status = status;
     if (search) {
       where.OR = [
         { descricao: { contains: search } },

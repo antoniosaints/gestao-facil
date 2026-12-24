@@ -25,6 +25,8 @@ export function buildOperationalChargeWhere(contaId: number, clienteId?: number)
   return {
     contaId,
     ...(clienteId ? { AND: [{ OR: [
+      { clienteId },
+      { clienteSelecao: { clienteId } },
       { Venda: { clienteId } },
       { LancamentoParcela: { lancamento: { clienteId } } },
       { Ordemservico: { clienteId } },

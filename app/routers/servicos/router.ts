@@ -1,3 +1,4 @@
+import { listingOverviewController } from "../../controllers/listings/overview";
 import { Router } from "express";
 import { authenticateJWT } from "../../middlewares/auth";
 import { deleteServico, getServico, getServicos, mobileServico, saveServico, tableServico } from "../../controllers/servicos/servicos";
@@ -9,6 +10,8 @@ import { getEventosCalendario, painelOrdensServico, resumoOrdensServico } from "
 import { resumoMensalOrdensServico } from "../../controllers/servicos/graficos/ordens";
 
 const routerServicos = Router();
+routerServicos.get("/indicadores/listagem", authenticateJWT, listingOverviewController("servicos"));
+routerServicos.get("/ordens/indicadores/listagem", authenticateJWT, listingOverviewController("ordens"));
 
 //API
 routerServicos.get("/", authenticateJWT, getServicos);

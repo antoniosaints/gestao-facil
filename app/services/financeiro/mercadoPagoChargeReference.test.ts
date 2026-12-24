@@ -127,3 +127,22 @@ test("preserva o vinculo do pedido de restaurante no Checkout Pro", () => {
   assert.equal(data.restaurantePedidoId, 456);
   assert.equal(data.contaId, 21);
 });
+
+test("preserva o cliente do link avulso até a criação da cobrança pelo webhook", () => {
+  const reference = { contaId: 9, chargeUid: "COB_CLIENTE28", kind: "link" as const, clienteId: 28 };
+  const parsed = parseMercadoPagoChargeReference(buildMercadoPagoChargeReference(reference));
+  assert.deepEqual(parsed, reference);
+  const data = buildMercadoPagoLinkChargeData(101, { transaction_amount: 150 }, parsed!);
+  assert.equal(data.clienteId, 28);
+  assert.equal(data.contaId, 9);
+  assert.equal(data.vendaId, null);
+  assert.equal(data.lancamentoId, null);
+});
+
+test("rejeita cliente inválido na referência e mantém links antigos sem cliente", () => {
+  for (const id of ["0", "-1", "abc", "1.5", "9007199254740992"]) {
+    assert.equal(parseMercadoPagoChargeReference(`conta:9|cobranca:COB_1|tipo:link|cliente:${id}`), null);
+  }
+  const reference = parseMercadoPagoChargeReference("conta:9|cobranca:COB_1|tipo:link")!;
+  assert.equal(buildMercadoPagoLinkChargeData(101, {}, reference).clienteId, null);
+});

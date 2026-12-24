@@ -12,6 +12,7 @@ export function buildLancamentoOrderBy(sortBy: unknown, direction: unknown): Pri
   const fields = ["id", "Uid", "tipo", "status", "descricao", "valorTotal", "dataLancamento", "categoriaId", "createdAt"];
   const field = typeof sortBy === "string" && fields.includes(sortBy) ? sortBy : "dataLancamento";
   const order = direction === "desc" ? "desc" : "asc";
+  if (field === "categoriaId") return [{ categoria: { nome: order } }, { id: order }];
   return field === "id" ? [{ id: order }] : [{ [field]: order }, { id: order }];
 }
 

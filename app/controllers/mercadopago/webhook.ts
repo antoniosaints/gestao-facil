@@ -267,6 +267,9 @@ export async function webhookMercadoPagoCobrancas(
         reference.origin,
       );
 
+      if (reference.clienteId && !await prisma.clientesFornecedores.findFirst({ where: { id: reference.clienteId, contaId: resolvedTenantId }, select: { id: true } })) {
+        throw new Error("Cliente da cobrança não encontrado nesta conta.");
+      }
       cobranca = await prisma.cobrancasFinanceiras.create({
         data: buildMercadoPagoLinkChargeData(paymentId, payment, reference),
         include: { cobrancasOnAgendamentos: true },

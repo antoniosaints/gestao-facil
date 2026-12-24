@@ -116,10 +116,11 @@ test("combina status, parcelas ignoradas, conta efetiva e demais filtros sem sob
 test("ordenação desempata com id e respeita a ordenação padrão solicitada pela tabela", async () => {
   const { buildLancamentoOrderBy } = await import("./tableFilters");
   assert.deepEqual(buildLancamentoOrderBy("id", "asc"), [{ id: "asc" }]);
-  for (const field of ["dataLancamento", "descricao", "tipo", "status", "valorTotal", "categoriaId", "createdAt", "Uid"]) {
+  for (const field of ["dataLancamento", "descricao", "tipo", "status", "valorTotal", "createdAt", "Uid"]) {
     for (const order of ["asc", "desc"]) {
       assert.deepEqual(buildLancamentoOrderBy(field, order), [{ [field]: order }, { id: order }]);
     }
   }
+  assert.deepEqual(buildLancamentoOrderBy("categoriaId", "desc"), [{ categoria: { nome: "desc" } }, { id: "desc" }]);
   assert.deepEqual(buildLancamentoOrderBy(["id"], {}), [{ dataLancamento: "asc" }, { id: "asc" }]);
 });

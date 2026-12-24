@@ -11,6 +11,7 @@ const lancamentoSelect = {
 
 /** Mesmos vínculos na tabela e nos cards; sem consultas por linha. */
 export const cobrancaOrigemInclude = {
+  Cliente: { select: { id: true, nome: true } },
   Venda: true,
   Ordemservico: true,
   LancamentoParcela: { include: { lancamento: { select: lancamentoSelect } } },

@@ -1190,6 +1190,7 @@ model ClientesFornecedores {
   WhatsAppConversas    WhatsAppConversa[]
   LojaClientes         LojaCliente[]
   LojaPedidos          LojaPedido[]
+  CobrancasFinanceiras CobrancasFinanceiras[]
   LembreteConfig       ClienteLembreteConfig?
   ReservasGerais       ReservaGeral[]
 
@@ -3064,6 +3065,8 @@ model CobrancasFinanceiras {
   dataCadastro            DateTime                  @default(now())
   status                  StatusPagamento           @default(PENDENTE)
   observacao              String?
+  clienteId               Int?
+  Cliente                 ClientesFornecedores?     @relation(fields: [clienteId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   clienteSelecao           CobrancaClienteSelecao?
   clienteParcelas          CobrancaClienteParcela[]
   lancamentoId            Int?
@@ -3085,6 +3088,7 @@ model CobrancasFinanceiras {
   restaurantePedidoId     Int?                      @unique
   RestaurantePedido       RestaurantePedido?        @relation(fields: [restaurantePedidoId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
+  @@index([contaId, clienteId])
   @@index([contaId, gateway, idCobranca])
   @@index([contaId, pedidoLojaId])
   @@index([contaId, reservaGeralId])

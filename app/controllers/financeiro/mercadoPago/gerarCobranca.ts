@@ -23,13 +23,16 @@ async function buscarClienteDaCobranca(
   clienteId: number | null | undefined,
 ) {
   if (clienteId == null) return null;
+  if (!Number.isSafeInteger(clienteId) || clienteId <= 0) throw new Error("Cliente inválido.");
 
-  return executor.clientesFornecedores.findFirst({
+  const cliente = await executor.clientesFornecedores.findFirst({
     where: {
       id: clienteId,
       contaId,
     },
   });
+  if (!cliente) throw new Error("Cliente não encontrado nesta conta.");
+  return cliente;
 }
 
 export interface GeneratedChargeResult {
@@ -117,6 +120,7 @@ async function criarRegistroCobranca(
         payload.observacao ||
         "Cobrança gerada pelo sistema - Gestão Fácil - ERP",
       contaId: parametros.contaId,
+      clienteId: body.clienteId ?? null,
     },
   });
 }
@@ -336,6 +340,7 @@ export const gerarCobrancaMercadoPagoPixPublico = async (
         status: "PENDENTE",
         observacao: "Cobrança gerada pelo sistema - Gestão Fácil - ERP",
         contaId: parametros.contaId,
+        clienteId: body.clienteId ?? null,
       },
     });
 
@@ -380,6 +385,7 @@ export const gerarCobrancaMercadoPagoPixPublico = async (
       status: "PENDENTE",
       observacao: "Cobrança gerada pelo sistema - Gestão Fácil - ERP",
       contaId: parametros.contaId,
+      clienteId: body.clienteId ?? null,
     },
   });
 
@@ -412,6 +418,7 @@ export const gerarCobrancaMercadoPagoLink = async (
     contaId: parametros.contaId,
     chargeUid: Uid,
     kind: "link" as const,
+    clienteId: cliente?.id,
     origin,
   };
   const link = await mp.preference.create({

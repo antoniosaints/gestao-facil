@@ -1,3 +1,4 @@
+import { parsePage } from "../../utils/pagination";
 import { includesSearchText } from '../../helpers/searchText'
 import { Request, Response } from "express";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
@@ -74,12 +75,10 @@ export const select2Categorias = async (
     }
 
     const termo = search?.trim().toLowerCase() || "";
-    const results = opcoes
-      .filter((categoria) => !termo || includesSearchText(categoria.caminho, termo))
-      .slice(0, 30)
-      .map(paraOpcao);
-
-    return res.json({ results });
+    const page = parsePage(req.query.page);
+    const matching = opcoes.filter((categoria) => !termo || includesSearchText(categoria.caminho, termo));
+    const results = matching.slice((page - 1) * 30, page * 30).map(paraOpcao);
+    return res.json({ results, hasMore: page * 30 < matching.length });
   } catch (error) {
     return res.json({ results: [] });
   }

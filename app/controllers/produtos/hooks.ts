@@ -11,8 +11,10 @@ const PRODUCT_FILTER_OPTIONS = {
     { id: "BLOQUEADO", label: "Bloqueado" },
   ],
   estoqueBaixo: [
-    { id: "SIM", label: "Somente estoque baixo" },
-    { id: "NAO", label: "Sem estoque baixo" },
+    { id: "SIM", label: "Estoque baixo ou esgotado" },
+    { id: "NAO", label: "Sem alerta de estoque" },
+    { id: "BAIXO", label: "Estoque baixo com saldo positivo" },
+    { id: "ESGOTADO", label: "Esgotados (saldo zero ou negativo)" },
   ],
   maisVendas: [{ id: "SIM", label: "Mais vendas" }],
 } as const;

@@ -24,14 +24,8 @@ export const ListagemMobileVendas = async (
 
     const advancedFilters: Prisma.VendasWhereInput[] = [];
 
-    if (status) {
-      if (status === 'FATURADO') {
-        where.faturado = true
-      }
-      if (status === 'PENDENTE') {
-        where.faturado = false
-        where.status = undefined
-      }
+    if (status && ['ORCAMENTO', 'FATURADO', 'ANDAMENTO', 'FINALIZADO', 'PENDENTE', 'CANCELADO'].includes(status)) {
+      where.status = status;
     }
 
     if (search) {

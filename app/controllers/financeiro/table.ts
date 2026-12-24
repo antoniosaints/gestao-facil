@@ -10,6 +10,7 @@ import {
 } from "./queryFilters";
 import { atualizarStatusLancamentos } from "./hooks";
 import { buildLancamentoOrderBy, buildLancamentoWhere } from "./tableFilters";
+import { isDerivedListingSort, rankedLancamentoPageIds } from "../../services/financeiro/lancamentoListingSort";
 import {
   getFinanceSummaryScope,
   summarizeMatchingParcels,
@@ -44,11 +45,16 @@ export const tableFinanceiro = async (
     customData.contaId,
     filters,
   );
+  const rankedIds = isDerivedListingSort(req.query.sortBy)
+    ? await rankedLancamentoPageIds(customData.contaId, where, {
+      field: req.query.sortBy, order: req.query.order, page, pageSize,
+    })
+    : null;
 
   const [total, data, contasForaDoResumo] = await Promise.all([
     prisma.lancamentoFinanceiro.count({ where }),
     prisma.lancamentoFinanceiro.findMany({
-      where,
+      where: rankedIds ? { AND: [where, { id: { in: rankedIds } }] } : where,
       include: {
         parcelas: {
           include: { cartaoVinculo: { include: cartaoVinculoInclude } },
@@ -68,7 +74,7 @@ export const tableFinanceiro = async (
         },
       },
       orderBy,
-      skip: (page - 1) * pageSize,
+      skip: rankedIds ? 0 : (page - 1) * pageSize,
       take: pageSize,
     }),
     summary
@@ -79,14 +85,16 @@ export const tableFinanceiro = async (
       : [],
   ]);
   const contasIgnoradas = new Set(contasForaDoResumo.map((conta) => conta.id));
+  const byId = new Map(data.map(row => [row.id, row]));
+  const orderedData = rankedIds ? rankedIds.flatMap(id => byId.has(id) ? [byId.get(id)!] : []) : data;
 
   res.json({
     data: summary
-      ? data.map((row) => ({
+      ? orderedData.map((row) => ({
           ...row,
           ...summarizeMatchingParcels(row.parcelas, summary, contasIgnoradas, row.contasFinanceiroId),
         }))
-      : data,
+      : orderedData,
     page,
     pageSize,
     total,

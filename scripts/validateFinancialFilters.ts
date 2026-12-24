@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { Request } from 'express'
 import type { Prisma } from '../generated'
+import { isDerivedListingSort, rankedLancamentoPageIds } from '../app/services/financeiro/lancamentoListingSort'
 import { prisma } from '../app/utils/prisma'
 import { startOfDay } from '../app/helpers/financialDate'
 import { buildLancamentoOrderBy, buildLancamentoWhere } from '../app/controllers/financeiro/tableFilters'
@@ -28,7 +29,7 @@ async function main() {
       const overdue = startOfDay('2026-12-13')
       const today = startOfDay('2026-12-14')
       const ids: Record<string, number> = {}
-      async function create(name: string, parts: { pago: boolean; vencimento?: Date; numero?: number; ignorado?: boolean; contaFinanceira?: number }[], extra: Partial<Prisma.LancamentoFinanceiroUncheckedCreateInput> = {}) {
+      async function create(name: string, parts: { pago: boolean; vencimento?: Date; numero?: number; ignorado?: boolean; contaFinanceira?: number; dataPagamento?: Date; valor?: number }[], extra: Partial<Prisma.LancamentoFinanceiroUncheckedCreateInput> = {}) {
         const row = await tx.lancamentoFinanceiro.create({ data: {
           contaId: tenant.id, descricao: name, Uid: name, categoriaId: categoria.id,
           tipo: 'RECEITA', formaPagamento: 'PIX', status: 'PAGO', // Propositalmente desatualizado.
@@ -80,18 +81,52 @@ async function main() {
       await check({ search: 'parcial', status: 'PENDENTE' }, ['parcial', 'parcialVencido'])
       await check({ search: 'Cliente QA' }, ['parcial'])
       await check({ origem: 'ASSINATURA_PAGAR' }, ['futuro'])
-      for (const field of ['id', 'dataLancamento', 'status', 'tipo', 'descricao', 'categoriaId', 'valorTotal', 'createdAt', 'Uid']) {
-        for (const direction of ['asc', 'desc']) {
-          const where = buildLancamentoWhere(tenant.id, parseFinanceiroFilters({ query: { status: 'PENDENTE' } } as unknown as Request))
-          const orderBy = buildLancamentoOrderBy(field, direction)
-          const expected = await tx.lancamentoFinanceiro.findMany({ where, orderBy, select: { id: true } })
-          const paged: number[] = []
-          for (let skip = 0; skip < expected.length; skip += 3) {
-            const rows = await tx.lancamentoFinanceiro.findMany({ where, orderBy, skip, take: 3, select: { id: true } })
-            paged.push(...rows.map(row => row.id))
+      // Valores denormalizados divergentes e datas distintas exercitam a mesma regra visível da tabela.
+      await create('pagoAnterior', [{ pago: true, vencimento: overdue, dataPagamento: overdue, valor: 25 }])
+      await create('pagoPosterior', [{ pago: true, vencimento: future, dataPagamento: future, valor: 70 }])
+      await tx.categoriaFinanceiro.update({ where: { id: categoria.id }, data: { nome: 'Zeta QA' } })
+      await tx.categoriaFinanceiro.update({ where: { id: outraCategoria.id }, data: { nome: 'Alfa QA' } })
+      for (const [index, id] of Object.values(ids).entries()) {
+        await tx.lancamentoFinanceiro.update({ where: { id }, data: { status: (['ATRASADO', 'PARCIAL', 'PAGO', 'PENDENTE'] as const)[index % 4] } })
+      }
+      const source = await tx.lancamentoFinanceiro.findMany({ where: { contaId: tenant.id }, include: { parcelas: true, categoria: true } })
+      function value(row: typeof source[number], field: string): number | string | null {
+        if (field === 'categoriaId') return row.categoria.nome
+        if (field === 'valorTotal') return row.parcelas.reduce((sum, p) => sum + Number(p.valor), 0)
+        if (field === 'vencimento' || field === 'quitacao') {
+          const schedule = row.parcelas.filter(p => p.numero !== 0)
+          const open = schedule.filter(p => !p.pago)
+          if (field === 'vencimento') {
+            const dates = (open.length ? open : schedule).map(p => p.vencimento.getTime())
+            return dates.length ? (open.length ? Math.min(...dates) : Math.max(...dates)) : null
           }
-          assert.deepEqual(paged, expected.map(row => row.id))
-          assert.equal(new Set(paged).size, pendentes.length)
+          if (open.length || !schedule.length) return null
+          const last = [...schedule].sort((a,b) => b.vencimento.getTime() - a.vencimento.getTime() || b.numero - a.numero)[0]
+          return last.dataPagamento?.getTime() ?? null
+        }
+        const v = row[field as keyof typeof row]
+        return v instanceof Date ? v.getTime() : v as number | string
+      }
+      for (const field of ['id', 'dataLancamento', 'status', 'tipo', 'descricao', 'categoriaId', 'valorTotal', 'createdAt', 'Uid', 'vencimento', 'quitacao']) {
+        for (const direction of ['asc', 'desc'] as const) {
+          const filters = parseFinanceiroFilters({ query: {} } as unknown as Request)
+          const where = buildLancamentoWhere(tenant.id, filters)
+          const sign = direction === 'desc' ? -1 : 1
+          const expected = [...source].sort((a,b) => {
+            const av = value(a, field), bv = value(b, field)
+            if (av == null || bv == null) return av == null && bv == null ? sign * (a.id-b.id) : av == null ? 1 : -1
+            return sign * ((typeof av === 'string' ? av.localeCompare(String(bv), 'pt-BR') : av - Number(bv)) || a.id-b.id)
+          }).map(row => row.id)
+          const paged: number[] = []
+          for (let page = 1; paged.length < expected.length; page++) {
+            const rows = isDerivedListingSort(field)
+              ? await rankedLancamentoPageIds(tenant.id, where, { field, order: direction, page, pageSize: 3 }, tx)
+              : (await tx.lancamentoFinanceiro.findMany({ where, orderBy: buildLancamentoOrderBy(field, direction), skip: (page-1)*3, take: 3, select: { id: true } })).map(row => row.id)
+            assert.ok(rows.length, `pagina vazia: ${field} ${direction}`)
+            paged.push(...rows)
+          }
+          assert.deepEqual(paged, expected, `${field} ${direction}`)
+          assert.equal(new Set(paged).size, source.length)
           assertions++
         }
       }
