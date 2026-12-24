@@ -240,7 +240,7 @@ export async function webhookMercadoPagoCobrancas(
       return res.sendStatus(204);
     }
 
-    if(reference.kind==='link' && reference.chargeUid.startsWith('CCL_')){
+    if((reference.kind==='link' || reference.kind==='pix') && reference.chargeUid.startsWith('CCL_')){
       await prisma.$transaction(async tx=>{
         const chargeId=await registrarEscolhaCheckout(tx,resolvedTenantId,reference.chargeUid,{...payment,id:paymentId});
         const lancamentos=await aplicarPagamentoSelecao(tx,resolvedTenantId,chargeId,{id:paymentId,status:payment.status==='rejected'?'cancelled':payment.status,transaction_amount:payment.transaction_amount,currency_id:payment.currency_id},metodoCheckout(payment.payment_type_id));

@@ -1,3 +1,4 @@
+import { cobrancaOrigemInclude, origensDaCobranca } from "../../services/financeiro/cobrancaOrigemService";
 import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
@@ -34,6 +35,7 @@ export const ListagemMobileCobrancas = async (req: Request, res: Response): Prom
 
     const [data, total] = await Promise.all([
       model.findMany({
+        include: cobrancaOrigemInclude,
         where,
         skip,
         take,
@@ -45,7 +47,7 @@ export const ListagemMobileCobrancas = async (req: Request, res: Response): Prom
     const totalPages = Math.ceil(total / take);
 
     res.json({
-      data,
+      data: data.map(row => ({ ...row, origens: origensDaCobranca(row) })),
       pagination: {
         total,
         page: Number(page),

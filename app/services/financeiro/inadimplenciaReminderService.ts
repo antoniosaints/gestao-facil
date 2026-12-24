@@ -1,3 +1,5 @@
+import { saldoParcela } from "../clientes/clienteCobrancaPolicy";
+import { resumoCobrancaCliente } from "./inadimplenciaCobrancaService";
 import { addDays, startOfDay } from '../../helpers/financialDate';
 
 import { Prisma } from "../../../generated/client";
@@ -65,10 +67,6 @@ function isUniqueConstraintError(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
-function decimalToNumber(value: unknown) {
-  return Number(value || 0);
-}
-
 function toConfigInput(row: {
   ativo: boolean;
   diasLembrete: Prisma.JsonValue;
@@ -90,6 +88,9 @@ function toConfigInput(row: {
 
 export function buildMensagemInadimplencia(args: {
   clienteNome: string;
+  cpfCliente?: string | null;
+  totalAtrasado?: number;
+  totalPago?: number;
   descricao: string;
   valor: number;
   valorParcela?: number;
@@ -102,6 +103,9 @@ export function buildMensagemInadimplencia(args: {
 }): string {
   const vars = {
     cliente: args.clienteNome,
+    cpfcliente: args.cpfCliente || "",
+    totalatrasado: formatCurrency(args.totalAtrasado ?? 0),
+    totalpago: formatCurrency(args.totalPago ?? 0),
     descricao: args.descricao,
     valor: formatCurrency(args.valor),
     valorparcela: formatCurrency(args.valorParcela ?? args.valor),
@@ -184,6 +188,7 @@ async function fetchPendingParcelas(today: Date) {
       id: true,
       numero: true,
       valor: true,
+      valorPago: true,
       vencimento: true,
       lancamento: {
         select: {
@@ -195,12 +200,13 @@ async function fetchPendingParcelas(today: Date) {
           cliente: {
             select: {
               nome: true,
+              documento: true,
               LembreteConfig: { select: CONFIG_SELECT },
             },
           },
           parcelas: {
             where: { pago: false, ignorado: false },
-            select: { valor: true },
+            select: { valor: true, valorPago: true },
           },
         },
       },
@@ -217,6 +223,7 @@ async function getReminderCandidates(today: Date): Promise<ReminderCandidate[]> 
   const contaDefaults = await getContaDefaults(contaIds);
 
   const candidates: ReminderCandidate[] = [];
+  const totaisClientes = new Map<string, Awaited<ReturnType<typeof resumoCobrancaCliente>>>();
 
   for (const parcela of parcelas) {
     const lancamento = parcela.lancamento;
@@ -241,11 +248,15 @@ async function getReminderCandidates(today: Date): Promise<ReminderCandidate[]> 
     const canais = getEnabledChannels(schedule.canais).filter(isChannelImplemented);
     if (!canais.length) continue;
 
+    const clienteKey = `${lancamento.contaId}:${lancamento.clienteId}`;
+    if (!totaisClientes.has(clienteKey)) totaisClientes.set(clienteKey, await resumoCobrancaCliente(lancamento.contaId, lancamento.clienteId));
     const mensagem = buildMensagemInadimplencia({
+      ...totaisClientes.get(clienteKey),
+      cpfCliente: lancamento.cliente.documento,
       clienteNome: lancamento.cliente.nome,
       descricao: lancamento.descricao,
-      valor: lancamento.parcelas.reduce((acc, p) => acc + decimalToNumber(p.valor), 0),
-      valorParcela: decimalToNumber(parcela.valor),
+      valor: lancamento.parcelas.reduce((acc, p) => acc + saldoParcela(p), 0),
+      valorParcela: saldoParcela(parcela),
       dueDate: parcela.vencimento,
       offset,
       parcelaNumero: parcela.numero,

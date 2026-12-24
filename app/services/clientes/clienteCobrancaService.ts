@@ -8,6 +8,7 @@ import {
   buildMercadoPagoOperationalWebhookUrl,
 } from "../financeiro/mercadoPagoChargeReference";
 import { env } from "../../utils/dotenv";
+import { registrarEscolhaCheckout } from "./clienteCheckoutPagamento";
 import {
   cobrancaError,
   conferirSelecao,
@@ -94,12 +95,12 @@ type Dependencies = {
   moduleActive?: (contaId: number, code: string) => Promise<boolean>;
   gateway?: (
     contaId: number,
-  ) => Promise<Pick<MercadoPagoService, "preference">>;
+  ) => Promise<Pick<MercadoPagoService, "preference"> & Partial<Pick<MercadoPagoService, "payment">>>;
 };
 export async function gerarLinkCobrancaCliente(
   contaId: number,
   clienteId: number,
-  input: SelecaoCliente & { chave: string },
+  input: SelecaoCliente & { chave: string; tipo?: "PIX" },
   dependencies: Dependencies = {},
 ) {
   const db = dependencies.db ?? prisma;
@@ -131,11 +132,13 @@ export async function gerarLinkCobrancaCliente(
     inicio: input.inicio,
     fim: input.fim,
     parcelaIds: input.parcelaIds,
+    ...(input.tipo ? { tipo: input.tipo } : {}),
   };
   const mesmaSelecao = (saved: any) =>
     saved?.clienteId === clienteId &&
     saved.inicio === input.inicio &&
     saved.fim === input.fim &&
+    (saved.tipo ?? "LINK") === (input.tipo ?? "LINK") &&
     JSON.stringify(saved.parcelaIds) === JSON.stringify(input.parcelaIds);
   const selecao = await db.$transaction(
     async (tx) => {
@@ -171,6 +174,12 @@ export async function gerarLinkCobrancaCliente(
         },
         select: { id: true },
       });
+      if (ativa && input.tipo === "PIX") {
+        const existente = await tx.cobrancaClienteSelecao.findFirst({
+          where: { contaId, clienteId, cobrancaId: ativa.id, expiraEm: { gt: new Date() } },
+        });
+        if (existente && mesmaSelecao(existente.dados)) return existente;
+      }
       if (ativa)
         throw cobrancaError(
           "Há parcelas com cobrança em aberto ou já paga. Consulte a aba Cobranças.",
@@ -219,6 +228,45 @@ export async function gerarLinkCobrancaCliente(
     { isolationLevel: "ReadCommitted", timeout: 15000 },
   );
   const snapshot = selecao.dados as any;
+  if (input.tipo === "PIX") {
+    const existente = selecao.cobrancaId ? await db.cobrancasFinanceiras.findFirst({
+      where: { id: selecao.cobrancaId, contaId, status: "PENDENTE", dataVencimento: { gt: new Date() } },
+    }) : null;
+    if (existente?.pixCopiaCola) return {
+      id: existente.id, selecaoChave: selecao.chave, paymentLink: existente.externalLink || "",
+      pixCopiaCola: existente.pixCopiaCola, total: Number(snapshot.total), vencimento: existente.dataVencimento,
+    };
+    if (selecao.cobrancaId || selecao.expiraEm <= new Date())
+      throw cobrancaError("O PIX já foi pago, cancelado ou venceu. Atualize a seleção.");
+    const atual = await carregarSelecao(contaId, clienteId, input, db);
+    if (atual.total !== Number(snapshot.total) || atual.parcelas.some(p =>
+      !snapshot.parcelas.some((saved: any) => saved.id === p.id && Number(saved.valor) === p.valor)))
+      throw cobrancaError("Os valores das parcelas mudaram. Atualize a seleção antes de gerar o PIX.");
+    const reference = { contaId, chargeUid: `CCL_${selecao.chave.split(":")[1]}`, kind: "pix" as const };
+    if (!mp.payment) throw cobrancaError("Gateway PIX indisponível.", 502);
+    const payerEmail = cliente.email?.trim() || (await db.parametrosConta.findUnique({
+      where: { contaId }, select: { emailAvisos: true },
+    }))?.emailAvisos?.trim();
+    if (!payerEmail) throw cobrancaError("Cadastre o e-mail do cliente ou o e-mail de avisos da conta para gerar o PIX.", 422);
+    const payment = await mp.payment.create({
+      requestOptions: { idempotencyKey: selecao.chave.split(":")[1] },
+      body: {
+        transaction_amount: Number(snapshot.total), payment_method_id: "pix",
+        description: `Cobrança de ${snapshot.parcelas.length} parcela(s) - ${cliente.nome}`.slice(0, 200),
+        payer: { email: payerEmail },
+        external_reference: buildMercadoPagoChargeReference(reference),
+        notification_url: buildMercadoPagoOperationalWebhookUrl(env.BASE_URL, reference),
+        date_of_expiration: selecao.expiraEm.toISOString(),
+      },
+    });
+    const pix = payment.point_of_interaction?.transaction_data;
+    if (!payment.id || !pix?.qr_code || ["rejected", "cancelled"].includes(payment.status || ""))
+      throw cobrancaError("O gateway não retornou um PIX válido. Repita a mesma tentativa.", 502, "gateway_charge_failed");
+    const id = await db.$transaction(tx => registrarEscolhaCheckout(tx, contaId, reference.chargeUid,
+      { ...payment, id: payment.id! }), { isolationLevel: "ReadCommitted", timeout: 15000 });
+    return { id, selecaoChave: selecao.chave, paymentLink: pix.ticket_url || "", pixCopiaCola: pix.qr_code,
+      total: Number(snapshot.total), vencimento: payment.date_of_expiration ? new Date(payment.date_of_expiration) : selecao.expiraEm };
+  }
   if (selecao.cobrancaId || selecao.expiraEm <= new Date())
     throw cobrancaError(
       "O link já foi utilizado ou venceu. Consulte a aba Cobranças.",

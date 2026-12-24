@@ -713,7 +713,6 @@ export const previewTransferirContaFinanceira = async (req: Request, res: Respon
 export const ajustarSaldoContaFinanceira = async (req: Request, res: Response): Promise<any> => {
     try {
         const { contaId } = getCustomRequest(req).customData;
-        await contaOperacional(prisma, contaId, Number(req.params.id));
         const contaFinanceiraId = Number(req.body?.contaFinanceiraId);
         const modo = req.body?.modo === "AJUSTE_INTERNO" ? "AJUSTE_INTERNO" : "LANCAR_FINANCEIRO";
         const saldoInformado = new Decimal(req.body?.saldoInformado || 0);
@@ -722,9 +721,11 @@ export const ajustarSaldoContaFinanceira = async (req: Request, res: Response): 
             ? req.body.descricao.trim()
             : "Ajuste manual de saldo";
 
-        if (!contaFinanceiraId || Number.isNaN(contaFinanceiraId)) {
+        if (!Number.isSafeInteger(contaFinanceiraId) || contaFinanceiraId <= 0) {
             return res.status(400).json({ message: "Informe a conta financeira." });
         }
+
+        await contaOperacional(prisma, contaId, contaFinanceiraId);
 
         if (saldoInformado.lt(0)) {
             return res.status(400).json({ message: "Informe um saldo válido para ajuste." });

@@ -1,3 +1,4 @@
+import { cobrancaOrigemInclude, origensDaCobranca } from "../../services/financeiro/cobrancaOrigemService";
 import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { clampPageSize, sanitizeSort } from "../../utils/pagination";
@@ -42,18 +43,14 @@ export const tableCobrancas = async (
         const total = await prisma.cobrancasFinanceiras.count({ where });
         const data = await prisma.cobrancasFinanceiras.findMany({
           where,
-          include: {
-            Venda: true,
-            LancamentoParcela: true,
-            Ordemservico: true,
-          },
+          include: cobrancaOrigemInclude,
           orderBy: [sanitizeSort(sortBy, order, { fallback: "dataVencimento" }), { id: "asc" }],
           skip: (page - 1) * pageSize,
           take: pageSize,
         });
       
         res.json({
-          data,
+          data: data.map(row => ({ ...row, origens: origensDaCobranca(row) })),
           page,
           pageSize,
           total,

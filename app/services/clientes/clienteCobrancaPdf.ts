@@ -23,11 +23,12 @@ type DadosPdf = {
   }[];
   paymentLink?: string;
   pixManual?: { chave: string; payload: string };
+  pixGateway?: string;
 };
 const money = (value: number) =>
   value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export async function gerarPdfDividasCliente(input: DadosPdf): Promise<Buffer> {
-  const qrTarget = input.pixManual?.payload || input.paymentLink;
+  const qrTarget = input.pixManual?.payload || input.pixGateway || input.paymentLink;
   const qr = qrTarget
     ? await QRCode.toBuffer(qrTarget, { width: 180, margin: 1 })
     : null;
@@ -171,7 +172,7 @@ export async function gerarPdfDividasCliente(input: DadosPdf): Promise<Buffer> {
       .text(
         input.pixManual
           ? "Pagamento por PIX manual"
-          : "Pague pelo Mercado Pago",
+          : input.pixGateway ? "Pagamento por PIX · Mercado Pago" : "Pague pelo Mercado Pago",
         left + 120,
         qy + 6,
         { width: 380 },
@@ -182,6 +183,7 @@ export async function gerarPdfDividasCliente(input: DadosPdf): Promise<Buffer> {
       .text(
         input.pixManual
           ? `Chave PIX: ${input.pixManual.chave}\nConfira o recebedor e o valor. Envie o comprovante para conferência manual.`
+          : input.pixGateway ? "Escaneie o QR Code no aplicativo do banco. Confira o recebedor e o valor antes de pagar. A confirmação será automática."
           : "Abra o checkout e escolha PIX, boleto ou outro meio disponível. Confira o recebedor e o valor antes de pagar.",
         left + 120,
         qy + 28,

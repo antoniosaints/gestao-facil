@@ -1,3 +1,4 @@
+import { positiveId } from "../../utils/positiveId";
 import { includesSearchText } from '../../helpers/searchText'
 import type { Request, Response } from "express";
 import { ReservaStatus } from "../../../generated";
@@ -298,6 +299,7 @@ export async function adminListBookings(req: Request, res: Response) {
       ? req.query.status as ReservaStatus
       : undefined;
     return res.json(await listReservations(getCustomRequest(req).customData.contaId, {
+      id: positiveId(req.query.id),
       search: req.query.search ? String(req.query.search) : undefined,
       status,
       serviceConfigId: req.query.serviceConfigId ? Number(req.query.serviceConfigId) : undefined,

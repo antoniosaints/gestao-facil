@@ -1,3 +1,5 @@
+import { getCategoriaDetalhes } from "../../controllers/financeiro/categoriaDetalhes";
+import { getCobrancaRapida, gerarPixInadimplencia, gerarPixManualInadimplencia } from "../../controllers/financeiro/inadimplenciaCobranca";
 import { routerPlanejamento } from './planejamento';
 import { Router } from "express";
 import { authenticateJWT } from "../../middlewares/auth";
@@ -102,6 +104,9 @@ routerLancamentos.post("/assinaturas-pagar/:id/efetivar-manual", authenticateJWT
 routerLancamentos.delete("/assinaturas-pagar/:id", authenticateJWT, deleteAssinaturaPagar);
 routerLancamentos.get("/dashboard/visao-geral", authenticateJWT, getDashboardFinanceiroVisaoGeral);
 // Inadimplência (registrado antes do "/:id" para não colidir com a rota curinga)
+routerLancamentos.get("/inadimplencia/lancamento/:id/cobranca", authenticateJWT, getCobrancaRapida);
+routerLancamentos.post("/inadimplencia/lancamento/:id/pix", authenticateJWT, gerarPixInadimplencia);
+routerLancamentos.post("/inadimplencia/lancamento/:id/pix-manual", authenticateJWT, gerarPixManualInadimplencia);
 routerLancamentos.get("/inadimplencia", authenticateJWT, getInadimplenciaLista);
 routerLancamentos.get("/inadimplencia/resumo", authenticateJWT, getInadimplenciaResumoController);
 routerLancamentos.get("/inadimplencia/config", authenticateJWT, getInadimplenciaConfigController);
@@ -144,6 +149,7 @@ routerLancamentos.get("/relatorios/totais", authenticateJWT, getLancamentosTotai
 // Categorias
 routerLancamentos.get("/categorias/arvore", authenticateJWT, getArvoreCategorias);
 routerLancamentos.get("/categorias/select2", authenticateJWT, select2Categorias);
+routerLancamentos.get("/categorias/:id/detalhes", authenticateJWT, getCategoriaDetalhes);
 routerLancamentos.post("/categorias/:id/mover", authenticateJWT, moverCategoria);
 routerLancamentos.delete("/categorias/:id", authenticateJWT, deleteCategoria);
 routerLancamentos.post("/categorias", authenticateJWT, saveCategoria);

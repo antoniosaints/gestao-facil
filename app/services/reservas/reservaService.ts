@@ -1561,6 +1561,7 @@ export async function getReservationsDashboard(contaId: number, startAt: Date, e
 export async function listReservations(
   contaId: number,
   query: {
+    id?: number;
     search?: string;
     status?: ReservaStatus;
     serviceConfigId?: number;
@@ -1575,6 +1576,7 @@ export async function listReservations(
   const limit = Math.min(100, Math.max(1, query.limit || 20));
   const where: Prisma.ReservaGeralWhereInput = {
     contaId,
+    ...(query.id ? { id: query.id } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.serviceConfigId ? { servicoConfigId: query.serviceConfigId } : {}),
     ...(query.resourceId ? { recursoId: query.resourceId } : {}),

@@ -109,6 +109,7 @@ export async function exportarDividasPeriodo(req: Request, res: Response) {
     const input = selecaoCobrancaSchema.parse(req.body);
     const { parcelas } = await carregarSelecao(contaId, clienteId, input);
     let paymentLink: string | undefined;
+    let pixGateway: string | undefined;
     const incluirPixManual = z
       .boolean()
       .default(false)
@@ -119,7 +120,7 @@ export async function exportarDividasPeriodo(req: Request, res: Response) {
         where: {
           id: cobrancaId,
           contaId,
-          Uid: { startsWith: "CCP_" },
+          OR: [{ Uid: { startsWith: "CCP_" } }, { Uid: { startsWith: "CCL_" } }],
           status: "PENDENTE",
         },
         include: { clienteParcelas: true },
@@ -127,7 +128,7 @@ export async function exportarDividasPeriodo(req: Request, res: Response) {
       if (
         !charge ||
         charge.dataVencimento <= new Date() ||
-        !charge.externalLink ||
+        (!charge.externalLink && !charge.pixCopiaCola) ||
         charge.clienteParcelas.length !== parcelas.length ||
         charge.clienteParcelas.some(
           (p) =>
@@ -141,7 +142,8 @@ export async function exportarDividasPeriodo(req: Request, res: Response) {
         throw cobrancaError(
           "O link não corresponde aos valores atuais da seleção. Exporte sem o link ou atualize a cobrança.",
         );
-      paymentLink = charge.externalLink;
+      paymentLink = charge.externalLink || undefined;
+      pixGateway = charge.pixCopiaCola || undefined;
     }
     if (!incluirPixManual && req.body.selecaoChave) {
       const chave = z.string().max(191).parse(req.body.selecaoChave);
@@ -195,6 +197,7 @@ export async function exportarDividasPeriodo(req: Request, res: Response) {
       ...input,
       parcelas,
       paymentLink,
+      pixGateway,
       pixManual,
     });
     res

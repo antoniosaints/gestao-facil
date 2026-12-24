@@ -159,3 +159,74 @@ test("app inativo impede gerar checkout sem reservar valores", async () => {
   await assert.rejects(gerarLinkCobrancaCliente(9, 28, input, f.deps));
   assert.equal(f.creates, 0);
 });
+
+function pixFixture() {
+  const f = fixture();
+  const payments: any[] = [];
+  const charges = new Map<number, any>();
+  const db = f.deps.db;
+  const findUnique = db.cobrancaClienteSelecao.findUnique;
+  db.cobrancaClienteSelecao.findFirst = async ({ where }: any) => {
+    const all = await db.cobrancaClienteSelecao.findMany({});
+    const s = where.chave ? await findUnique({ where }) : all.find((s: any) => s.cobrancaId === where.cobrancaId);
+    return s ? { ...s, cobranca: charges.get(s.cobrancaId) } : null;
+  };
+  db.cobrancasFinanceiras.findFirst = async ({ where }: any) => where.id ? charges.get(where.id) : null;
+  db.cobrancasFinanceiras.create = async ({ data }: any) => {
+    const charge = { id: 11, ...data };
+    charges.set(11, charge);
+    return charge;
+  };
+  f.deps.gateway = async () => ({
+    payment: { create: async (args: any) => {
+      payments.push(args);
+      return { id: 123, currency_id: "BRL", transaction_amount: 150, status: "pending",
+        date_of_expiration: new Date(Date.now() + 86400000).toISOString(),
+        point_of_interaction: { transaction_data: { qr_code: "pix-payload", ticket_url: "https://example.com/pix" } } };
+    } },
+  }) as any;
+  return { ...f, payments, charges };
+}
+
+test("gera PIX real para a seleção com total do servidor, vínculos e chave idempotente", async () => {
+  const f = pixFixture();
+  const result = await gerarLinkCobrancaCliente(9, 28, { ...input, tipo: "PIX" }, f.deps);
+  assert.equal(result.id, 11);
+  assert.equal(result.pixCopiaCola, "pix-payload");
+  assert.equal(f.payments[0].body.transaction_amount, 150);
+  assert.equal(f.payments[0].body.payment_method_id, "pix");
+  assert.equal(f.payments[0].requestOptions.idempotencyKey, input.chave);
+  assert.equal(f.payments[0].body.external_reference, `conta:9|cobranca:CCL_${input.chave}|tipo:pix`);
+  assert.equal(f.charges.get(11).status, "PENDENTE");
+  assert.deepEqual(f.charges.get(11).clienteParcelas.create, [{ parcelaId: 1, valor: 100 }, { parcelaId: 2, valor: 50 }]);
+  await gerarLinkCobrancaCliente(9, 28, { ...input, tipo: "PIX" }, f.deps);
+  assert.equal(f.payments.length, 1);
+});
+
+test("não converte uma reserva de checkout existente em PIX nem duplica a cobrança", async () => {
+  const f = fixture();
+  await gerarLinkCobrancaCliente(9, 28, input, f.deps);
+  await assert.rejects(gerarLinkCobrancaCliente(9, 28, { ...input, tipo: "PIX" }, f.deps));
+});
+
+test("PIX não é criado se o saldo mudou após reservar a seleção", async () => {
+  const f = pixFixture();
+  let reads = 0;
+  const find = f.deps.db.parcelaFinanceiro.findMany;
+  f.deps.db.parcelaFinanceiro.findMany = async (args: any) => {
+    const rows = await find(args);
+    return ++reads > 1 ? rows.map((p: any) => ({ ...p, valorPago: 20 })) : rows;
+  };
+  await assert.rejects(gerarLinkCobrancaCliente(9, 28, { ...input, tipo: "PIX" }, f.deps), /valores.*mudaram/);
+  assert.equal(f.payments.length, 0);
+});
+
+test("recupera o PIX ativo da mesma seleção ao reabrir, sem criar outro pagamento", async () => {
+  const f = pixFixture();
+  const first = await gerarLinkCobrancaCliente(9, 28, { ...input, tipo: "PIX" }, f.deps);
+  f.deps.db.cobrancasFinanceiras.findFirst = async ({ where }: any) => where.id ? f.charges.get(where.id) : { id: 11 };
+  const recovered = await gerarLinkCobrancaCliente(9, 28, { ...input, tipo: "PIX", chave: "ccbab29b-1e24-40d5-b399-e5cdf79f2f73" }, f.deps);
+  assert.equal(recovered.id, first.id);
+  assert.equal(recovered.pixCopiaCola, first.pixCopiaCola);
+  assert.equal(f.payments.length, 1);
+});

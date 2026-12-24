@@ -1,3 +1,5 @@
+import { saldoParcela } from "../../services/clientes/clienteCobrancaPolicy";
+import { resumoCobrancaCliente } from "../../services/financeiro/inadimplenciaCobrancaService";
 import { Request, Response } from "express";
 import { z } from "zod";
 
@@ -253,7 +255,7 @@ export async function enviarLembreteAgora(req: Request, res: Response): Promise<
     }
 
     const lancamento = await prisma.lancamentoFinanceiro.findFirst({
-      where: { id: lancamentoId, contaId, tipo: "RECEITA", clienteId: { not: null } },
+      where: { id: lancamentoId, contaId, tipo: "RECEITA", ignorado: false, clienteId: { not: null } },
       select: {
         clienteId: true,
         notificarClienteVencimento: true,
@@ -261,13 +263,14 @@ export async function enviarLembreteAgora(req: Request, res: Response): Promise<
         cliente: {
           select: {
             nome: true,
+            documento: true,
             LembreteConfig: { select: CONFIG_SELECT },
           },
         },
         lembreteCliente: { select: CONFIG_SELECT },
         parcelas: {
-          where: { pago: false },
-          select: { id: true, valor: true, vencimento: true, numero: true },
+          where: { pago: false, ignorado: false },
+          select: { id: true, valor: true, valorPago: true, vencimento: true, numero: true },
           orderBy: { vencimento: "asc" },
         },
       },
@@ -287,6 +290,7 @@ export async function enviarLembreteAgora(req: Request, res: Response): Promise<
       return res.status(400).json({ message: "A parcela selecionada não está pendente neste lançamento." });
     }
 
+    const totais = await resumoCobrancaCliente(contaId, lancamento.clienteId);
     const mensagemCustom = parsed.data.mensagem?.trim();
     const parametros = await prisma.parametrosConta.findUnique({
       where: { contaId },
@@ -298,12 +302,15 @@ export async function enviarLembreteAgora(req: Request, res: Response): Promise<
 
     if (mensagemCustom) {
       const proxima = parcelaSelecionada;
-      const valorPendente = lancamento.parcelas.reduce((acc, p) => acc + Number(p.valor || 0), 0);
+      const valorPendente = lancamento.parcelas.reduce((acc, p) => acc + saldoParcela(p), 0);
       const mensagem = applyMensagemTemplate(mensagemCustom, {
         cliente: lancamento.cliente?.nome || "",
+        cpfcliente: lancamento.cliente?.documento || "",
+        totalatrasado: formatCurrency(totais.totalAtrasado),
+        totalpago: formatCurrency(totais.totalPago),
         descricao: lancamento.descricao,
         valor: formatCurrency(valorPendente),
-        valorparcela: formatCurrency(Number(proxima.valor || 0)),
+        valorparcela: formatCurrency(saldoParcela(proxima)),
         vencimento: formatDateToPtBR(proxima.vencimento),
         parcela: String(proxima.numero),
         totalparcelas: String(lancamento.parcelas.length),
@@ -312,7 +319,7 @@ export async function enviarLembreteAgora(req: Request, res: Response): Promise<
       await enqueueWhatsAppClientMessage(contaId, lancamento.clienteId, mensagem);
     } else {
       const proxima = parcelaSelecionada;
-      const valorPendente = lancamento.parcelas.reduce((acc, p) => acc + Number(p.valor || 0), 0);
+      const valorPendente = lancamento.parcelas.reduce((acc, p) => acc + saldoParcela(p), 0);
       const schedule = resolveLembreteSchedule({
         override: toConfigInput(lancamento.lembreteCliente),
         clienteConfig: toConfigInput(lancamento.cliente?.LembreteConfig),
@@ -321,10 +328,12 @@ export async function enviarLembreteAgora(req: Request, res: Response): Promise<
       });
 
       const mensagem = buildMensagemInadimplencia({
+        ...totais,
+        cpfCliente: lancamento.cliente?.documento,
         clienteNome: lancamento.cliente?.nome || "",
         descricao: lancamento.descricao,
         valor: valorPendente,
-        valorParcela: Number(proxima.valor || 0),
+        valorParcela: saldoParcela(proxima),
         dueDate: proxima.vencimento,
         offset: computeDueOffset(proxima.vencimento),
         parcelaNumero: proxima.numero,

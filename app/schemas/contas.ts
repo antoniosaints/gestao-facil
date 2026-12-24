@@ -221,6 +221,7 @@ export const updateParametrosContaSchema = z.object(
         fonte: z.string().max(40).optional().nullable(),
         tamanhoFonte: z.enum(["100%", "112.5%", "125%", "137.5%"]).optional().nullable(),
         bordaBadgeCell: z.boolean().optional().nullable(),
+        baixaCor: z.boolean().optional().nullable(),
       })
       .optional()
       .nullable(),

@@ -192,6 +192,9 @@ export type ReminderTemplateVars = {
   parcela: string;
   totalparcelas: string;
   situacao: string;
+  totalatrasado?: string;
+  totalpago?: string;
+  cpfcliente?: string;
 };
 
 /**
@@ -203,7 +206,7 @@ export type ReminderTemplateVars = {
 export function applyMensagemTemplate(template: string, vars: ReminderTemplateVars): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => {
     const normalized = key.toLowerCase() as keyof ReminderTemplateVars;
-    return normalized in vars ? vars[normalized] : match;
+    return Object.prototype.hasOwnProperty.call(vars, normalized) ? (vars[normalized] ?? "") : match;
   });
 }
 

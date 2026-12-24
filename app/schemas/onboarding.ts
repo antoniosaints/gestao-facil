@@ -16,6 +16,7 @@ export const onboardingThemeSchema = z.object({
   radius: z.enum(["0rem", "0.375rem", "0.5rem", "0.75rem", "1rem", "1.5rem"]),
   fonte: z.enum(fonts), tamanhoFonte: z.enum(["100%", "112.5%", "125%", "137.5%"]),
   bordaBadgeCell: z.boolean(),
+  baixaCor: z.boolean().optional(),
 }).strict();
 const modules = z.array(z.string().min(1).max(80)).max(30).transform(v => [...new Set(v)]);
 const menus = z.array(z.enum([...MAIN_VISIBLE_MENU_KEYS, ...KNOWN_SUBMENU_KEYS])).max(120).transform(v => [...new Set(v)]);
