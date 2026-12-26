@@ -18,7 +18,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
   let missing = false;
   let root = false;
   let count = 1;
-  let selecaoVinculada = /^CC[PL]_/.test(charge.idCobranca);
+  let selecaoVinculada = true;
   let parcelaVinculada = selecaoVinculada;
   const db: any = {
     $transaction: async (fn: any) => fn(db),
@@ -138,10 +138,39 @@ test("returns not found for a charge outside the tenant", async () => {
   await assert.rejects(deleteOperationalCharge(f.db, 9, 3, 7), { status: 404 });
   assert.deepEqual(f.calls, ["lock"]);
 });
-test("preserves deletion of canceled regular charges without querying checkout relations", async () => {
+test("clears restrictive relations of canceled numeric payments before deleting", async () => {
   const f = fixture({ status: "CANCELADO", idCobranca: "13556261357" });
   await deleteOperationalCharge(f.db, 9, 3, 7);
-  assert.deepEqual(f.calls, ["lock", "delete"]);
+  assert.deepEqual(f.calls, ["lock", "selecao", "parcelas-vinculo", "delete"]);
+});
+
+test("clears relations of refunded numeric payments even without a checkout URL", async () => {
+  const f = fixture({
+    status: "ESTORNADO",
+    idCobranca: "197585673878",
+    externalLink: null,
+  });
+  await deleteOperationalCharge(f.db, 9, 3, 7);
+  assert.deepEqual(f.calls, ["lock", "selecao", "parcelas-vinculo", "delete"]);
+});
+
+test("protects settled installment relations also for canceled or refunded payments", async () => {
+  for (const status of ["CANCELADO", "ESTORNADO"]) {
+    const f = fixture({ status, idCobranca: "197585673878" });
+    f.setLiquidada();
+    await assert.rejects(deleteOperationalCharge(f.db, 9, 3, 7), {
+      status: 409,
+      code: "charge_already_settled",
+    });
+    assert.deepEqual(f.calls, ["lock"]);
+  }
+});
+
+test("retains the existing root exception for pending numeric payments with restrictive relations", async () => {
+  const f = fixture({ status: "PENDENTE", idCobranca: "197585673878" });
+  f.setRoot();
+  await deleteOperationalCharge(f.db, 9, 3, 7);
+  assert.deepEqual(f.calls, ["lock", "selecao", "parcelas-vinculo", "delete"]);
 });
 test("does not report success when the guarded delete finds a changed record", async () => {
   const f = fixture();

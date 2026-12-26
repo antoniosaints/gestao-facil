@@ -3,7 +3,6 @@ import { assertOperationalCharge } from "./chargeVisibilityService";
 import {
   canDeleteOperationalCharge,
   getOperationalChargeDeleteBlockedMessage,
-  isCheckoutLinkCharge,
 } from "./chargeDeletionPolicy";
 
 function failure(status: number, code: string, message: string): never {
@@ -33,7 +32,7 @@ export async function deleteOperationalCharge(
 ) {
   await db.$transaction(
     async (tx) => {
-      // Mesmo lock usado pela conciliação dos links antigos CCP_.
+      // Mesmo lock usado pela conciliação das cobranças vinculadas a parcelas.
       await tx.$queryRaw(
         Prisma.sql`SELECT id FROM CobrancasFinanceiras WHERE id=${id} AND contaId=${contaId} FOR UPDATE`,
       );
@@ -61,25 +60,24 @@ export async function deleteOperationalCharge(
           getOperationalChargeDeleteBlockedMessage(isRoot),
         );
       }
-      if (isCheckoutLinkCharge(charge)) {
-        const liquidada = await tx.cobrancaClienteParcela.findFirst({
-          where: { cobrancaId: id, liquidadaEm: { not: null } },
-          select: { parcelaId: true },
-        });
-        if (liquidada)
-          failure(
-            409,
-            "charge_already_settled",
-            "Este link já possui parcelas liquidadas e não pode ser excluído.",
-          );
-        // As duas relações são restritivas. Remover só reservas, sem alterar as parcelas.
-        await tx.cobrancaClienteSelecao.deleteMany({
-          where: { cobrancaId: id },
-        });
-        await tx.cobrancaClienteParcela.deleteMany({
-          where: { cobrancaId: id },
-        });
-      }
+      const liquidada = await tx.cobrancaClienteParcela.findFirst({
+        where: { cobrancaId: id, liquidadaEm: { not: null } },
+        select: { parcelaId: true },
+      });
+      if (liquidada)
+        failure(
+          409,
+          "charge_already_settled",
+          "Esta cobrança já possui parcelas liquidadas e não pode ser excluída.",
+        );
+      // Toda cobrança elegível pode possuir esses vínculos, inclusive pagamentos cancelados.
+      // Remover só reservas/relações; não alterar os lançamentos nem as parcelas financeiras.
+      await tx.cobrancaClienteSelecao.deleteMany({
+        where: { cobrancaId: id },
+      });
+      await tx.cobrancaClienteParcela.deleteMany({
+        where: { cobrancaId: id },
+      });
       const deleted = await tx.cobrancasFinanceiras.deleteMany({
         where: {
           id,
