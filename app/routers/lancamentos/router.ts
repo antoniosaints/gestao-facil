@@ -10,6 +10,7 @@ import { sendFinanceiroUpdated } from "../../hooks/financeiro/socket";
 import { prisma } from "../../utils/prisma";
 import { adicionarParcela, atualizarIgnoradoLancamento, atualizarIgnoradoMultiplasParcelas, atualizarIgnoradoParcela, atualizarLancamentosEmMassa, converterTipoLancamento, criarLancamento, deletarLancamento, deletarMultiplasParcelas, deletarParcela, estornarMultiplasParcelas, estornarParcela, gerarReciboPdf, getLacamento, getLancamentosMensal, listarParcelas, pagarMultiplasParcelas, pagarParcela, updateLancamentoBasico, updateLancamentoNotificacaoClienteVencimento, updateLancamentoNotificacaoVencimento, updateParcela } from "../../controllers/financeiro/gerenciar";
 import { gerarCobrancaLancamentoPdf } from "../../controllers/financeiro/cobrancaPdf";
+import { gerarComprovanteLancamentoPdf, gerarComprovanteParcelaPdf } from "../../controllers/financeiro/comprovanteQuitacao";
 import { tableFinanceiro } from "../../controllers/financeiro/table";
 import { tableParcelasFinanceiro } from "../../controllers/financeiro/parcelasListing";
 import { graficoByCategoria, graficoByContaFinanceira, graficoByStatus, graficoDespesasPorCategoria, graficoReceitaDespesaMensal, graficoSaldoMensal } from "../../controllers/financeiro/graficos";
@@ -88,6 +89,8 @@ routerLancamentos.post("/:id/converter-tipo", authenticateJWT, converterTipoLanc
 routerLancamentos.post("/:id/parcelas", authenticateJWT, adicionarParcela);
 routerLancamentos.post("/parcelas/cliente", authenticateJWT, listarParcelas);
 routerLancamentos.post("/parcelas/:id/recibo", authenticateJWT, gerarReciboPdf);
+routerLancamentos.post("/parcelas/:id/comprovante-pdf", authenticateJWT, gerarComprovanteParcelaPdf);
+routerLancamentos.post("/:id/comprovante-pdf", authenticateJWT, gerarComprovanteLancamentoPdf);
 routerLancamentos.get("/categorias", authenticateJWT, listCategorias);
 routerLancamentos.get("/contas", authenticateJWT, listContasFinanceiro);
 routerLancamentos.get("/contas/:id/detalhes", authenticateJWT, getContaFinanceiroDetalhes);

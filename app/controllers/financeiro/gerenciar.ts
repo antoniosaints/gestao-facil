@@ -5,14 +5,13 @@ import { cartaoVinculoInclude } from "../../services/financeiro/cartaoLancamento
 import { pagarParcelaCartao, estornarParcelaCartao } from '../../services/financeiro/cartaoParcelaPagamentoService';
 import { hasPermission } from "../../helpers/userPermission";
 import { vincularLancamentoCartao, validarLimiteCartao } from '../../services/financeiro/planejamentoService';
-import { endOfDay, endOfMonth, financialDateKey, formatFinancialDate } from '../../helpers/financialDate';
+import { endOfDay, endOfMonth, financialDateKey } from '../../helpers/financialDate';
 import { registrarPagamentoSePendente } from "../../services/financeiro/parcelaPagamentoService";
 import { Request, Response } from "express";
 import Decimal from "decimal.js";
 import dayjs from "dayjs";
 import { addHours } from 'date-fns';
 import { differenceInCalendarDays, startOfDay } from '../../helpers/financialDate';
-import PDFDocument from "pdfkit";
 import { prisma } from "../../utils/prisma";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { atualizarStatusLancamentos } from "./hooks";
@@ -1375,69 +1374,7 @@ export const listarParcelas = async (
   }
 };
 
-export const gerarReciboPdf = async (
-  req: Request,
-  res: Response
-): Promise<any> => {
-  const parcelaId = parseInt(String(req.params.id));
-  const customData = getCustomRequest(req).customData;
-
-  const parcela = await prisma.parcelaFinanceiro.findFirst({
-    where: {
-      id: parcelaId,
-      lancamento: {
-        contaId: customData.contaId,
-      },
-    },
-    include: {
-      lancamento: {
-        include: {
-          cliente: true,
-          categoria: true,
-          ContasFinanceiro: true,
-        },
-      },
-    },
-  });
-
-  if (!parcela || !parcela.pago) {
-    return res
-      .status(400)
-      .json({ erro: "Parcela não encontrada ou não foi paga." });
-  }
-
-  const doc = new PDFDocument({ size: "A6", margin: 20 });
-
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader(
-    "Content-Disposition",
-    `inline; filename=recibo-parcela-${parcela.id}.pdf`
-  );
-  doc.pipe(res);
-
-  doc.fontSize(12).text("RECIBO DE PAGAMENTO", { align: "center" });
-  doc.moveDown();
-
-  doc
-    .fontSize(10)
-    .text(`Cliente: ${parcela.lancamento.cliente?.nome || "N/A"}`);
-  doc.text(`Descrição: ${parcela.lancamento.descricao}`);
-  doc.text(`Categoria: ${parcela.lancamento.categoria.nome}`);
-  doc.text(`Valor: R$ ${parcela.valor.toFixed(2)}`);
-  doc.text(
-    `Data do Pagamento: ${formatFinancialDate(parcela.dataPagamento!)}`
-  );
-  doc.text(`Forma de Pagamento: ${parcela.lancamento.formaPagamento}`);
-  doc.text(`Conta: ${parcela.lancamento.ContasFinanceiro?.nome}`);
-
-  doc.moveDown();
-  doc
-    .fontSize(9)
-    .text("Este recibo confirma o pagamento da parcela registrada no sistema.");
-  doc.text("Obrigado pela preferência.", { align: "center" });
-
-  doc.end();
-};
+export { gerarComprovanteParcelaPdf as gerarReciboPdf } from "./comprovanteQuitacao";
 
 export const deletarLancamento = async (
   req: Request,

@@ -15,6 +15,18 @@ O contrato mantém `200 {message}` no sucesso, valida ID positivo (`400`), retor
 
 Testes sem banco/gateway: `node --import tsx --test app/services/financeiro/chargeDeletionPolicy.test.ts app/services/financeiro/deleteOperationalCharge.test.ts`. Para a regressão SQL, defina `FINANCEIRO_QA_EXCLUSAO_COBRANCA=1` e execute `npx tsx scripts/validateOperationalChargeDeletion.ts`: reproduz a FK restritiva e valida a exclusão, preservação das parcelas, bloqueio de liquidadas e isolamento, sempre com dados sintéticos e rollback.
 
+## Comprovantes de quitação financeira
+
+`financeiro/comprovanteQuitacaoService.ts` valida ID positivo, formato A4/80mm e mensagem opcional de até 2.000 caracteres; consulta o lançamento com `contaId` do JWT, também quando recebe um ID de parcela. `controllers/financeiro/comprovanteQuitacao.ts` atende POST `/lancamentos/:id/comprovante-pdf` e `/lancamentos/parcelas/:id/comprovante-pdf`; o POST legado `/parcelas/:id/recibo` delega ao mesmo controller. Corpo: `{ formato?: "A4" | "80mm", mensagem?: string }`, padrão A4. Sucesso: `application/pdf`, attachment e `Cache-Control: private, no-store`. Retorna 400 para entrada inválida, 404 para registro ausente/fora da conta e 409 para parcela não quitada ou lançamento sem pagamentos. O servidor não aceita valores, empresa ou datas informados pelo cliente.
+
+O comprovante de lançamento contém exclusivamente parcelas com `pago=true`, incluindo entrada e quitações ignoradas nos cálculos. Soma com Decimal `valorPago ?? valor`, preservando valor zero e o fallback de registros antigos. O individual contém somente a parcela solicitada. Valores, método e data vêm da parcela, com fallback do método para o lançamento; datas ausentes aparecem como não informadas. Lançamentos com parcelas abertas mostram **quitação parcial** e a quantidade em aberto, sem afirmar quitação integral. A consulta é somente de leitura; estornos posteriores impedem novas emissões da parcela.
+
+`financeiro/comprovanteQuitacaoPdf.ts` reutiliza PDFKit, com cabeçalho da empresa (nome fantasia/nome, documento, endereço, contato e logo quando disponível), cliente/fornecedor, referência, total, discriminação das quitações e mensagem livre. A4 usa paginação; o papel de 80 mm tem largura física de 80 mm e altura conforme o conteúdo, com continuação para comprovantes extensos. Textos e mensagens quebram por largura; emissão registra horário de Brasília e as datas financeiras usam o mesmo fuso do módulo. Logo inacessível não bloqueia a exportação. O PDF é concluído antes de enviar os cabeçalhos, permitindo erros normais da API. Sem migration, dependência ou variável nova.
+
+O layout separa empresa, identificação, resumo do valor, pagamentos e mensagem/rodapé por espaçamentos e divisores. Em 80 mm, cada parcela agrupa identificação e valor na mesma linha, quitação/método juntos e vencimento secundário, com cabeçalho compacto. Em A4, as parcelas usam tabela com colunas Parcela, Vencimento, Quitação, Método e Valor, cabeçalho repetido nas continuações e valores alinhados à direita. A situação de quitação parcial fica junto do total, com a quantidade em aberto, sem repetir o aviso ao final. O horário de emissão fica no rodapé. Mensagens e textos longos quebram por largura e são medidos antes da paginação.
+
+Testes: `node --import tsx --test --test-force-exit app/services/financeiro/comprovanteQuitacao.test.ts`.
+
 ## Papel da pasta
 `services` concentra integrações, enfileiramento e regras especializadas que precisam ser reaproveitadas fora de um único controller.
 
