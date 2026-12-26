@@ -43,6 +43,7 @@ import { sendUpdateTable as sendVendasUpdateTable } from "../../hooks/vendas/soc
 
 import { assertMovimentacaoEditavel } from "../../services/financeiro/lancamentoEmprestimoPolicy";
 import { AppRequirementError } from "../../utils/appRequirementError";
+import { alterarContaPadraoLancamentosLote, parseContaPadraoLote } from '../../services/financeiro/contaPadraoLancamentosLoteService';
 
 export const updateParcela = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -461,6 +462,7 @@ export const getLancamentosMensal = async (
         cliente: parcela.lancamento.cliente?.nome || null,
         conta: contaFinanceiraId === null ? null : nomesDasContas.get(contaFinanceiraId) ?? null,
         contaFinanceiraId,
+        contaFinanceiraPadrao: parcela.lancamento.contasFinanceiroId ?? parcela.contaFinanceira,
         cartaoVinculo: parcela.cartaoVinculo,
         valor,
         tipo: parcela.lancamento.tipo,
@@ -496,6 +498,7 @@ export const getLancamentosMensal = async (
         clienteId: number | null;
         conta: string | null;
         contaFinanceiraId: number | null;
+        contaFinanceiraPadrao: number | null;
         valor: number;
         tipo: "RECEITA" | "DESPESA";
         status: "PAGO" | "PENDENTE" | "ATRASADO" | "PARCIAL";
@@ -934,15 +937,17 @@ export const atualizarLancamentosEmMassa = async (
       : [];
     const temCategoria = Object.prototype.hasOwnProperty.call(req.body || {}, "categoriaId");
     const temCliente = Object.prototype.hasOwnProperty.call(req.body || {}, "clienteId");
+    const temConta = Object.prototype.hasOwnProperty.call(req.body || {}, "contasFinanceiroId");
 
     if (!ids.length || ids.length > 500) {
       return res.status(400).json({ message: "Selecione entre 1 e 500 lançamentos válidos." });
     }
-    if (!temCategoria && !temCliente) {
-      return res.status(400).json({ message: "Informe a categoria ou o cliente para alterar." });
+    if (!temCategoria && !temCliente && !temConta) {
+      return res.status(400).json({ message: "Informe a categoria, o cliente ou a conta padrão para alterar." });
     }
 
     const categoriaId = temCategoria ? Number(req.body.categoriaId) : undefined;
+    const contaPadraoId = temConta ? parseContaPadraoLote(req.body.contasFinanceiroId) : undefined;
     const clienteId = !temCliente || req.body.clienteId === null || req.body.clienteId === ""
       ? null
       : Number(req.body.clienteId);
@@ -971,12 +976,15 @@ export const atualizarLancamentosEmMassa = async (
       return res.status(400).json({ message: "Cliente/fornecedor inválido para esta conta." });
     }
 
-    const atualizados = await prisma.lancamentoFinanceiro.updateMany({
+    const dados = {
+      ...(temCategoria ? { categoriaId: categoriaId! } : {}),
+      ...(temCliente ? { clienteId } : {}),
+    };
+    const atualizados = temConta
+      ? await alterarContaPadraoLancamentosLote(prisma, customData.contaId, ids, contaPadraoId!, dados)
+      : await prisma.lancamentoFinanceiro.updateMany({
       where: { contaId: customData.contaId, id: { in: ids } },
-      data: {
-        ...(temCategoria ? { categoriaId: categoriaId! } : {}),
-        ...(temCliente ? { clienteId } : {}),
-      },
+      data: dados,
     });
 
     if (!atualizados.count) {
@@ -1158,7 +1166,7 @@ export const pagarParcela = async (
     const contaPagamento = await requireContaFinanceiraPadrao(
       prisma,
       customData.contaId,
-      req.body.contaPagamento ?? parcela.contaFinanceira ?? parcela.lancamento.contasFinanceiroId,
+      req.body.contaPagamento ?? parcela.lancamento.contasFinanceiroId ?? parcela.contaFinanceira,
     );
 
     if (parcela.pago) {

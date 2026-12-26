@@ -248,7 +248,7 @@ export async function pagarMultiplasParcelas(
       const contas = [
         ...new Set(
           candidatas
-            .map((row) => row.contaFinanceira ?? row.contaFinanceiraLancamento)
+            .map((row) => row.contaFinanceiraLancamento ?? row.contaFinanceira)
             .filter((id): id is number => id !== null),
         ),
       ];

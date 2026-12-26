@@ -80,6 +80,8 @@ export const parcelaListingInclude = {
       Uid: true,
       descricao: true,
       tipo: true,
+      recorrente: true,
+      recorrencia: { select: { id: true } },
       ignorado: true,
       contasFinanceiroId: true,
       clienteId: true,
@@ -105,6 +107,9 @@ export function parcelaListingRow(
     descricao: lancamento.descricao,
     lancamentoUid: lancamento.Uid,
     tipo: lancamento.tipo,
+    modalidade: lancamento.recorrencia
+      ? "RECORRENTE" as const
+      : lancamento.recorrente ? "PARCELADO" as const : "AVISTA" as const,
     categoriaId: lancamento.categoriaId,
     categoria: lancamento.categoria,
     totalParcelas: lancamento._count.parcelas,

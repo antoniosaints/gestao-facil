@@ -85,6 +85,8 @@ test("linha mantém identidade própria, descrição do lançamento e status no 
       Uid: "FIN_12",
       descricao: "Contrato",
       tipo: "RECEITA",
+      recorrente: true,
+      recorrencia: null,
       ignorado: false,
       contasFinanceiroId: 9,
       clienteId: 18,
@@ -106,6 +108,7 @@ test("linha mantém identidade própria, descrição do lançamento e status no 
     vencimento: row.vencimento,
     lancamentoUid: "FIN_12",
     tipo: "RECEITA",
+    modalidade: "PARCELADO",
     categoriaId: 3,
     categoria: row.lancamento.categoria,
     totalParcelas: 10,
@@ -123,6 +126,16 @@ test("linha mantém identidade própria, descrição do lançamento e status no 
     "ATRASADO",
   );
   assert.equal(parcelaListingRow({ ...row, pago: true }, now).status, "PAGO");
+  for (const [recorrente, recorrencia, modalidade] of [
+    [false, null, "AVISTA"],
+    [true, null, "PARCELADO"],
+    [true, { id: 9 }, "RECORRENTE"],
+  ] as const) {
+    const mapped = parcelaListingRow({ ...row, lancamento: { ...row.lancamento, recorrente, recorrencia } }, now);
+    assert.equal(mapped.modalidade, modalidade);
+    assert.equal(mapped.status, "PENDENTE");
+    assert.equal(mapped.id, row.id);
+  }
   assert.equal(
     parcelaListingRow({ ...row, lancamento: { ...row.lancamento, clienteId: null, cliente: null } }, now).cliente,
     null,

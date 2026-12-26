@@ -52,7 +52,7 @@ export async function movimentarParcelaApi(db: PrismaClient, ctx: { contaId: num
       if (restante.gt(0) && !parcela.cartaoVinculo && !pagamento.novoVencimento) throw new ApiError(422, "remaining_due_date_required", "Informe novoVencimento para o saldo restante do pagamento parcial.");
       let contaPagamento: number;
       try {
-        contaPagamento = await requireContaFinanceiraPadrao(tx, ctx.contaId, pagamento.contaFinanceiraId ?? parcela.contaFinanceira ?? parcela.lancamento.contasFinanceiroId);
+        contaPagamento = await requireContaFinanceiraPadrao(tx, ctx.contaId, pagamento.contaFinanceiraId ?? parcela.lancamento.contasFinanceiroId ?? parcela.contaFinanceira);
         await assertFutureSettlementAllowed(ctx.contaId, [pagamento.dataPagamento], tx);
       } catch (error) { throw new ApiError(422, "invalid_settlement", (error as Error).message); }
       const cartao = await pagarParcelaCartao(tx, ctx.contaId, id, { valor, data: startOfDay(pagamento.dataPagamento), contaPagamento, metodoPagamento: pagamento.metodoPagamento });
