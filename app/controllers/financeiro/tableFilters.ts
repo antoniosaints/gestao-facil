@@ -90,10 +90,13 @@ export function buildLancamentoWhere(
   }
 
   if (!summary && (filters.inicio || filters.fim)) {
-    where.dataLancamento = {
+    // O período seleciona o cabeçalho se QUALQUER parcela vencer nele. O include
+    // continua retornando o cronograma completo, inclusive nas visões de valor total.
+    const and = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
+    where.AND = [...and, { parcelas: { some: { vencimento: {
       ...(filters.inicio ? { gte: filters.inicio } : {}),
       ...(filters.fim ? { lte: filters.fim } : {}),
-    };
+    } } } }];
   }
 
   if (filters.search) {

@@ -8,8 +8,8 @@ import { prisma } from "../../utils/prisma";
 
 const data = new Date(2025, 6, 15);
 const contas = [
-  { id: 1, nome: "Conta principal", saldoInicial: 100, ignorarNosCalculos: false },
-  { id: 2, nome: "Conta reserva", saldoInicial: 1000, ignorarNosCalculos: true },
+  { id: 1, nome: "Conta principal", saldoInicial: 100, ignorarNosCalculos: false, finalidade: "OPERACIONAL" },
+  { id: 2, nome: "Conta reserva", saldoInicial: 1000, ignorarNosCalculos: true, finalidade: "OPERACIONAL" },
 ];
 
 function parcela(id: number, contaFinanceira: number | null, contasFinanceiroId: number | null,
@@ -44,27 +44,25 @@ async function consultar(controller: (req: Request, res: Response) => Promise<un
   return resposta.data;
 }
 
-test("conta ignorada preserva o saldo próprio e sai dos totais, fluxo e gráficos até ser reativada", async () => {
+test("conta ignorada preserva o saldo próprio e sai dos totais, fluxo e gráficos até ser reativada", async (t) => {
   let ignorarReserva = true;
-  prisma.$use(async ({ model, action, args }) => {
-    assert.equal(action, "findMany");
-    switch (model) {
-      case "ContasFinanceiro":
-        return contas.map((conta) => ({ ...conta, ignorarNosCalculos: conta.id === 2 && ignorarReserva }));
-      case "ParcelaFinanceiro":
-        return parcelas;
-      case "AssinaturaPagar":
-        assert.deepEqual(args.where.AND, [{
-          OR: [
-            { contaFinanceiraId: null },
-            { contaFinanceira: { is: { ignorarNosCalculos: false } } },
-          ],
-        }]);
-        return [];
-      default:
-        assert.fail(model);
-    }
+  // Mocks locais ao teste: não dependem do middleware $use removido do Prisma.
+  const originais = [prisma.contasFinanceiro.findMany, prisma.parcelaFinanceiro.findMany, prisma.assinaturaPagar.findMany] as const;
+  t.after(() => {
+    [prisma.contasFinanceiro.findMany, prisma.parcelaFinanceiro.findMany, prisma.assinaturaPagar.findMany] = originais;
   });
+  prisma.contasFinanceiro.findMany = (async () =>
+    contas.map((conta) => ({ ...conta, ignorarNosCalculos: conta.id === 2 && ignorarReserva }))) as unknown as typeof prisma.contasFinanceiro.findMany;
+  prisma.parcelaFinanceiro.findMany = (async () => parcelas) as unknown as typeof prisma.parcelaFinanceiro.findMany;
+  prisma.assinaturaPagar.findMany = (async (args: { where: { AND: unknown } }) => {
+    assert.deepEqual(args.where.AND, [{
+      OR: [
+        { contaFinanceiraId: null },
+        { contaFinanceira: { is: { ignorarNosCalculos: false } } },
+      ],
+    }]);
+    return [];
+  }) as unknown as typeof prisma.assinaturaPagar.findMany;
 
   const query = {
     inicio: new Date(2025, 6, 1).toISOString(),

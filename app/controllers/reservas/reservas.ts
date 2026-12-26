@@ -417,14 +417,14 @@ export async function adminDeleteBooking(req: Request, res: Response) {
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicStore(req: Request, res: Response) {
+export async function publicStore(req: Request<{ slug: string }>, res: Response) {
   try {
     res.setHeader("Cache-Control", "no-cache, must-revalidate");
     return ResponseHandler(res, "Página de reservas encontrada.", await getPublicReservationStore(req.params.slug));
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicServices(req: Request, res: Response) {
+export async function publicServices(req: Request<{ slug: string }>, res: Response) {
   try {
     const config = await ensurePublicConfig(req.params.slug);
     return ResponseHandler(
@@ -439,7 +439,7 @@ async function ensurePublicConfig(slug: string) {
   return getPublicReservationTenant(slug);
 }
 
-export async function publicAvailability(req: Request, res: Response) {
+export async function publicAvailability(req: Request<{ slug: string }>, res: Response) {
   try {
     const config = await ensurePublicConfig(req.params.slug);
     return ResponseHandler(
@@ -457,7 +457,7 @@ export async function publicAvailability(req: Request, res: Response) {
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicPreview(req: Request, res: Response) {
+export async function publicPreview(req: Request<{ slug: string }>, res: Response) {
   try {
     const body = reservationPreviewSchema.parse(req.body);
     const config = await ensurePublicConfig(req.params.slug);
@@ -481,7 +481,7 @@ export async function publicPreview(req: Request, res: Response) {
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicCreate(req: Request, res: Response) {
+export async function publicCreate(req: Request<{ slug: string }>, res: Response) {
   try {
     const body = reservationCreateSchema.parse(req.body);
     const result = await createPublicReservation(
@@ -493,7 +493,7 @@ export async function publicCreate(req: Request, res: Response) {
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicShow(req: Request, res: Response) {
+export async function publicShow(req: Request<{ slug: string; publicId: string }>, res: Response) {
   try {
     return ResponseHandler(
       res,
@@ -503,7 +503,7 @@ export async function publicShow(req: Request, res: Response) {
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicReschedule(req: Request, res: Response) {
+export async function publicReschedule(req: Request<{ slug: string; publicId: string }>, res: Response) {
   try {
     const body = reservationRescheduleSchema.parse(req.body);
     return ResponseHandler(
@@ -514,7 +514,7 @@ export async function publicReschedule(req: Request, res: Response) {
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicCancel(req: Request, res: Response) {
+export async function publicCancel(req: Request<{ slug: string; publicId: string }>, res: Response) {
   try {
     const body = reservationCancelSchema.parse(req.body);
     return ResponseHandler(
@@ -525,7 +525,7 @@ export async function publicCancel(req: Request, res: Response) {
   } catch (error) { return errorResponse(res, error); }
 }
 
-export async function publicRetryPayment(req: Request, res: Response) {
+export async function publicRetryPayment(req: Request<{ slug: string; publicId: string }>, res: Response) {
   try {
     return ResponseHandler(
       res,

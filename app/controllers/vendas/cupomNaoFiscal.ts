@@ -35,7 +35,7 @@ const toAscii = (texto: string) =>
     .replace(NAO_ASCII, "?");
 
 export const gerarCupomNaoFiscal = async (req: Request, res: Response): Promise<any> => {
-  const vendaId = parseInt(req.params.id);
+  const vendaId = parseInt(String(req.params.id));
   const customData = getCustomRequest(req).customData;
 
   // Largura do papel em colunas: 40 = 80mm (padrao), 32 = 58mm.

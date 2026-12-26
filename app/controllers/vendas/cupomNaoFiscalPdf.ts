@@ -13,7 +13,7 @@ export const gerarCupomPdf = async (
   res: Response
 ): Promise<any> => {
   try {
-    const vendaId = parseInt(req.params.id);
+    const vendaId = parseInt(String(req.params.id));
     const customData = getCustomRequest(req).customData;
     const conta = await prisma.contas.findUniqueOrThrow({
       where: { id: customData.contaId },

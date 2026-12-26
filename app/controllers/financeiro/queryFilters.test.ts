@@ -108,8 +108,11 @@ test("combina status, parcelas ignoradas, conta efetiva e demais filtros sem sob
     { parcelas: { some: { OR: [
       { contaFinanceira: 8 }, { contaFinanceira: null, lancamento: { contasFinanceiroId: 8 } },
     ] } } },
+    { parcelas: { some: { vencimento: {
+      gte: new Date("2026-12-01T03:00:00Z"), lte: new Date("2027-01-01T02:59:59.999Z"),
+    } } } },
   ]);
-  assert.deepEqual(where.dataLancamento, { gte: new Date("2026-12-01T03:00:00Z"), lte: new Date("2027-01-01T02:59:59.999Z") });
+  assert.equal(where.dataLancamento, undefined);
   assert.ok(Array.isArray(where.OR) && where.OR.length === 7);
 });
 

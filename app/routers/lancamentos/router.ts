@@ -11,6 +11,7 @@ import { prisma } from "../../utils/prisma";
 import { adicionarParcela, atualizarIgnoradoLancamento, atualizarIgnoradoMultiplasParcelas, atualizarIgnoradoParcela, atualizarLancamentosEmMassa, converterTipoLancamento, criarLancamento, deletarLancamento, deletarMultiplasParcelas, deletarParcela, estornarMultiplasParcelas, estornarParcela, gerarReciboPdf, getLacamento, getLancamentosMensal, listarParcelas, pagarMultiplasParcelas, pagarParcela, updateLancamentoBasico, updateLancamentoNotificacaoClienteVencimento, updateLancamentoNotificacaoVencimento, updateParcela } from "../../controllers/financeiro/gerenciar";
 import { gerarCobrancaLancamentoPdf } from "../../controllers/financeiro/cobrancaPdf";
 import { tableFinanceiro } from "../../controllers/financeiro/table";
+import { tableParcelasFinanceiro } from "../../controllers/financeiro/parcelasListing";
 import { graficoByCategoria, graficoByContaFinanceira, graficoByStatus, graficoDespesasPorCategoria, graficoReceitaDespesaMensal, graficoSaldoMensal } from "../../controllers/financeiro/graficos";
 import { getDRELancamentos, getDRELancamentosPDF, getDRELancamentosPDFV2, getLancamentosPorCategoria, getLancamentosPorConta, getLancamentosPorPagamento, getLancamentosPorStatus, getLancamentosTotaisGerais, getMediaMensalLancamentos, getParcelasAtrasadas, getResumoPorCliente } from "../../controllers/financeiro/relatorios";
 import { ListagemMobileLancamentos } from "../../controllers/financeiro/mobile";
@@ -68,6 +69,7 @@ routerLancamentos.post("/receita-despesa", authenticateJWT, criarReceitaDespesa)
 routerLancamentos.get("/download/csv", authenticateJWT, getCsvBaseLancamentos);
 routerLancamentos.post("/importar/csv", authenticateJWT, upload.single("arquivo"), postImportarLancamentos);
 routerLancamentos.get("/getDataTable", authenticateJWT, tableFinanceiro);
+routerLancamentos.get("/parcelas/tabela", authenticateJWT, tableParcelasFinanceiro);
 routerLancamentos.get("/lancamentosMes", authenticateJWT, getLancamentosMensal);
 routerLancamentos.get("/mobile/data", authenticateJWT, ListagemMobileLancamentos);
 routerLancamentos.post("/alterar-em-massa", authenticateJWT, atualizarLancamentosEmMassa);

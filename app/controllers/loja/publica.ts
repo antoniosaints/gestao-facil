@@ -48,7 +48,7 @@ const orderSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
-export async function getPublicStore(req: Request, res: Response) {
+export async function getPublicStore(req: Request<{ slug: string }>, res: Response) {
   try {
     const config = await prisma.lojaVirtualConfig.findUnique({
       where: { slug: req.params.slug },
@@ -92,7 +92,7 @@ export async function getPublicStore(req: Request, res: Response) {
   }
 }
 
-export async function getPublicProducts(req: Request, res: Response) {
+export async function getPublicProducts(req: Request<{ slug: string }>, res: Response) {
   try {
     const limit = Math.min(48, Math.max(1, Number(req.query.limit) || 24));
     const cursor = req.query.cursor ? Number(req.query.cursor) : undefined;
@@ -151,14 +151,14 @@ export async function getPublicProducts(req: Request, res: Response) {
   }
 }
 
-export async function previewCheckout(req: Request, res: Response) {
+export async function previewCheckout(req: Request<{ slug: string }>, res: Response) {
   try {
     const input = orderSchema.parse(req.body);
     return ResponseHandler(res, "Checkout recalculado", await previewStoreOrder(req.params.slug, input));
   } catch (error) { return sendCommerceError(res, error); }
 }
 
-export async function createPublicOrder(req: Request, res: Response) {
+export async function createPublicOrder(req: Request<{ slug: string }>, res: Response) {
   try {
     const input = orderSchema.parse(req.body);
     const result = await placeStoreOrder(req.params.slug, input, String(req.header("Idempotency-Key") || ""), (req as any).storeCustomer?.id);
@@ -166,7 +166,7 @@ export async function createPublicOrder(req: Request, res: Response) {
   } catch (error) { return sendCommerceError(res, error); }
 }
 
-export async function retryPublicOrder(req: Request, res: Response) {
+export async function retryPublicOrder(req: Request<{ slug: string; publicId: string }>, res: Response) {
   try {
     const token = String(req.header("X-Order-Token") || req.body?.accessToken || "");
     const data = await retryStoreCheckout(req.params.slug, req.params.publicId, token, String(req.header("Idempotency-Key") || ""));
@@ -174,7 +174,7 @@ export async function retryPublicOrder(req: Request, res: Response) {
   } catch (error) { return sendCommerceError(res, error); }
 }
 
-export async function showPublicOrder(req: Request, res: Response) {
+export async function showPublicOrder(req: Request<{ slug: string; publicId: string }>, res: Response) {
   try {
     const token = String(req.header("X-Order-Token") || req.query.accessToken || "");
     return ResponseHandler(res, "Pedido encontrado", await getPublicOrder(req.params.slug, req.params.publicId, token, (req as any).storeCustomer?.id));

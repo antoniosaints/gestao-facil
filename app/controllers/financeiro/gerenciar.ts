@@ -1,3 +1,4 @@
+import { excluirParcelasDoLote, MOTIVO_PARCELA_INDISPONIVEL } from "../../services/financeiro/parcelasLoteService";
 import { calcularValoresLancamento } from '../../services/financeiro/lancamentoService';
 import { parcelaTemBaixaLegadaCartao } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
 import { cartaoVinculoInclude } from "../../services/financeiro/cartaoLancamentoPolicy";
@@ -29,17 +30,9 @@ import { assertFutureSettlementAllowed, assertLancamentoDateAllowed } from "../.
 import { processarPosPagamentoAssinaturaPagar } from "../../services/financeiro/assinaturasPagarService";
 import {
   processarPosPagamentoRecorrencia,
-  sincronizarCursorRecorrencia,
 } from "../../services/financeiro/lancamentoRecorrenciaService";
 import { sendFinanceiroUpdated } from "../../hooks/financeiro/socket";
 import { gerarIdUnicoComMetaFinal } from "../../helpers/generateUUID";
-import {
-  canDeleteParcelaFinanceira,
-  separarParcelasParaEfetivar,
-  separarParcelasParaEstornar,
-  separarParcelasParaExcluir,
-  type ParcelaLoteInput,
-} from "../../services/financeiro/parcelaFinanceiraPolicy";
 import { canEnableClientDueNotification } from "../../services/financeiro/financialDueNotificationPolicy";
 import { requireContaFinanceiraPadrao } from "../../services/financeiro/contaFinanceiraPadraoService";
 import {
@@ -264,51 +257,15 @@ export const deletarParcela = async (req: Request, res: Response): Promise<any> 
       return res.status(400).json({ message: "Informe uma parcela válida." });
     }
 
-    const parcela = await prisma.parcelaFinanceiro.findFirst({
-      where: {
-        id: parcelaId,
-        lancamento: {
-          contaId: customData.contaId,
-        },
-      },
-      select: {
-        id: true,
-        pago: true,
-        lancamentoId: true,
-        lancamento: {
-          select: {
-            vendaId: true,
-            parcelas: {
-              select: { id: true },
-            },
-          },
-        },
-        CobrancasFinanceiras: {
-          select: { id: true },
-          take: 1,
-        },
-      },
-    });
-
-    if (!parcela) {
-      return res.status(404).json({ message: "Parcela não encontrada." });
+    const resultado = await prisma.$transaction(
+      tx => excluirParcelasDoLote(tx, customData.contaId, [parcelaId]),
+      { isolationLevel: "ReadCommitted", timeout: 30000 },
+    );
+    if (!resultado.aplicar.length) {
+      const motivo = resultado.ignoradas[0]?.motivo || "Parcela indisponível.";
+      return res.status(motivo === MOTIVO_PARCELA_INDISPONIVEL ? 404 : 400).json({ message: motivo });
     }
-
-    if (!canDeleteParcelaFinanceira(parcela)) {
-      return res.status(400).json({ message: "Apenas parcelas pendentes podem ser excluídas." });
-    }
-
-    if (parcela.lancamento.parcelas.length <= 1) {
-      return res.status(400).json({ message: "O lançamento deve manter ao menos uma parcela." });
-    }
-
-    if (parcela.CobrancasFinanceiras.length > 0) {
-      return res.status(400).json({ message: "Remova ou cancele a cobrança vinculada antes de excluir esta parcela." });
-    }
-
-    await prisma.parcelaFinanceiro.delete({ where: { id: parcela.id } });
-    await sincronizarCursorRecorrencia(prisma, parcela.lancamentoId);
-
+    const parcela = { id: parcelaId, lancamentoId: resultado.lancamentoIds[0] };
     await atualizarStatusLancamentos(customData.contaId);
     const vendasAtualizadas = await syncVendasStatusByLancamentosFinanceiros(prisma, customData.contaId, [parcela.lancamentoId]);
     if (vendasAtualizadas.length) {
@@ -1173,7 +1130,7 @@ export const pagarParcela = async (
   req: Request,
   res: Response
 ): Promise<any> => {
-  const parcelaId = parseInt(req.params.id);
+  const parcelaId = parseInt(String(req.params.id));
   const customData = getCustomRequest(req).customData;
   if (!req.body) return res.status(400).json({ message: "Dados obrigatorio!" });
   if (!req.body.metodoPagamento || !req.body.dataPagamento) return res.status(400).json({ message: "Preencha os dados (metodoPagamento, dataPagamento)!" });
@@ -1312,307 +1269,13 @@ export const pagarParcela = async (
   }
 };
 
-type ParcelaLoteSelecionada = ParcelaLoteInput & {
-  valor: Decimal;
-  contaFinanceira: number | null;
-  contaFinanceiraLancamento: number | null;
-  cartaoId: number | null;
-};
-
-/**
- * Carrega as parcelas informadas garantindo o escopo da conta e já no formato
- * esperado pelas policies de lote.
- */
-async function carregarParcelasDoLote(ids: number[], contaId: number): Promise<ParcelaLoteSelecionada[]> {
-  const parcelas = await prisma.parcelaFinanceiro.findMany({
-    where: {
-      id: { in: ids },
-      lancamento: {
-        contaId,
-      },
-    },
-    select: {
-      id: true,
-      numero: true,
-      pago: true,
-      valor: true,
-      contaFinanceira: true,
-      lancamentoId: true,
-      cartaoVinculo: { select: { fatura: { select: { cartaoId: true } } } },
-      lancamento: {
-        select: { contasFinanceiroId: true },
-      },
-      CobrancasFinanceiras: {
-        select: { id: true },
-        take: 1,
-      },
-    },
-  });
-
-  return parcelas.sort((a, b) => (a.cartaoVinculo?.fatura.cartaoId ?? 0) - (b.cartaoVinculo?.fatura.cartaoId ?? 0) || a.id - b.id).map((parcela) => ({
-    id: parcela.id,
-    cartaoId: parcela.cartaoVinculo?.fatura.cartaoId ?? null,
-    numero: parcela.numero,
-    pago: parcela.pago,
-    valor: parcela.valor,
-    contaFinanceira: parcela.contaFinanceira,
-    contaFinanceiraLancamento: parcela.lancamento.contasFinanceiroId,
-    lancamentoId: parcela.lancamentoId,
-    temCobranca: parcela.CobrancasFinanceiras.length > 0,
-  }));
-}
-
-function parseIdsDoLote(valor: unknown) {
-  if (!Array.isArray(valor)) return [];
-  return [...new Set(valor.map((item) => Number(item)).filter((item) => Number.isInteger(item) && item > 0))];
-}
-
-export const atualizarIgnoradoMultiplasParcelas = async (req: Request, res: Response): Promise<any> => {
-  try {
-    const customData = getCustomRequest(req).customData;
-    const ids = parseIdsDoLote(req.body?.parcelas);
-    const ignorado = Boolean(req.body?.ignorado);
-
-    if (!ids.length) {
-      return res.status(400).json({ message: "Selecione ao menos uma parcela." });
-    }
-
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids);
-    const parcelas = await carregarParcelasDoLote(ids, customData.contaId);
-    if (!parcelas.length) return res.status(404).json({ message: "Nenhuma parcela encontrada." });
-
-    const resultado = await prisma.parcelaFinanceiro.updateMany({
-      where: { id: { in: parcelas.map((parcela) => parcela.id) } },
-      data: { ignorado },
-    });
-
-    const lancamentoIds = [...new Set(parcelas.map((parcela) => parcela.lancamentoId))];
-    await propagarAtualizacaoParcelas(customData.contaId, lancamentoIds, {
-      reason: ignorado ? "parcelas-ignoradas-em-lote" : "parcelas-reativadas-em-lote",
-      total: parcelas.length,
-    });
-
-    return ResponseHandler(res, ignorado ? "Parcelas ignoradas nos cálculos." : "Parcelas reativadas nos cálculos.", {
-      atualizadas: resultado.count,
-      ignorado,
-    });
-  } catch (error) {
-    handleError(res, error);
-  }
-};
-
-/**
- * Propaga status, vendas e sockets após uma operação em lote de parcelas.
- */
-async function propagarAtualizacaoParcelas(contaId: number, lancamentoIds: number[], payload: Record<string, unknown>) {
-  await atualizarStatusLancamentos(contaId);
-  const vendasAtualizadas = await syncVendasStatusByLancamentosFinanceiros(prisma, contaId, lancamentoIds);
-  if (vendasAtualizadas.length) {
-    sendVendasUpdateTable(contaId, { reason: "financeiro-venda-atualizado", vendaIds: vendasAtualizadas });
-  }
-  sendFinanceiroUpdated(contaId, payload);
-}
-
-export const pagarMultiplasParcelas = async (
-  req: Request,
-  res: Response
-): Promise<any> => {
-  const customData = getCustomRequest(req).customData;
-  const ids = parseIdsDoLote(req.body?.parcelas);
-  if (!ids.length) {
-    return res
-      .status(400)
-      .json({ message: "Informe um array de parcelas de parcelas." });
-  }
-
-  try {
-    const dataPagamento = startOfDay(req.body?.dataPagamento || new Date());
-    if (Number.isNaN(dataPagamento.getTime())) {
-      return res.status(400).json({ message: "Informe uma data de pagamento válida." });
-    }
-
-    const metodoPagamento = req.body?.metodoPagamento || "PIX";
-
-    // Erros de política (conta padrão ausente, efetivação futura bloqueada) são
-    // acionáveis pelo usuário, então voltam como 400 e não como erro genérico.
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids, { permitirVinculoCartao: true });
-    const parcelas = await carregarParcelasDoLote(ids, customData.contaId);
-    const contasVinculadas = [...new Set(
-      parcelas
-        .map((parcela) => parcela.contaFinanceira ?? parcela.contaFinanceiraLancamento)
-        .filter((conta): conta is number => conta !== null),
-    )];
-    const contaVinculadaPadrao = contasVinculadas.length === 1 ? contasVinculadas[0] : undefined;
-
-    let contaPagamento: number;
-    try {
-      contaPagamento = await requireContaFinanceiraPadrao(
-        prisma,
-        customData.contaId,
-        req.body?.contaPagamento ?? contaVinculadaPadrao,
-      );
-      await assertFutureSettlementAllowed(customData.contaId, [dataPagamento]);
-    } catch (error: any) {
-      return res.status(400).json({ message: error?.message || "Não foi possível efetivar as parcelas." });
-    }
-
-    const { aplicar, ignoradas } = separarParcelasParaEfetivar(parcelas);
-
-    if (!aplicar.length) {
-      return res.status(404).json({ message: "Nenhuma parcela válida encontrada para pagamento.", data: { efetivadas: 0, ignoradas } });
-    }
-
-    const selecionadas = parcelas.filter((parcela) => aplicar.includes(parcela.id));
-
-    await prisma.$transaction(async (tx) => {
-      for (const parcela of selecionadas) {
-        const cartao = await pagarParcelaCartao(tx, customData.contaId, parcela.id, { valor: parcela.valor, data: dataPagamento, contaPagamento, metodoPagamento });
-        if (cartao) continue;
-        await registrarPagamentoSePendente(tx, parcela.id, {
-            pago: true,
-            valorPago: parcela.valor,
-            formaPagamento: metodoPagamento,
-            dataPagamento,
-            contaFinanceira: contaPagamento,
-        }, true);
-      }
-    }, { isolationLevel: "ReadCommitted", timeout: 30000 });
-
-    const lancamentosAfetados = [...new Set(selecionadas.map((item) => item.lancamentoId))];
-    let parcelasRecorrentesGeradas = 0;
-    for (const lancamentoId of lancamentosAfetados) {
-      const resultado = await prisma.$transaction(async (tx) => {
-        await processarPosPagamentoAssinaturaPagar(tx, lancamentoId);
-        return processarPosPagamentoRecorrencia(tx, lancamentoId);
-      });
-      parcelasRecorrentesGeradas += resultado.criadas;
-    }
-
-    await propagarAtualizacaoParcelas(customData.contaId, lancamentosAfetados, {
-      reason: "parcelas-pagas-em-lote",
-      total: aplicar.length,
-      parcelasRecorrentesGeradas,
-    });
-
-    return ResponseHandler(res, "Parcelas efetivadas com sucesso.", {
-      efetivadas: aplicar.length,
-      ignoradas,
-      parcelasRecorrentesGeradas,
-    });
-  } catch (error: any) {
-    handleError(res, error);
-  }
-};
-
-export const estornarMultiplasParcelas = async (
-  req: Request,
-  res: Response
-): Promise<any> => {
-  const customData = getCustomRequest(req).customData;
-  const ids = parseIdsDoLote(req.body?.parcelas);
-  if (!ids.length) {
-    return res.status(400).json({ message: "Informe as parcelas que deseja estornar." });
-  }
-
-  try {
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids, { permitirVinculoCartao: true });
-    const parcelas = await carregarParcelasDoLote(ids, customData.contaId);
-    const { aplicar, ignoradas } = separarParcelasParaEstornar(parcelas);
-
-    if (!aplicar.length) {
-      return res.status(404).json({ message: "Nenhuma parcela válida encontrada para estorno.", data: { estornadas: 0, ignoradas } });
-    }
-
-    await prisma.$transaction(async tx => {
-      for (const id of aplicar) {
-        if (await estornarParcelaCartao(tx, customData.contaId, id)) continue;
-        await tx.parcelaFinanceiro.updateMany({ where: { id, pago: true, lancamento: { contaId: customData.contaId } }, data: {
-          pago: false, formaPagamento: null, valorPago: null, dataPagamento: null, contaFinanceira: null,
-        } });
-      }
-    }, { isolationLevel: "ReadCommitted", timeout: 30000 });
-
-    const lancamentosAfetados = [
-      ...new Set(parcelas.filter((parcela) => aplicar.includes(parcela.id)).map((item) => item.lancamentoId)),
-    ];
-
-    await propagarAtualizacaoParcelas(customData.contaId, lancamentosAfetados, {
-      reason: "parcelas-estornadas-em-lote",
-      total: aplicar.length,
-    });
-
-    return ResponseHandler(res, "Parcelas estornadas com sucesso.", {
-      estornadas: aplicar.length,
-      ignoradas,
-    });
-  } catch (error) {
-    handleError(res, error);
-  }
-};
-
-export const deletarMultiplasParcelas = async (
-  req: Request,
-  res: Response
-): Promise<any> => {
-  const customData = getCustomRequest(req).customData;
-  const ids = parseIdsDoLote(req.body?.parcelas);
-  if (!ids.length) {
-    return res.status(400).json({ message: "Informe as parcelas que deseja excluir." });
-  }
-
-  try {
-    await assertMovimentacaoEditavel(customData.contaId, "parcela", ids);
-    const parcelas = await carregarParcelasDoLote(ids, customData.contaId);
-
-    if (!parcelas.length) {
-      return res.status(404).json({ message: "Nenhuma parcela encontrada." });
-    }
-
-    const totaisPorLancamento = await prisma.parcelaFinanceiro.groupBy({
-      by: ["lancamentoId"],
-      where: { lancamentoId: { in: [...new Set(parcelas.map((item) => item.lancamentoId))] } },
-      _count: { _all: true },
-    });
-
-    const totalParcelasPorLancamento = Object.fromEntries(
-      totaisPorLancamento.map((item) => [item.lancamentoId, item._count._all]),
-    );
-
-    const { aplicar, ignoradas } = separarParcelasParaExcluir(parcelas, totalParcelasPorLancamento);
-
-    if (!aplicar.length) {
-      return res.status(400).json({ message: "Nenhuma parcela pôde ser excluída.", data: { excluidas: 0, ignoradas } });
-    }
-
-    const lancamentosAfetados = [
-      ...new Set(parcelas.filter((parcela) => aplicar.includes(parcela.id)).map((item) => item.lancamentoId)),
-    ];
-
-    await prisma.parcelaFinanceiro.deleteMany({ where: { id: { in: aplicar } } });
-
-    for (const lancamentoId of lancamentosAfetados) {
-      await sincronizarCursorRecorrencia(prisma, lancamentoId);
-    }
-
-    await propagarAtualizacaoParcelas(customData.contaId, lancamentosAfetados, {
-      reason: "parcelas-excluidas-em-lote",
-      total: aplicar.length,
-    });
-
-    return ResponseHandler(res, "Parcelas excluídas com sucesso.", {
-      excluidas: aplicar.length,
-      ignoradas,
-    });
-  } catch (error) {
-    handleError(res, error);
-  }
-};
+export { atualizarIgnoradoMultiplasParcelas, pagarMultiplasParcelas, estornarMultiplasParcelas, deletarMultiplasParcelas } from "./parcelasLote";
 
 export const estornarParcela = async (
   req: Request,
   res: Response
 ): Promise<any> => {
-  const parcelaId = parseInt(req.params.id);
+  const parcelaId = parseInt(String(req.params.id));
   const customData = getCustomRequest(req).customData;
   try {
     await assertMovimentacaoEditavel(customData.contaId, "parcela", parcelaId, { permitirVinculoCartao: true });
@@ -1708,7 +1371,7 @@ export const gerarReciboPdf = async (
   req: Request,
   res: Response
 ): Promise<any> => {
-  const parcelaId = parseInt(req.params.id);
+  const parcelaId = parseInt(String(req.params.id));
   const customData = getCustomRequest(req).customData;
 
   const parcela = await prisma.parcelaFinanceiro.findFirst({
@@ -1772,7 +1435,7 @@ export const deletarLancamento = async (
   req: Request,
   res: Response
 ): Promise<any> => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id));
   const customData = getCustomRequest(req).customData;
   try {
     await assertMovimentacaoEditavel(customData.contaId, "lancamento", id);

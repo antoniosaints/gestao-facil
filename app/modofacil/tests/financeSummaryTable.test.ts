@@ -46,7 +46,7 @@ for (const [key, tipo, pago, dateField] of [
     assert.deepEqual(where.AND, [{ parcelas: { some: scope.where } }]);
   });
 }
-test("listagem comum combina situação das parcelas com período do lançamento", () => {
+test("listagem comum combina situação com qualquer vencimento no período, sem filtrar o cabeçalho", () => {
   const where = buildLancamentoWhere(
     8,
     filters({
@@ -59,10 +59,11 @@ test("listagem comum combina situação das parcelas com período do lançamento
   assert.equal(where.contaId, 8);
   assert.equal(where.tipo, "RECEITA");
   assert.equal(where.status, undefined);
-  assert.ok(where.dataLancamento);
+  assert.equal(where.dataLancamento, undefined);
   assert.deepEqual(where.AND, [
     { parcelas: { some: { pago: true } } },
     { parcelas: { some: { pago: false } } },
+    { parcelas: { some: { vencimento: { gte: inicio, lte: fim } } } },
   ]);
   assert.equal(where.ignorado, undefined);
 });

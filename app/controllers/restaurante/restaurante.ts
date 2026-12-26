@@ -1150,7 +1150,7 @@ export async function deleteCatalogItemImage(req: Request, res: Response) {
   return ok(req, res, saved);
 }
 
-export async function publicMenu(req: Request, res: Response) {
+export async function publicMenu(req: Request<{ slug: string }>, res: Response) {
   const config = await publicConfig(req.params.slug);
   if (!config) return fail(req, res, 404, "restaurant_not_found", "Cardapio indisponivel.");
   const itemCandidates = await prisma.restauranteCatalogoItem.findMany({
@@ -1219,7 +1219,7 @@ export async function publicMenu(req: Request, res: Response) {
   });
 }
 
-export async function previewPublicCheckout(req: Request, res: Response) {
+export async function previewPublicCheckout(req: Request<{ slug: string }>, res: Response) {
   const parsed = checkoutPreviewSchema.safeParse(req.body);
   if (!parsed.success) return validationFailure(req, res, parsed.error);
   const config = await publicConfig(req.params.slug);
@@ -1249,7 +1249,7 @@ export async function previewPublicCheckout(req: Request, res: Response) {
   }
 }
 
-export async function createPublicOrder(req: Request, res: Response) {
+export async function createPublicOrder(req: Request<{ slug: string }>, res: Response) {
   const key = req.header("Idempotency-Key")?.trim();
   if (!key || key.length < 8 || key.length > 200) return fail(req, res, 400, "idempotency_key_required", "Envie um Idempotency-Key valido.");
   const parsed = pedidoSchema.safeParse(req.body);

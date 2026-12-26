@@ -25,28 +25,28 @@ function fail(res: Response, error: unknown) {
   throw error;
 }
 
-async function identityForSlug(req: Request) {
+async function identityForSlug(req: Request<{ slug: string }>) {
   const identity = (req as any).restaurantCustomer as { id: number; contaId: number };
   const config = await prisma.restauranteConfig.findUnique({ where: { slug: req.params.slug }, select: { contaId: true } });
   if (!config || config.contaId !== identity.contaId) throw new CommerceError("not_found", "Conta não encontrada neste restaurante");
   return identity;
 }
 
-export async function registerRestaurantAccount(req: Request, res: Response) {
+export async function registerRestaurantAccount(req: Request<{ slug: string }>, res: Response) {
   try {
     const input = z.object({ nome: z.string().trim().min(2).max(160), telefone: phone, email: z.string().trim().email().max(190).optional().nullable(), senha: password }).parse(req.body);
     return res.status(201).json({ data: await registerRestaurantCustomer(req.params.slug, input) });
   } catch (error) { return fail(res, error); }
 }
 
-export async function loginRestaurantAccount(req: Request, res: Response) {
+export async function loginRestaurantAccount(req: Request<{ slug: string }>, res: Response) {
   try {
     const input = z.object({ telefone: phone, senha: z.string().min(1).max(100) }).parse(req.body);
     return res.json({ data: await loginRestaurantCustomer(req.params.slug, input.telefone, input.senha) });
   } catch (error) { return fail(res, error); }
 }
 
-export async function getRestaurantAccount(req: Request, res: Response) {
+export async function getRestaurantAccount(req: Request<{ slug: string }>, res: Response) {
   try {
     const identity = await identityForSlug(req);
     const customer = await prisma.restauranteCliente.findFirst({
@@ -68,7 +68,7 @@ export async function getRestaurantAccount(req: Request, res: Response) {
   } catch (error) { return fail(res, error); }
 }
 
-export async function updateRestaurantAccount(req: Request, res: Response) {
+export async function updateRestaurantAccount(req: Request<{ slug: string }>, res: Response) {
   try {
     const identity = await identityForSlug(req);
     const input = z.object({ nome: z.string().trim().min(2).max(160), email: z.string().trim().email().max(190).optional().nullable() }).parse(req.body);
@@ -77,7 +77,7 @@ export async function updateRestaurantAccount(req: Request, res: Response) {
   } catch (error) { return fail(res, error); }
 }
 
-export async function saveRestaurantAccountAddress(req: Request, res: Response) {
+export async function saveRestaurantAccountAddress(req: Request<{ slug: string; id?: string }>, res: Response) {
   try {
     const identity = await identityForSlug(req); const input = addressSchema.parse(req.body); const id = Number(req.params.id || 0);
     const address = await prisma.$transaction(async (tx) => {
@@ -91,7 +91,7 @@ export async function saveRestaurantAccountAddress(req: Request, res: Response) 
   } catch (error) { return fail(res, error); }
 }
 
-export async function deleteRestaurantAccountAddress(req: Request, res: Response) {
+export async function deleteRestaurantAccountAddress(req: Request<{ slug: string; id?: string }>, res: Response) {
   try {
     const identity = await identityForSlug(req); const id = Number(req.params.id);
     const address = await prisma.restauranteClienteEndereco.findFirst({ where: { id, contaId: identity.contaId, restauranteClienteId: identity.id } });

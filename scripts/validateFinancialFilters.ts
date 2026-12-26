@@ -4,9 +4,10 @@ import type { Request } from 'express'
 import type { Prisma } from '../generated'
 import { isDerivedListingSort, rankedLancamentoPageIds } from '../app/services/financeiro/lancamentoListingSort'
 import { prisma } from '../app/utils/prisma'
-import { startOfDay } from '../app/helpers/financialDate'
+import { addMonths, startOfDay } from '../app/helpers/financialDate'
 import { buildLancamentoOrderBy, buildLancamentoWhere } from '../app/controllers/financeiro/tableFilters'
 import { applyTotalParcelasFilter, parseFinanceiroFilters } from '../app/controllers/financeiro/queryFilters'
+import { buildParcelasListingOrderBy, buildParcelasListingWhere, parcelaListingInclude, parcelaListingRow } from '../app/controllers/financeiro/parcelasListingPolicy'
 
 // Dados sintéticos numa transação revertida inclusive no sucesso.
 async function main() {
@@ -73,9 +74,9 @@ async function main() {
       await check({ contaFinanceiraId: String(conta.id), status: 'PENDENTE' }, pendentes.filter(name => name !== 'contaParcela'))
       await check({ clienteId: String(cliente.id), status: 'PENDENTE' }, ['parcial'])
       await check({ categoriaId: String(outraCategoria.id), status: 'PENDENTE' }, ['parcialVencido'])
-      await check({ inicio: '2026-12-14', fim: '2026-12-14' }, all)
-      await check({ inicio: '2026-12-15' }, [])
-      await check({ fim: '2026-12-13' }, [])
+      await check({ inicio: '2026-12-14', fim: '2026-12-14' }, ['venceHoje'])
+      await check({ inicio: '2026-12-15' }, ['futuro', 'parcial', 'parcialVencido', 'pago', 'ignorado', 'contaParcela', 'recorrente'])
+      await check({ fim: '2026-12-13' }, ['vencido', 'parcialVencido'])
       await check({ valorMinimo: '100,00', valorMaximo: '100,00', status: 'PENDENTE' }, ['parcial', 'parcialVencido'])
       await check({ valorMaximo: '0,00' }, [])
       await check({ search: 'parcial', status: 'PENDENTE' }, ['parcial', 'parcialVencido'])
@@ -130,6 +131,88 @@ async function main() {
           assertions++
         }
       }
+      // Cabeçalhos antigos, cronograma completo e limites exatos do mês em Brasília.
+      const capturedAt = new Date('2027-01-01T02:59:59.123Z')
+      await create('periodo-dez-parcelas', Array.from({ length: 10 }, (_, index) => ({
+        pago: index < 9, vencimento: addMonths(startOfDay('2026-03-10'), index),
+      })), { dataLancamento: startOfDay('2026-03-10'), createdAt: capturedAt })
+      await create('periodo-parcial', [
+        { pago: true, vencimento: startOfDay('2026-10-10') },
+        { pago: false, vencimento: startOfDay('2026-12-10') },
+      ], { dataLancamento: startOfDay('2026-10-10') })
+      await create('periodo-valor-fixo', [
+        { pago: false, vencimento: startOfDay('2026-11-10'), valor: 100 },
+        { pago: false, vencimento: startOfDay('2026-12-10'), valor: 100 },
+      ], { dataLancamento: startOfDay('2026-11-10') })
+      await create('periodo-recorrente', [{ pago: false, vencimento: startOfDay('2026-12-12') }], {
+        dataLancamento: startOfDay('2026-01-12'),
+        recorrencia: { create: { contaId: tenant.id, valorParcela: 50, frequencia: 'MENSAL', dataInicio: startOfDay('2026-01-12') } },
+      })
+      await create('periodo-fora', [{ pago: false, vencimento: startOfDay('2027-01-10') }], { dataLancamento: startOfDay('2026-12-10') })
+      await create('periodo-antes', [{ pago: false, vencimento: new Date('2026-12-01T02:59:59.999Z') }])
+      await create('periodo-inicio', [{ pago: false, vencimento: new Date('2026-12-01T03:00:00.000Z') }])
+      await create('periodo-fim', [{ pago: false, vencimento: new Date('2027-01-01T02:59:59.999Z') }])
+      await create('periodo-depois', [{ pago: false, vencimento: new Date('2027-01-01T03:00:00.000Z') }])
+      await create('periodo-entrada', [
+        { pago: true, numero: 0, vencimento: startOfDay('2026-12-04') },
+        { pago: false, numero: 1, vencimento: startOfDay('2027-01-05') },
+      ], { dataLancamento: startOfDay('2026-11-04') })
+      await create('periodo-pago', [{ pago: true, vencimento: startOfDay('2026-12-15'), dataPagamento: startOfDay('2026-11-15') }])
+      const month = { search: 'periodo-', inicio: '2026-12-01', fim: '2026-12-31' }
+      const december = ['periodo-dez-parcelas', 'periodo-parcial', 'periodo-valor-fixo', 'periodo-recorrente', 'periodo-inicio', 'periodo-fim', 'periodo-entrada', 'periodo-pago']
+      await check(month, december)
+      await check({ ...month, modalidade: 'PARCELADOS' }, ['periodo-dez-parcelas', 'periodo-parcial', 'periodo-valor-fixo', 'periodo-entrada'])
+      await check({ ...month, modalidade: 'RECORRENTES' }, ['periodo-recorrente'])
+      await check({ ...month, status: 'PARCIAL' }, ['periodo-dez-parcelas', 'periodo-parcial', 'periodo-entrada'])
+      await check({ ...month, status: 'PENDENTE' }, december.filter(name => name !== 'periodo-pago'))
+      await check({ ...month, status: 'PAGO' }, ['periodo-pago'])
+      await check({ ...month, inicio: '2027-01-01', fim: '2027-01-31' }, ['periodo-fora', 'periodo-depois', 'periodo-entrada'])
+      await check({ ...month, inicio: '2026-11-01', fim: '2026-11-30' }, ['periodo-dez-parcelas', 'periodo-valor-fixo', 'periodo-antes'])
+      await check({ ...month, inicio: '2026-12-01', fim: '2026-12-01' }, ['periodo-inicio'])
+      await check({ ...month, inicio: '2026-12-31', fim: '2026-12-31' }, ['periodo-fim'])
+      const full = await tx.lancamentoFinanceiro.findFirstOrThrow({
+        where: buildLancamentoWhere(tenant.id, parseFinanceiroFilters({ query: { ...month, search: 'periodo-dez-parcelas' } } as unknown as Request)),
+        include: { parcelas: true },
+      })
+      assert.equal(full.parcelas.length, 10, 'O período não pode cortar o cronograma retornado')
+      assert.equal(full.createdAt.toISOString(), capturedAt.toISOString(), 'O horário técnico deve preservar o instante e os milissegundos')
+      assertions += 2
+      // A paginação nova opera em parcelas, sem expandir uma página de cabeçalhos.
+      await create('visao-parcelas', [
+        { pago: true, vencimento: startOfDay('2026-11-10') },
+        { pago: true, vencimento: startOfDay('2026-12-05'), valor: 40 },
+        { pago: false, vencimento: startOfDay('2026-12-05'), valor: 60, contaFinanceira: outraConta.id },
+        { pago: false, vencimento: startOfDay('2027-01-10') },
+      ], { dataLancamento: startOfDay('2026-08-01') })
+      const partsFilters = parseFinanceiroFilters({ query: { ...month, search: 'visao-parcelas' } } as unknown as Request)
+      const partsWhere = buildParcelasListingWhere(tenant.id, partsFilters, now)
+      assert.equal(await tx.parcelaFinanceiro.count({ where: partsWhere }), 2)
+      const pages = []
+      for (let page = 0; page < 2; page++) {
+        const [row] = await tx.parcelaFinanceiro.findMany({ where: partsWhere, include: parcelaListingInclude,
+          orderBy: buildParcelasListingOrderBy('vencimento', 'asc'), skip: page, take: 1 })
+        pages.push(parcelaListingRow(row, now))
+      }
+      assert.equal(new Set(pages.map(row => row.id)).size, 2)
+      assert.ok(pages.every(row => row.lancamentoId === ids['visao-parcelas'] && row.descricao === 'visao-parcelas' && row.totalParcelas === 4))
+      assert.deepEqual(pages.map(row => row.status).sort(), ['ATRASADO', 'PAGO'])
+      assert.equal(pages.reduce((sum, row) => sum + row.valor, 0), 100)
+      assertions += 5
+      for (const [extra, expected] of [
+        [{ status: 'PAGO' }, 1], [{ status: 'ATRASADO' }, 1], [{ status: 'PENDENTE' }, 1],
+        [{ status: 'PARCIAL' }, 2], [{ contaFinanceiraId: String(outraConta.id), status: 'PAGO' }, 0],
+        [{ contaFinanceiraId: String(outraConta.id), status: 'PENDENTE' }, 1],
+      ] as [Record<string, string>, number][]) {
+        const query = parseFinanceiroFilters({ query: { ...month, search: 'visao-parcelas', ...extra } } as unknown as Request)
+        assert.equal(await tx.parcelaFinanceiro.count({ where: buildParcelasListingWhere(tenant.id, query, now) }), expected, JSON.stringify(extra))
+        assertions++
+      }
+      const boundaryParts = await tx.parcelaFinanceiro.findMany({ where: buildParcelasListingWhere(tenant.id, parseFinanceiroFilters({ query: month } as unknown as Request), now), include: parcelaListingInclude })
+      const names = boundaryParts.map(row => row.lancamento.descricao)
+      assert.ok(names.includes('periodo-inicio') && names.includes('periodo-fim'))
+      assert.ok(!names.includes('periodo-antes') && !names.includes('periodo-depois'))
+      assert.equal(await tx.parcelaFinanceiro.count({ where: buildParcelasListingWhere(-tenant.id, partsFilters, now) }), 0)
+      assertions += 3
       throw rollback
     }, { timeout: 60000, maxWait: 5000 })
   } catch (error) {

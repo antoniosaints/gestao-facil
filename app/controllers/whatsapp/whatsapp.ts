@@ -596,7 +596,7 @@ export const markConversationAsRead = async (req: Request, res: Response): Promi
   }
 };
 
-export const receiveWebhook = async (req: Request, res: Response): Promise<any> => {
+export const receiveWebhook = async (req: Request<{ instanceId: string }>, res: Response): Promise<any> => {
   try {
     const kind = (req.query.event || req.body?.event || req.body?.type || "generic") as WhatsAppWebhookKind;
     const result = await whatsAppService.acceptWebhook(req.params.instanceId, kind, req.body);
@@ -618,7 +618,7 @@ export const receiveWebhook = async (req: Request, res: Response): Promise<any> 
   }
 };
 
-export const receivePaymentWebhook = async (req: Request, res: Response): Promise<any> => {
+export const receivePaymentWebhook = async (req: Request<{ instanceId: string }>, res: Response): Promise<any> => {
   try {
     const secret = (req.query.secret || req.headers["x-whatsapp-webhook-secret"] || req.headers["x-webhook-secret"]) as string | undefined;
     const result = await whatsAppService.processPaymentWebhook(req.params.instanceId, secret, req.body);

@@ -9,7 +9,7 @@ const password = z.string().min(8).max(100).regex(/[A-Za-z]/).regex(/\d/);
 const cookie = (req: Request, name: string) => req.headers.cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
 const setRefreshCookie = (res: Response, value: string) => res.cookie("loja_refresh", value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/loja/publica", maxAge: 30 * 24 * 60 * 60 * 1000 });
 
-export async function register(req: Request, res: Response) { try {
+export async function register(req: Request<{ slug: string }>, res: Response) { try {
   await enforceStoreRateLimit("register", `${req.params.slug}:${req.ip}`);
   const body = z.object({ name: z.string().min(2).max(120), email: z.string().email(), phone: z.string().max(30).optional(), password }).parse(req.body);
   const result = await registerStoreCustomer(req.params.slug, body, { userAgent: req.headers["user-agent"], ip: req.ip });
@@ -17,13 +17,13 @@ export async function register(req: Request, res: Response) { try {
   return ResponseHandler(res, "Cadastro realizado", { customer: result.customer, accessToken: result.accessToken }, 201);
 } catch (error) { return sendCommerceError(res, error); } }
 
-export async function verify(req: Request, res: Response) { try {
+export async function verify(req: Request<{ slug: string }>, res: Response) { try {
   const body = z.object({ token: z.string().min(20) }).parse(req.body);
   await verifyStoreCustomerEmail(req.params.slug, body.token);
   return ResponseHandler(res, "E-mail verificado");
 } catch (error) { return sendCommerceError(res, error); } }
 
-export async function login(req: Request, res: Response) { try {
+export async function login(req: Request<{ slug: string }>, res: Response) { try {
   await enforceStoreRateLimit("login", `${req.params.slug}:${req.ip}`);
   const body = z.object({ email: z.string().email(), password: z.string().min(1) }).parse(req.body);
   const result = await loginStoreCustomer(req.params.slug, body.email, body.password, { userAgent: req.headers["user-agent"], ip: req.ip });
@@ -43,14 +43,14 @@ export async function logout(req: Request, res: Response) { try {
   return ResponseHandler(res, "Sessão encerrada");
 } catch (error) { return sendCommerceError(res, error); } }
 
-export async function forgotPassword(req: Request, res: Response) { try {
+export async function forgotPassword(req: Request<{ slug: string }>, res: Response) { try {
   await enforceStoreRateLimit("forgot", `${req.params.slug}:${req.ip}`, 5, 3600);
   const body = z.object({ email: z.string().email() }).parse(req.body);
   await requestStorePasswordReset(req.params.slug, body.email);
   return ResponseHandler(res, "Se o e-mail existir, enviaremos as instruções");
 } catch (error) { return sendCommerceError(res, error); } }
 
-export async function resetPassword(req: Request, res: Response) { try {
+export async function resetPassword(req: Request<{ slug: string }>, res: Response) { try {
   const body = z.object({ token: z.string().min(20), password }).parse(req.body);
   await resetStorePassword(req.params.slug, body.token, body.password);
   res.clearCookie("loja_refresh", { path: "/api/loja/publica" });

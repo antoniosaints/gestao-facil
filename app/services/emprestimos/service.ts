@@ -541,7 +541,7 @@ export async function enviarComprovante(token: string, pagamentoId: string, byte
     if (pagamento?.id !== pagamentoId || pagamento.metodo !== "PIX_MANUAL" || pagamento.status !== "PENDENTE") {
       erro("O Pix não está aguardando comprovante.", 409);
     }
-    const dados = { conteudo: bytes, tipo, enviadoEm: new Date() };
+    const dados = { conteudo: Uint8Array.from(bytes), tipo, enviadoEm: new Date() };
     await tx.emprestimoComprovante.create({ data: { pagamentoId: pagamento.id, ...dados } });
     await tx.emprestimoPagamento.update({ where: { id: pagamento.id }, data: { status: "EM_ANALISE" } });
   });

@@ -25,7 +25,7 @@ export async function pagarParcelaCartao(tx: Db, contaId: number, parcelaId: num
   if (parcela.pago) fail('A parcela já foi paga. Recarregue os dados.', 409)
   if (parcela.ignorado || parcela.lancamento.ignorado) fail('Reative a parcela nos cálculos antes de pagar.')
   if (!Number.isFinite(input.data?.getTime())) fail('Informe uma data válida para o pagamento.')
-  const valor = dinheiro(input.valor)
+  const valor = dinheiro(new Decimal(input.valor))
   if (valor.gt(parcela.valor)) fail('O pagamento não pode ser maior que o valor da parcela.')
   if (!Object.values(MetodoPagamento).includes(input.metodoPagamento as MetodoPagamento)) fail('Método de pagamento inválido.')
   // Fatura já paga: baixa administrativa do item, sem um novo débito de dinheiro.
