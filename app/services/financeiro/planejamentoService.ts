@@ -795,13 +795,19 @@ export async function vincularLancamentoCartao(
   // O bloqueio do cartão mantém esta lista estável até o fim da transação.
   // Ao pular um ciclo quitado, desloca também os seguintes para não juntar
   // duas parcelas mensais numa só fatura. O vencimento original fica no snapshot.
+  // O primeiro vencimento define o ciclo inicial. Ajustar o dia de cada parcela
+  // separadamente (25, 26, 25...) pula meses e agrupa parcelas em outra fatura.
+  const primeiroVencimento = pendentes[0].vencimento;
+  const [anoBase, mesBase] = financialDateKey(primeiroVencimento).split('-').map(Number);
   let adiamento = 0;
   for (const [indice, parcela] of pendentes.entries()) {
+    const [anoParcela, mesParcela] = financialDateKey(parcela.vencimento).split('-').map(Number);
+    const intervaloMeses = (anoParcela - anoBase) * 12 + mesParcela - mesBase;
     const cicloOriginal = (options?.dataCompra ? cicloFatura : cicloFaturaPorVencimento)(
-      options?.dataCompra ?? parcela.vencimento,
+      options?.dataCompra ?? primeiroVencimento,
       card.diaFechamento,
       card.diaVencimento,
-      options?.dataCompra ? indice : 0,
+      options?.dataCompra ? indice : intervaloMeses,
     );
     while (quitadas.has(somarMes(cicloOriginal.referencia, adiamento))) adiamento++;
     const ciclo = adiamento

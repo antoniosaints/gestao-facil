@@ -33,6 +33,56 @@ function setup() {
   return {service:new PlanejamentoFinanceiroService(db as PrismaClient),state:()=>state,db}
 }
 const movement=(overrides:any={})=>({chaveOperacao:randomUUID(),tipo:'DEPOSITO' as const,valor:20,data:today,contaFinanceiraId:12,...overrides})
+
+function parcelamentoComDiasVariaveis() {
+  const fixture = setup()
+  const original = ['2026-11-25', '2026-12-26', '2027-01-25', '2027-02-25', '2027-03-26', '2027-04-25', '2027-05-26', '2027-06-25', '2027-07-26', '2027-08-25']
+  Object.assign(fixture.state().cards[0], { diaFechamento: 18, diaVencimento: 25 })
+  fixture.state().installments = original.map((day, index) => ({
+    id: 40 + index, lancamentoId: 30, numero: index + 1, valor: '250',
+    vencimento: startOfDay(day), contaFinanceira: 12, pago: index < 2, ignorado: false,
+    ...(index < 2 ? { valorPago: '250', dataPagamento: startOfDay(day), formaPagamento: 'PIX' } : {}),
+  }))
+  return { ...fixture, original }
+}
+
+test('vincula dez parcelas com dias variáveis sem pular março nem agrupar abril, junho e agosto', async () => {
+  const { service, state, original } = parcelamentoComDiasVariaveis()
+  const pagas = structuredClone(state().installments.slice(0, 2))
+  await service.vincular(10, 20, 30)
+  assert.deepEqual(state().installments.slice(0, 2), pagas)
+  assert.deepEqual(state().installments.slice(2).map((p: any) => financialDateKey(p.vencimento)),
+    ['2027-01-25', '2027-02-25', '2027-03-25', '2027-04-25', '2027-05-25', '2027-06-25', '2027-07-25', '2027-08-25'])
+  assert.deepEqual(state().invoices.map((f: any) => f.valor), Array(8).fill('250'))
+  assert.deepEqual(state().links.map((v: any) => financialDateKey(v.vencimentoOriginal)), original.slice(2))
+  assert.ok(state().installments.slice(2).every((p: any) => !p.pago && p.contaFinanceira === 12))
+  assert.equal(state().ledger.length, 0)
+})
+
+test('recalcular corrige vínculos legados com meses repetidos e redistribui os totais sem alterar pagamentos', async () => {
+  const { service, state } = parcelamentoComDiasVariaveis()
+  const pagas = structuredClone(state().installments.slice(0, 2))
+  const antigas = ['2027-01-25', '2027-02-25', '2027-04-25', '2027-04-25', '2027-06-25', '2027-06-25', '2027-08-25', '2027-08-25']
+  for (const [i, parcela] of state().installments.slice(2).entries()) {
+    const referencia = antigas[i].slice(0, 7)
+    let fatura = state().invoices.find((f: any) => f.referencia === referencia)
+    if (!fatura) {
+      fatura = { id: 50 + state().invoices.length, cartaoId: 20, contaId: 10, referencia, fechamento: startOfDay(`${referencia}-18`), vencimento: startOfDay(antigas[i]), valor: '0', paga: false }
+      state().invoices.push(fatura)
+    }
+    state().links.push({ id: 100 + i, parcelaId: parcela.id, faturaId: fatura.id, vencimentoOriginal: parcela.vencimento, contaOriginalId: 12 })
+    fatura.valor = new Decimal(fatura.valor).plus(parcela.valor).toString()
+    parcela.vencimento = startOfDay(antigas[i])
+  }
+  await service.recalcularVinculo(10, 30)
+  assert.deepEqual(state().installments.slice(0, 2), pagas)
+  assert.deepEqual(state().installments.slice(2).map((p: any) => financialDateKey(p.vencimento)),
+    ['2027-01-25', '2027-02-25', '2027-03-25', '2027-04-25', '2027-05-25', '2027-06-25', '2027-07-25', '2027-08-25'])
+  assert.equal(state().invoices.reduce((sum: number, f: any) => sum + Number(f.valor), 0), 2000)
+  assert.ok(state().invoices.every((f: any) => f.valor === '250'))
+  assert.equal(state().links.length, 8)
+  assert.equal(state().ledger.length, 0)
+})
 test('depósito entre contas move os valores para a reserva e registra a saída operacional',async()=>{const {service,state}=setup();await service.movimentar(10,7,1,movement());assert.equal(state().boxes[0].saldo,'120');assert.equal(state().ledger.length,1);assert.deepEqual(state().ledger.map((r:any)=>[r.contasFinanceiroId,r.tipo]),[[12,'DESPESA']]);assert.ok(state().ledger.every((r:any)=>r.parcelas.create.pago));assert.equal(state().movements[0].lancamentoId,state().ledger[0].id)})
 test('entrada e saída diretas alteram somente a caixinha, sem lançamentos ou categorias',async()=>{const{service,state}=setup();await service.movimentar(10,7,1,movement({contaFinanceiraId:null}));await service.movimentar(10,7,1,movement({tipo:'SAQUE',valor:10,contaFinanceiraId:null}));assert.equal(state().boxes[0].saldo,'110');assert.equal(state().ledger.length,0);assert.equal(state().categories.length,0);assert.ok(state().movements.every((m:any)=>m.lancamentoId===null))})
 test('repetir a mesma operação não duplica dinheiro e alterar o valor com a mesma chave falha',async()=>{const{service,state}=setup(),input=movement();await service.movimentar(10,7,1,input);await service.movimentar(10,7,1,input);assert.equal(state().boxes[0].saldo,'120');assert.equal(state().movements.length,1);await assert.rejects(service.movimentar(10,7,1,{...input,valor:30}),/outros dados/);assert.equal(state().boxes[0].saldo,'120')})

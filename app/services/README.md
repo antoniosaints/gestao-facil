@@ -5,6 +5,14 @@
 Os serviços de `financeiro` usam `app/helpers/financialDate.ts` para operações de calendário em UTC-3. Normalize diretamente o valor recebido (inclusive `YYYY-MM-DD`) antes de calcular parcelas, recorrências, pagamentos, atrasos ou períodos. Evite passar dias civis por `new Date(valor)` ou usar `startOfDay` do fuso do processo: um lançamento noturno pode mudar de dia em um servidor UTC. A persistência mantém `Date`/ISO UTC com a meia-noite de Brasília representada por `03:00:00Z`; instantes técnicos e credenciais de gateway não são datas de negócio.
 
 
+## Calendário das parcelas vinculadas ao cartão
+
+Em `financeiro/planejamentoService.ts`, o vínculo posterior de uma despesa existente usa `cicloFaturaPorVencimento` com uma única âncora: o primeiro vencimento pendente original. O deslocamento das demais parcelas é a diferença entre os meses civis originais, em Brasília. A oscilação do dia (por exemplo, 25/02 → 26/03 → 25/04) não pode provocar saltos adicionais nem juntar março e abril. Vencimentos intencionalmente no mesmo mês e intervalos maiores permanecem preservados. A criação com `dataCompra` mantém `cicloFatura` e a regra de fechamento.
+
+`recalcularVinculo` usa os snapshots de `CartaoParcela`, restaura/desvincula e reaplica o calendário na mesma transação, ajustando os totais por fatura. As parcelas já pagas fora do vínculo não mudam; faturas quitadas e parcelas vinculadas efetivadas continuam protegidas. Regressões cobrem dez parcelas, duas pagas, datas pendentes 25/26, vínculos antigos com abril/junho/agosto duplicados, contas, totais e ausência de novas baixas.
+
+Validação: `node --import tsx --test --test-force-exit app/services/financeiro/planejamentoPolicy.test.ts app/services/financeiro/planejamentoService.test.ts app/services/financeiro/cartaoPagamentoPolicy.test.ts app/services/financeiro/cartaoLimitePolicy.test.ts`. O runner encerra após os testes para liberar os handles dos módulos importados; os cenários usam banco simulado.
+
 ## Exclusão de cobranças operacionais
 
 `financeiro/chargeDeletionPolicy.ts` permite excluir links de checkout Mercado Pago pendentes sem PIX copia e cola. Referências legadas `CCP_`/`CCL_` são reconhecidas mesmo sem `externalLink`, para limpar também os vínculos restritivos dos checkouts cuja URL não foi persistida. Preferências `collector-uuid` exigem URL. Um URL de PIX/boleto com ID de pagamento numérico não recebe essa exceção. Efetivadas permanecem bloqueadas inclusive para root; canceladas/estornadas e a exceção anterior de root para pendentes são preservadas.
