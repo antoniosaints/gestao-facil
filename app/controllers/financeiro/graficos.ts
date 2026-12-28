@@ -6,6 +6,7 @@ import Decimal from "decimal.js";
 import { getCustomRequest } from "../../helpers/getCustomRequest";
 import { contaFinanceiraEfetivaId, parcelaDeContaContabilizada } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
 import { hasPermission } from "../../helpers/userPermission";
+import { analisarSaldoMensal, periodoComparacaoSaldoMensal } from "../../services/financeiro/saldoMensalPolicy";
 
 export const graficoByCategoria = async (
   req: Request,
@@ -345,20 +346,15 @@ export const graficoSaldoMensal = async (
     return res.status(400).json({ message: "Informe um período válido." });
   }
 
-  const meses = eachMonthOfInterval({ start: inicioPeriodo, end: fimPeriodo }).map((ref) => ({
-    label: ref.toLocaleDateString("pt-BR", {
-      timeZone: "America/Sao_Paulo",
-      month: "short",
-      year: "numeric",
-    }),
-    inicio: startOfMonth(ref),
-    fim: endOfMonth(ref),
-  }));
+  const detalhar = req.query.detalhar === "true";
+  const inicioConsulta = detalhar
+    ? periodoComparacaoSaldoMensal(inicioPeriodo, fimPeriodo).inicio
+    : startOfMonth(inicioPeriodo);
 
   const parcelas = await prisma.parcelaFinanceiro.findMany({
     where: {
       vencimento: {
-        gte: startOfMonth(inicioPeriodo),
+        gte: inicioConsulta,
         lte: endOfMonth(fimPeriodo),
       },
       pago: true,
@@ -382,26 +378,11 @@ export const graficoSaldoMensal = async (
     },
   });
 
-  const labels: string[] = [];
-  const saldos: number[] = [];
-
-  for (const mes of meses) {
-    labels.push(mes.label);
-
-    const saldo = parcelas
-      .filter((parcela) => parcela.vencimento >= mes.inicio && parcela.vencimento <= mes.fim)
-      .reduce((acc, parcela) => {
-        const valorBase = new Decimal(parcela.pago ? (parcela.valorPago ?? parcela.valor) : parcela.valor);
-        return parcela.lancamento.tipo === "RECEITA"
-          ? acc.plus(valorBase)
-          : acc.minus(valorBase);
-      }, new Decimal(0));
-
-    saldos.push(saldo.toNumber());
-  }
+  const analise = analisarSaldoMensal(parcelas, inicioPeriodo, fimPeriodo);
 
   res.json({
-    labels,
+    labels: analise.meses.map(mes => mes.label),
+    ...(detalhar ? { analise } : {}),
     datasets: [
       {
         label: "Saldo mensal operacional",
@@ -409,7 +390,7 @@ export const graficoSaldoMensal = async (
         backgroundColor: "rgba(59, 130, 246, 0.1)",
         fill: true,
         tension: 0.3,
-        data: saldos,
+        data: analise.meses.map(mes => mes.saldo),
       },
     ],
   });

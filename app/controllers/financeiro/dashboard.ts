@@ -1,6 +1,7 @@
 import { parcelaSemBaixaLegadaCartao, parcelaTemBaixaLegadaCartao, cartaoVinculoSaldoSelect } from "../../services/financeiro/contaFinanceiraCalculosPolicy";
 import { endOfDay } from '../../helpers/financialDate';
 import { Request, Response } from "express";
+import Decimal from "decimal.js";
 import { isWithinInterval } from 'date-fns';
 import { eachDayOfInterval, eachMonthOfInterval, format } from '../../helpers/financialDate';
 import { endOfMonth, startOfDay, startOfMonth } from '../../helpers/financialDate';
@@ -384,8 +385,10 @@ export const getDashboardFinanceiroVisaoGeral = async (
       isBetween(item.proximoVencimento, filters.inicio!, filters.fim!),
     );
 
-    const assinaturasPagarAtrasadas = assinaturasPagar
-      .filter((item) => item.atrasada)
+    const todasAssinaturasVencidas = assinaturasPagar.filter((item) => item.atrasada);
+    const totalAssinaturasVencidas = todasAssinaturasVencidas
+      .reduce((acc, item) => acc.plus(item.valor), new Decimal(0)).toNumber();
+    const assinaturasPagarAtrasadas = todasAssinaturasVencidas
       .sort((a, b) => a.proximoVencimento.getTime() - b.proximoVencimento.getTime())
       .slice(0, 5);
 
@@ -429,6 +432,8 @@ export const getDashboardFinanceiroVisaoGeral = async (
         contas: contasResumo,
         assinaturasPagar: {
           totalPrevistoPeriodo: totalAssinaturasPagarPeriodo,
+          totalVencido: totalAssinaturasVencidas,
+          quantidadeVencidas: todasAssinaturasVencidas.length,
           proximas: assinaturasPagarProximas,
           vencidas: assinaturasPagarAtrasadas,
         },

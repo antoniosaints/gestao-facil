@@ -1,5 +1,17 @@
 # Backend do Gestão Fácil
 
+## Leitura financeira da Dashboard
+
+`/lancamentos/graficos/saldo-mensal` aceita `detalhar=true` para incluir composição mensal e comparação com o mesmo número de meses anteriores, mantendo a série legada e sua base por vencimento. `/lancamentos/relatorios/totais?composicao=true` acrescenta a composição do saldo atual por conta na mesma leitura do saldo consolidado, com permissão de nível 3. Valores sem conta e arredondamentos permanecem explícitos para conciliar a soma. Não há migration ou configuração nova. Contratos, bases e regressões em [app/services/README.md](app/services/README.md#leitura-financeira-da-dashboard).
+
+## Indicadores de empréstimos
+
+`GET /emprestimos/resumo` entrega total emprestado, recebido real, a receber nominal e parcelas em atraso, em centavos, junto das contagens de contratos e parcelas. Compartilha os filtros da tabela e considera todos os resultados da conta autenticada, com a permissão existente de visualização. Contrato e validação em [app/services/README.md](app/services/README.md#indicadores-de-empréstimos).
+
+## Previsão mensal das contas financeiras
+
+`GET /lancamentos/contas` e `GET /lancamentos/contas/getDataTable` aceitam `previsaoMes=AAAA-MM` opcional. Retornam saldo previsto com as pendências do mês de Brasília, preservando o saldo atual e o contrato de chamadas sem esse parâmetro. A ordenação por previsão ocorre antes da paginação. Contrato e testes em [app/services/README.md](app/services/README.md#previsão-mensal-de-saldo-por-conta). Não exige migration, dependência ou configuração nova.
+
 ## Score e acompanhamento do cliente
 
 O detalhe também permite selecionar dívidas por mês/período, exportar PDF e gerar checkout Mercado Pago, com escolha de PIX/boleto/cartão pelo cliente. A cobrança financeira só nasce no webhook após a escolha. O PDF também oferece PIX manual com a chave das configurações, sem baixa automática. Esse fluxo exige as migrations `20261222010000_cobranca_cliente_periodo` e `20261222020000_checkout_cliente_pix_manual`, e cliente Prisma atualizado. Para instalar em outro ambiente aprovado, revise as migrations pendentes, aplique `npx prisma migrate deploy` e execute `npx prisma generate`. Não há variáveis ou dependências novas. Regras e contrato em [app/services/clientes/README.md](app/services/clientes/README.md#cobrança-por-período).

@@ -49,6 +49,8 @@ test('painel exclui reservas e controles de cartões sem perder o lado operacion
   assert.equal(result.data.cards.receitasRealizadas, 20);
   assert.equal(result.data.cards.despesasRealizadas, 300);
   assert.equal(result.data.cards.aPagarPendente, 50);
+  assert.equal(result.data.assinaturasPagar.totalVencido, 0);
+  assert.equal(result.data.assinaturasPagar.quantidadeVencidas, 0);
   assert.deepEqual(result.data.contas.map((c: any) => c.contaId), [1, 4]);
   assert.equal(result.data.contas[1].saldoAtual, 130);
   assert.equal(result.data.graficos.fluxo.datasets[0].data.at(-1), 720);
@@ -93,4 +95,32 @@ test('saldo das contas exclui compras vinculadas, pois a saída já está regist
   }) as any;
   const saldos = await calcularSaldosAtuaisContas(10, [1], new Date('2020-01-31T03:00:00Z'));
   assert.equal(saldos.get(1).variacao, -100);
+});
+
+test('total vencido soma todas as assinaturas atrasadas antes do limite da prévia e independe do período previsto', async t => {
+  const originais = [prisma.contasFinanceiro.findMany, prisma.parcelaFinanceiro.findMany, prisma.assinaturaPagar.findMany];
+  t.after(() => {
+    [prisma.contasFinanceiro.findMany, prisma.parcelaFinanceiro.findMany, prisma.assinaturaPagar.findMany] = originais as any;
+  });
+  prisma.contasFinanceiro.findMany = (async () => []) as any;
+  prisma.parcelaFinanceiro.findMany = (async () => []) as any;
+  prisma.assinaturaPagar.findMany = (async (query: any) => {
+    assert.equal(query.where.contaId, 10);
+    assert.equal(query.where.status, 'ATIVA');
+    assert.equal(query.where.AND[0].OR[1].contaFinanceira.is.ignorarNosCalculos, false);
+    const row = (id: number, date: string) => ({ id, Uid: `ASS${id}`, nomeServico: `Serviço ${id}`, valor: '100.10', proximoVencimento: new Date(date), status: 'ATIVA', gerarFinanceiro: false, icone: null, corDestaque: null });
+    return [
+      ...Array.from({ length: 5 }, (_, i) => row(i + 1, `2019-12-${String(i + 1).padStart(2, '0')}T03:00:00Z`)),
+      row(6, '2020-01-05T03:00:00Z'), row(7, '2020-01-10T03:00:00Z'), row(8, '2099-01-01T03:00:00Z'),
+    ];
+  }) as any;
+  let result: any;
+  const res = { json(body: unknown) { result = body; }, status() { throw Error('Resposta inesperada'); } } as unknown as Response;
+  await getDashboardFinanceiroVisaoGeral({ customData: { contaId: 10 }, query: { inicio: '2020-01-01', fim: '2020-01-31' } } as unknown as Request, res);
+  const assinaturas = result.data.assinaturasPagar;
+  assert.equal(assinaturas.totalVencido, 700.7);
+  assert.equal(assinaturas.quantidadeVencidas, 7);
+  assert.equal(assinaturas.vencidas.length, 5);
+  assert.equal(assinaturas.proximas.length, 1);
+  assert.equal(assinaturas.totalPrevistoPeriodo, 200.2);
 });

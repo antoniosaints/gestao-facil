@@ -87,3 +87,54 @@ test("movimentos fora do período não alteram totais do período e previsão pe
   assert.equal(resumo.saldoPrevistoMes.toString(), "360");
   assert.equal(financialDateKey(resumo.fimMes), "2026-12-31");
 });
+
+test('composição concilia ao saldo financeiro usando valor pago, conta efetiva, saldo inicial e item sem conta', async () => {
+  let query: any;
+  const db = {
+    contasFinanceiro: { findMany: async () => [
+      { id: 1, nome: 'Principal', icone: null, corDestaque: null, saldoInicial: '1000.50' },
+      { id: 2, nome: 'Negativa', icone: null, corDestaque: null, saldoInicial: '-200' },
+    ] },
+    parcelaFinanceiro: { findMany: async (args: any) => {
+      query = args;
+      return [
+        { ...movimento('RECEITA', '50', true, '45.32'), contaFinanceira: 1, lancamento: { tipo: 'RECEITA', contasFinanceiroId: 2 } },
+        { ...movimento('DESPESA', '100'), contaFinanceira: 2, lancamento: { tipo: 'DESPESA', contasFinanceiroId: 1 } },
+        { ...movimento('DESPESA', '25'), contaFinanceira: null, lancamento: { tipo: 'DESPESA', contasFinanceiroId: 1 } },
+        { ...movimento('RECEITA', '10'), contaFinanceira: null, lancamento: { tipo: 'RECEITA', contasFinanceiroId: null } },
+        { ...movimento('RECEITA', '80', false), contaFinanceira: 1, lancamento: { tipo: 'RECEITA', contasFinanceiroId: 1 } },
+      ];
+    } },
+  } as unknown as PrismaClient;
+  const resumo = await resumoSaldoOperacional(db, 10, null, agora, true);
+  const composicao = resumo.composicaoSaldo!;
+  assert.equal(resumo.saldo.toString(), '730.82');
+  assert.equal(composicao.saldoAtualCentavos, 73082);
+  assert.equal(composicao.contas.reduce((total, conta) => total + conta.saldoAtualCentavos, 0), 73082);
+  assert.deepEqual(composicao.contas.map(conta => [conta.nome, conta.saldoAtualCentavos]), [
+    ['Principal', 102082], ['Negativa', -30000], ['Sem conta identificada', 1000],
+  ]);
+  assert.equal(composicao.referencia, '2026-12-12');
+  assert.equal(financialDateKey(query.where.AND[1].OR[0].dataPagamento.lte), '2026-12-12');
+  assert.equal(query.where.AND[1].OR[0].dataPagamento.lte.toISOString(), '2026-12-13T02:59:59.999Z');
+});
+
+test('composição mantém total zero, negativos e contas zeradas sem descartar contribuições', async () => {
+  const db = { contasFinanceiro: { findMany: async () => [
+    { id: 1, nome: 'Positiva', saldoInicial: '100' }, { id: 2, nome: 'Negativa', saldoInicial: '-100' }, { id: 3, nome: 'Zerada', saldoInicial: '0' },
+  ] }, parcelaFinanceiro: { findMany: async () => [] } } as unknown as PrismaClient;
+  const result = await resumoSaldoOperacional(db, 10, null, agora, true);
+  assert.equal(result.composicaoSaldo!.saldoAtualCentavos, 0);
+  assert.deepEqual(result.composicaoSaldo!.contas.map(conta => conta.saldoAtualCentavos), [10000, -10000, 0]);
+});
+
+test('eventual diferença de arredondamento fica explícita e não altera o saldo consolidado', async () => {
+  const db = { contasFinanceiro: { findMany: async () => [
+    { id: 1, nome: 'A', saldoInicial: '0.005' }, { id: 2, nome: 'B', saldoInicial: '0.005' },
+  ] }, parcelaFinanceiro: { findMany: async () => [] } } as unknown as PrismaClient;
+  const result = await resumoSaldoOperacional(db, 10, null, agora, true);
+  assert.equal(result.saldo.toString(), '0.01');
+  assert.equal(result.composicaoSaldo!.contas.at(-1)!.tipo, 'ARREDONDAMENTO');
+  assert.equal(result.composicaoSaldo!.contas.at(-1)!.saldoAtualCentavos, -1);
+  assert.equal(result.composicaoSaldo!.contas.reduce((total, conta) => total + conta.saldoAtualCentavos, 0), 1);
+});

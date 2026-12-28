@@ -247,13 +247,10 @@ export async function listarEmprestimos(contaId: number, busca: string, cursor?:
   return { emprestimos, proximoCursor: registros.length > 30 ? emprestimos.at(-1)!.id : null };
 }
 
-export async function tabelaEmprestimos(
-  contaId: number, params: {
-    busca: string; page: number; pageSize: number; sortBy: unknown; order: Prisma.SortOrder;
-  } & FiltrosTabelaEmprestimos,
+function whereListagemEmprestimos(
+  contaId: number, { busca, situacao, inicioVencimento, fimVencimento }: { busca: string } & FiltrosTabelaEmprestimos,
+  inicioHoje: Date,
 ) {
-  const { busca, page, pageSize, sortBy, order, situacao, inicioVencimento, fimVencimento } = params;
-  const inicioHoje = inicioDiaFinanceiro(diaLocal());
   const where = filtrarEmprestimos(contaId, busca);
   const pendente = { recebidoEm: null } satisfies Prisma.EmprestimoParcelaWhereInput;
   const atrasada = { ...pendente, vencimento: { lt: inicioHoje } };
@@ -277,6 +274,47 @@ export async function tabelaEmprestimos(
     } } } });
   }
   if (condicoes.length) where.AND = condicoes;
+  return where;
+}
+
+export async function resumoEmprestimos(contaId: number, filtros: { busca: string } & FiltrosTabelaEmprestimos) {
+  const inicioHoje = inicioDiaFinanceiro(diaLocal());
+  const where = whereListagemEmprestimos(contaId, filtros, inicioHoje);
+  const pendente = { emprestimo: where, recebidoEm: null } satisfies Prisma.EmprestimoParcelaWhereInput;
+  const somaNominal = { principalCentavos: true, jurosCentavos: true, descontoFixoCentavos: true } as const;
+  const [contratos, recebidas, abertas, vencidas] = await Promise.all([
+    prisma.emprestimo.aggregate({ where, _sum: { principalCentavos: true }, _count: { id: true } }),
+    prisma.emprestimoParcela.aggregate({
+      where: { emprestimo: where, recebidoEm: { not: null } },
+      _sum: { recebidoCentavos: true }, _count: { id: true },
+    }),
+    prisma.emprestimoParcela.aggregate({ where: pendente, _sum: somaNominal, _count: { id: true } }),
+    prisma.emprestimoParcela.aggregate({
+      where: { ...pendente, vencimento: { lt: inicioHoje } }, _sum: somaNominal, _count: { id: true },
+    }),
+  ]);
+  const nominal = (soma: { principalCentavos: number | null; jurosCentavos: number | null; descontoFixoCentavos: number | null }) =>
+    (soma.principalCentavos ?? 0) + (soma.jurosCentavos ?? 0) - (soma.descontoFixoCentavos ?? 0);
+  return {
+    totalEmprestadoCentavos: contratos._sum.principalCentavos ?? 0,
+    recebidoCentavos: recebidas._sum.recebidoCentavos ?? 0,
+    aReceberCentavos: nominal(abertas._sum),
+    emAtrasoCentavos: nominal(vencidas._sum),
+    emprestimos: contratos._count.id,
+    parcelasRecebidas: recebidas._count.id,
+    parcelasAbertas: abertas._count.id,
+    parcelasVencidas: vencidas._count.id,
+  };
+}
+
+export async function tabelaEmprestimos(
+  contaId: number, params: {
+    busca: string; page: number; pageSize: number; sortBy: unknown; order: Prisma.SortOrder;
+  } & FiltrosTabelaEmprestimos,
+) {
+  const { page, pageSize, sortBy, order } = params;
+  const inicioHoje = inicioDiaFinanceiro(diaLocal());
+  const where = whereListagemEmprestimos(contaId, params, inicioHoje);
   const orderBy: Prisma.EmprestimoOrderByWithRelationInput[] = [];
   if (sortBy === "cliente") orderBy.push({ cliente: { nome: order } });
   if (sortBy === "principalCentavos") orderBy.push({ principalCentavos: order });

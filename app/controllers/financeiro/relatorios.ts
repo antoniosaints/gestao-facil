@@ -2,6 +2,7 @@ import type { DrePdfOutput } from "../../services/financeiro/drePdfExport";
 import { positiveId } from "../../utils/positiveId";
 import { Request, Response } from "express";
 import { resumoSaldoOperacional } from "../../services/financeiro/saldoOperacionalService";
+import { hasPermission } from "../../helpers/userPermission";
 import PDFDocument from "pdfkit";
 import { prisma } from "../../utils/prisma";
 import Decimal from "decimal.js";
@@ -1288,14 +1289,20 @@ export const getLancamentosTotaisGerais = async (
   res: Response
 ): Promise<any> => {
   const periodo = parseOptionalPeriodo(req.query.inicio, req.query.fim);
-  const { contaId } = getCustomRequest(req).customData;
+  const customData = getCustomRequest(req).customData;
+  const { contaId } = customData;
+  const composicao = req.query.composicao === "true";
+  if (composicao && !(await hasPermission(customData, 3))) {
+    return res.status(403).json({ message: "Sem permissão para consultar a composição do saldo." });
+  }
 
-  const resumo = await resumoSaldoOperacional(prisma, contaId, periodo);
+  const resumo = await resumoSaldoOperacional(prisma, contaId, periodo, new Date(), composicao);
   res.json({
     receitas: formatCurrency(resumo.receitas),
     despesas: formatCurrency(resumo.despesas),
     saldo: formatCurrency(resumo.saldo),
     saldoPrevistoMes: formatCurrency(resumo.saldoPrevistoMes),
     previsaoAte: resumo.fimMes,
+    ...(composicao ? { composicaoSaldo: resumo.composicaoSaldo } : {}),
   });
 };

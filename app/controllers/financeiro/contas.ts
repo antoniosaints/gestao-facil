@@ -14,11 +14,36 @@ import { endOfDay, startOfDay } from '../../helpers/financialDate';
 import { assertTransferAllowed } from "../../services/financeiro/financeiroPolicyService";
 import { sendFinanceiroUpdated } from "../../hooks/financeiro/socket";
 import { deleteStoredFile } from "../../services/uploads/fileStorageService";
-import { calcularSaldosAtuaisContas } from "../../services/financeiro/saldoContaFinanceiraService";
+import { calcularPendenciasMesContas, calcularSaldosAtuaisContas } from "../../services/financeiro/saldoContaFinanceiraService";
+import { periodoPrevisaoConta, type PeriodoPrevisaoConta } from "../../services/financeiro/previsaoSaldoContaPolicy";
 import { clampPageSize, parsePage, sanitizeOrder } from "../../utils/pagination";
 
 const AJUSTE_SALDO_CATEGORIA = "Ajuste de saldo da conta";
 const TRANSFERENCIA_ENTRE_CONTAS_CATEGORIA = "Transferência entre contas";
+
+async function adicionarSaldosContas<T extends { id: number; saldoInicial: unknown }>(
+    contaId: number, contas: T[], periodo?: PeriodoPrevisaoConta,
+) {
+    const ids = contas.map((conta) => conta.id);
+    const [saldos, pendencias] = await Promise.all([
+        calcularSaldosAtuaisContas(contaId, ids),
+        periodo ? calcularPendenciasMesContas(contaId, ids, periodo) : undefined,
+    ]);
+    return contas.map((conta) => {
+        const saldoInicial = decimalToNumber(conta.saldoInicial);
+        const saldoAtual = new Decimal(saldoInicial).plus(saldos.get(conta.id)?.variacao ?? 0);
+        const pendente = pendencias?.get(conta.id);
+        return {
+            ...conta, saldoInicial, saldoAtual: saldoAtual.toNumber(),
+            ...(periodo ? {
+                previsaoMes: periodo.mes,
+                entradasPendentesMes: pendente?.entradasPendentesMes ?? 0,
+                saidasPendentesMes: pendente?.saidasPendentesMes ?? 0,
+                saldoPrevisto: saldoAtual.plus(pendente?.variacao ?? 0).toNumber(),
+            } : {}),
+        };
+    });
+}
 
 function normalizeColor(value?: string | null) {
     if (!value) return null;
@@ -34,6 +59,7 @@ function normalizeColor(value?: string | null) {
 export const listContasFinanceiro = async (req: Request, res: Response): Promise<any> => {
     try {
         const { contaId } = getCustomRequest(req).customData;
+        const periodo = periodoPrevisaoConta(req.query?.previsaoMes);
 
         const contas = await prisma.contasFinanceiro.findMany({
             where: {
@@ -54,21 +80,12 @@ export const listContasFinanceiro = async (req: Request, res: Response): Promise
             },
         });
 
-        const saldoPorConta = await calcularSaldosAtuaisContas(contaId, contas.map((conta) => conta.id));
+        const contasComSaldo = await adicionarSaldosContas(contaId, contas, periodo);
 
         return ResponseHandler(
             res,
             "Contas listadas com sucesso!",
-            contas.map((conta) => {
-                const saldoInicial = decimalToNumber(conta.saldoInicial);
-                const variacao = saldoPorConta.get(conta.id)?.variacao ?? 0;
-
-                return {
-                    ...conta,
-                    saldoInicial,
-                    saldoAtual: saldoInicial + variacao,
-                };
-            }),
+            contasComSaldo,
             200,
         );
     } catch (error) {
@@ -967,6 +984,7 @@ export const tableContasFinanceiro = async (req: Request, res: Response): Promis
         }
 
         const { contaId } = getCustomRequest(req).customData;
+        const periodo = periodoPrevisaoConta(req.query.previsaoMes);
         const page = parseInt(req.query.page as string) || 1;
         const pageSize = parseInt(req.query.pageSize as string) || 10;
         const search = (req.query.search as string) || "";
@@ -1004,7 +1022,8 @@ export const tableContasFinanceiro = async (req: Request, res: Response): Promis
         }
         orderBy.push({ id: "asc" });
 
-        const shouldSortBySaldoAtual = sortBy === "saldoAtual";
+        const saldoSortKey = sortBy === "saldoPrevisto" && periodo ? "saldoPrevisto" : "saldoAtual";
+        const shouldSortBySaldo = sortBy === "saldoAtual" || (sortBy === "saldoPrevisto" && Boolean(periodo));
 
         const contasBase = await prisma.contasFinanceiro.findMany({
             where,
@@ -1017,8 +1036,8 @@ export const tableContasFinanceiro = async (req: Request, res: Response): Promis
                 saldoInicial: true,
                 ignorarNosCalculos: true,
             },
-            orderBy: shouldSortBySaldoAtual ? [{ nome: "asc" }, { id: "asc" }] : orderBy,
-            ...(shouldSortBySaldoAtual
+            orderBy: shouldSortBySaldo ? [{ nome: "asc" }, { id: "asc" }] : orderBy,
+            ...(shouldSortBySaldo
                 ? {}
                 : {
                     skip: (page - 1) * pageSize,
@@ -1026,28 +1045,17 @@ export const tableContasFinanceiro = async (req: Request, res: Response): Promis
                 }),
         });
 
-        const saldoPorConta = await calcularSaldosAtuaisContas(contaId, contasBase.map((conta) => conta.id));
+        const contasComSaldo = await adicionarSaldosContas(contaId, contasBase, periodo);
 
-        const contasComSaldo = contasBase.map((conta) => {
-            const saldoInicial = decimalToNumber(conta.saldoInicial);
-            const variacao = saldoPorConta.get(conta.id)?.variacao ?? 0;
-
-            return {
-                ...conta,
-                saldoInicial,
-                saldoAtual: saldoInicial + variacao,
-            };
-        });
-
-        const orderedData = shouldSortBySaldoAtual
+        const orderedData = shouldSortBySaldo
             ? [...contasComSaldo].sort((a, b) => {
-                const diff = Number(a.saldoAtual) - Number(b.saldoAtual);
+                const diff = Number(a[saldoSortKey]) - Number(b[saldoSortKey]);
                 if (diff === 0) return a.id - b.id;
                 return order === "desc" ? -diff : diff;
             })
             : contasComSaldo;
 
-        const data = shouldSortBySaldoAtual
+        const data = shouldSortBySaldo
             ? orderedData.slice((page - 1) * pageSize, (page - 1) * pageSize + pageSize)
             : orderedData;
 

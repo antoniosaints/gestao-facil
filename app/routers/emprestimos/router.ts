@@ -13,7 +13,7 @@ import { aprovarSchema, baixaSchema, configSchema, cotacaoSchema, criarSchema, d
 import {
   abrirPagamento, aprovarComprovante, cancelarPixManual, consultarPagamento, consultarPagamentoAdmin, cotarBaixa, criarEmprestimo,
   detalheEmprestimo, enviarComprovante, estadoPublico, excluirEmprestimo, lerComprovante, lerConfig, listarEmprestimos,
-  registrarBaixa, salvarConfig, simularCriacaoEmprestimo, simularEmprestimo, tabelaEmprestimos, validarWebhook, webhookGateway,
+  registrarBaixa, resumoEmprestimos, salvarConfig, simularCriacaoEmprestimo, simularEmprestimo, tabelaEmprestimos, validarWebhook, webhookGateway,
 } from "../../services/emprestimos/service";
 
 export const routerEmprestimos = Router();
@@ -83,6 +83,10 @@ routerEmprestimos.get("/", admin(3, (req, res, contaId) => {
   );
 }));
 routerEmprestimos.get("/getDataTable", admin(3, responderTabela));
+routerEmprestimos.get("/resumo", admin(3, (req, _res, contaId) => resumoEmprestimos(contaId, {
+  ...filtrosTabelaSchema.parse(req.query),
+  busca: typeof req.query.search === "string" ? req.query.search.trim().slice(0, 120) : "",
+})));
 routerEmprestimos.post("/simulacao", admin(3, (req, _res, contaId) => simularCriacaoEmprestimo(contaId, simularCriacaoSchema.parse(req.body))));
 routerEmprestimos.post("/", admin(3, (req, _res, contaId) => criarEmprestimo(contaId, criarSchema.parse(req.body))));
 routerEmprestimos.get("/:id", admin(3, (req, _res, contaId) => detalheEmprestimo(contaId, id.parse(req.params.id))));
