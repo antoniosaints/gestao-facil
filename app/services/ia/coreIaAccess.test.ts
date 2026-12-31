@@ -373,3 +373,15 @@ test("a hidden financial domain is blocked before a model tool can read real dat
   });
   assert.equal(reads, 0);
 });
+
+test('perfis personalizados exigem ações exatas e a IA perde acesso após revogação', () => {
+  const current=state();
+  current.user.customProfile=true;
+  current.user.permissions=['core_ia:conversar','core_ia:executar_acoes','financeiro:lancar_financeiro'];
+  assert.equal(coreIaToolAllowed(current,request,'createLancamentoFinanceiro'),true);
+  assert.equal(coreIaToolAllowed(current,request,'createVendaNova'),false);
+  current.user.permissions=['core_ia:conversar','financeiro:lancar_financeiro'];
+  assert.equal(coreIaToolAllowed(current,request,'createLancamentoFinanceiro'),false);
+  current.user.permissions=[];
+  assert.equal(coreIaChatAllowed(current,request),false);
+});

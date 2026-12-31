@@ -1,3 +1,4 @@
+import { assertFieldPermissions, assertResponsiblePermission } from '../permissions/businessFields';
 import type { CustomData } from "../../helpers/getCustomRequest";
 import { vendaSchema } from "../../schemas/vendas";
 import { z } from "zod";
@@ -25,6 +26,8 @@ export async function criarVendaInternal(
   customData: CustomData,
   integracao?: { tokenId: string; chave: string; hash: string },
 ) {
+  assertResponsiblePermission(customData, 'vendas', data.vendedorId);
+  if (data.tipoDocumentoFiscal !== 'NENHUM') assertFieldPermissions(customData, ['notas_fiscais:emitir']);
   if (
     !data.itens.length ||
     data.itens.some(

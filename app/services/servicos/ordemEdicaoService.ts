@@ -1,3 +1,4 @@
+import { assertResponsiblePermission } from '../permissions/businessFields';
 import Decimal from "decimal.js";
 import { addHours } from "date-fns";
 import type { z } from "zod";
@@ -33,6 +34,8 @@ export async function atualizarOrdemTx(tx: Prisma.TransactionClient, osId: numbe
     if (ordemEncontrada.status === "FATURADA") {
       throw new Error("OS faturada não pode ser editada.");
     }
+
+    assertResponsiblePermission(customData, 'servicos', data.vendedorId, ordemEncontrada.operadorId);
 
     const itensOSOriginal = ordemEncontrada.ItensOrdensServico || [];
     const comboMovements = await tx.comboSaidaComponente.findMany({

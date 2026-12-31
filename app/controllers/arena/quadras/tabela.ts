@@ -1,3 +1,4 @@
+import { arenaTableParams, arenaTableResponse } from '../tablePagination';
 import { Request, Response } from "express";
 import { prisma } from "../../../utils/prisma";
 import { Prisma } from "../../../../generated";
@@ -16,6 +17,9 @@ export const ListagemQuadras = async (req: Request, res: Response): Promise<any>
 
     const where: Prisma.ArenaQuadrasWhereInput = { contaId: customData.contaId };
 
+    if (req.query.active === 'true') where.active = true;
+    else if (req.query.active === 'false') where.active = false;
+
     if (search) {
       where.OR = [
         { name: { contains: search } },
@@ -23,30 +27,20 @@ export const ListagemQuadras = async (req: Request, res: Response): Promise<any>
       ];
     }
 
-    const take = Number(limit);
-    const skip = (Number(page) - 1) * take;
+    const pagination = arenaTableParams(req.query, ["name", "active", "precoHora", "tempoReserva", "tempoMinimo"], "name");
+    const { take, skip } = pagination;
 
     const [data, total] = await Promise.all([
       model.findMany({
         where,
         skip,
         take,
-        orderBy: { name: "asc" },
+        orderBy: pagination.orderBy,
       }),
       model.count({ where }),
     ]);
 
-    const totalPages = Math.ceil(total / take);
-
-    res.json({
-      data,
-      pagination: {
-        total,
-        page: Number(page),
-        limit: take,
-        totalPages,
-      },
-    });
+    res.json(arenaTableResponse(data, total, pagination));
   } catch (err: any) {
     res.status(500).json({ message: err.message || "Erro ao buscar os dados" });
   }

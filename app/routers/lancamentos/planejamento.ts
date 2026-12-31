@@ -92,6 +92,11 @@ routerPlanejamento.put(
     true,
   ),
 );
+routerPlanejamento.delete(
+  "/caixinhas/:id",
+  ...guard,
+  endpoint((r, c) => service.excluirCaixinha(c.contaId, id(r)), true),
+);
 routerPlanejamento.get(
   "/caixinhas/:id/movimentos",
   ...guard,
@@ -119,6 +124,7 @@ routerPlanejamento.get("/cartoes/select2", ...guard, async (r, res) => {
       where: {
         contaId,
         ativo: true,
+        excluidoEm: null,
         ...(r.query.id
           ? { id: idSchema.parse(r.query.id) }
           : { nome: { contains: search } }),
@@ -153,6 +159,11 @@ routerPlanejamento.put(
       service.salvarCartao(c.contaId, cartaoSchema.parse(r.body), id(r)),
     true,
   ),
+);
+routerPlanejamento.delete(
+  "/cartoes/:id",
+  ...guard,
+  endpoint((r, c) => service.excluirCartao(c.contaId, id(r)), true),
 );
 routerPlanejamento.get(
   "/cartoes/lancamentos-disponiveis",
@@ -240,7 +251,7 @@ routerPlanejamento.post("/caixinhas/:id/imagem", ...guard, (req, res) => {
         fail("Selecione uma imagem JPG, PNG, GIF ou WebP até 5 MB.");
       const { contaId } = getCustomRequest(req).customData;
       const row = await prisma.caixinha.findFirst({
-        where: { id: id(req), contaId },
+        where: { id: id(req), contaId, excluidaEm: null },
       });
       if (!row) fail("Caixinha não encontrada.", 404);
       const body = await sharp(req.file.buffer, { limitInputPixels: 40000000 })
@@ -278,7 +289,7 @@ routerPlanejamento.delete(
   ...guard,
   endpoint(async (r, c) => {
     const row = await prisma.caixinha.findFirst({
-      where: { id: id(r), contaId: c.contaId },
+      where: { id: id(r), contaId: c.contaId, excluidaEm: null },
     });
     if (!row) fail("Caixinha não encontrada.", 404);
     await prisma.caixinha.update({

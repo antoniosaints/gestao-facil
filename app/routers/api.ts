@@ -51,7 +51,7 @@ RouterMain.use("/api/clientes", routerClientes);
 RouterMain.use("/api/gerencia", routerGerencia);
 RouterMain.use("/api/lancamentos", routerLancamentos);
 RouterMain.use("/api/vendas", routerVendas);
-RouterMain.use("/api/system", monitorRouter);
+RouterMain.use("/api/system", authenticateJWT, monitorRouter);
 RouterMain.use("/api/uploads", routerUploads);
 RouterMain.use("/api/admin", routerAdminMain);
 RouterMain.use("/api/arenas", routerArena);

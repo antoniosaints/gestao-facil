@@ -1,0 +1,13 @@
+{
+  "usuarios:criar": ["usuarios:atribuir_perfil", "perfis:visualizar"],
+  "usuarios:editar": ["perfis:visualizar"],
+  "usuarios:atribuir_perfil": ["perfis:visualizar"],
+  "vendas:pdv": ["vendas:visualizar", "vendas:faturar", "caixas:visualizar", "caixas:abrir", "clientes:consultar_opcoes", "produtos:consultar_opcoes"],
+  "vendas:faturar": ["financeiro:consultar_opcoes"],
+  "servicos:faturar": ["financeiro:consultar_opcoes"],
+  "vendas:criar": ["clientes:consultar_opcoes", "produtos:consultar_opcoes", "servicos:consultar_opcoes"],
+  "vendas:editar": ["clientes:consultar_opcoes", "produtos:consultar_opcoes", "servicos:consultar_opcoes"],
+  "servicos:criar": ["clientes:consultar_opcoes", "produtos:consultar_opcoes", "servicos:consultar_opcoes"],
+  "financeiro:lancar_financeiro": ["clientes:consultar_opcoes", "financeiro:consultar_opcoes"],
+  "financeiro:editar_financeiro": ["clientes:consultar_opcoes", "financeiro:consultar_opcoes"]
+}

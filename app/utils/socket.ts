@@ -8,7 +8,36 @@ import { JwtUtil } from "./jwt";
 import { createHash } from "node:crypto";
 import { prisma } from "./prisma";
 
+import { permissionSocketRooms, privateEventRoom } from '../services/permissions/socketPolicy';
+import { permissionsForUser } from '../services/permissions/userAccess';
+
 let io: Server;
+async function socketIdentity(token: unknown) {
+  const claims = typeof token === 'string' ? JwtUtil.verify(token) : null;
+  if (!claims || !Number.isSafeInteger(claims.id) || !Number.isSafeInteger(claims.contaId)) throw new Error('Não autorizado');
+  const user = await prisma.usuarios.findFirst({ where: { id: claims.id, contaId: claims.contaId, status: 'ATIVO', Contas: { status: 'ATIVO' } }, include: { ...('perfilAcesso' in prisma ? { PerfilAcesso: true as const } : {}) } });
+  if (!user || (!claims.imp && (user.tokenVersion ?? 0) !== (claims.tv ?? 0))) throw new Error('Sessão revogada');
+  if (claims.imp) {
+    const support = await prisma.acessoSuporteLog.findUnique({ where: { id: Number(claims.impSessao) } });
+    if (!support || support.encerradoEm || support.expiraEm <= new Date() || support.contaId !== user.contaId || support.usuarioAlvoId !== user.id || support.superAdminId !== claims.impBy) throw new Error('Suporte encerrado');
+  }
+  return { user, claims, rooms: permissionSocketRooms(user.contaId, await permissionsForUser(user)) };
+}
+
+// Também usado após alterações de perfil/status, incluindo sockets de outros workers.
+export async function refreshAccountSocketAccess(contaId: number) {
+  if (!io) return;
+  const sockets = await io.in(`conta:${contaId}`).fetchSockets();
+  await Promise.all(sockets.map(async socket => {
+    try {
+      // Sai primeiro das salas que podem conter dados; falhas de validação não preservam acessos.
+      for (const room of socket.rooms) if (room.startsWith(`conta:${contaId}:evento:`)) await socket.leave(room);
+      const identity = await socketIdentity(socket.data.accessToken);
+      if (identity.user.contaId !== contaId) throw new Error('Conta inválida');
+      for (const room of identity.rooms) await socket.join(room);
+    } catch { socket.disconnect(true); }
+  }));
+}
 
 export function initSocket(server: HttpServer) {
   io = new Server(server, {
@@ -31,11 +60,17 @@ export function initSocket(server: HttpServer) {
     const userId = Number(decoded?.id);
     const contaId = Number(decoded?.contaId);
 
-    if (decoded && Number.isInteger(userId) && Number.isInteger(contaId)) {
-      socket.data.userId = userId;
-      socket.data.contaId = contaId;
-      socket.data.presenceEligible = decoded.imp !== true;
-      return next();
+    if (decoded && Number.isSafeInteger(userId) && Number.isSafeInteger(contaId)) {
+      try {
+        const identity = await socketIdentity(token);
+        socket.data.userId = identity.user.id;
+        socket.data.contaId = identity.user.contaId;
+        socket.data.presenceEligible = decoded.imp !== true;
+        socket.data.accessToken = token;
+        socket.data.accessRooms = identity.rooms;
+        socket.data.tokenExpiresAt = Number(identity.claims.exp) * 1000;
+        return next();
+      } catch { return next(new Error('Não autorizado')); }
     }
 
     const rawTokens = Array.isArray(socket.handshake.auth?.restaurantTrackingTokens)
@@ -85,7 +120,7 @@ export function initSocket(server: HttpServer) {
       if (!message?.contaId || !message?.event) return;
       // Cada worker HTTP recebe o pub/sub; `local` evita que o Redis adapter rebroadcast
       // novamente para todos os workers e duplique o evento em cada cliente.
-      io.local.to(`conta:${message.contaId}`).emit(message.event, message.body);
+      io.local.to(privateEventRoom(message.contaId, message.event)).emit(message.event, message.body);
     } catch (error) {
       console.warn("[socket] Evento realtime do WhatsApp inválido", error);
     }
@@ -104,7 +139,7 @@ export function initSocket(server: HttpServer) {
     }
     if (socket.data.restaurantPublicSlug) socket.join(`restaurante:cardapio-publico:${socket.data.restaurantPublicSlug}`);
 
-    socket.on("entrarNaConta", (requestedContaId: number) => {
+    socket.on("entrarNaConta", async (requestedContaId: number) => {
       const contaId = Number(socket.data.contaId);
       if (!contaId || Number(requestedContaId) !== contaId) return;
 
@@ -124,8 +159,12 @@ export function initSocket(server: HttpServer) {
       }
 
       // 🔸 Entra na nova sala
-      socket.join(room);
-      contaAtual = contaId;
+      try {
+        const identity = await socketIdentity(socket.data.accessToken);
+        await socket.join(room);
+        for (const allowedRoom of identity.rooms) await socket.join(allowedRoom);
+        contaAtual = contaId;
+      } catch { socket.disconnect(true); return; }
       console.log(`Socket ${socket.id} entrou na sala ${room}, total de conexões: ${io.sockets.adapter.rooms.get(room)?.size}`);
     });
     socket.on("sairDaConta", (requestedContaId: number) => {
@@ -135,11 +174,29 @@ export function initSocket(server: HttpServer) {
       const room = `conta:${contaId}`;
 
       socket.leave(room);
+      for (const privateRoom of socket.rooms) if (privateRoom.startsWith(`${room}:evento:`)) socket.leave(privateRoom);
       contaAtual = null;
       console.log(`Socket ${socket.id} saiu da sala ${room}, total de conexões: ${io.sockets.adapter.rooms.get(room)?.size}`);
     });
 
+    const expiry = socket.data.tokenExpiresAt ? setTimeout(() => socket.disconnect(true), Math.max(1, socket.data.tokenExpiresAt - Date.now())) : null;
+    expiry?.unref();
+    // Revalida módulos e sessões revogadas externamente, sem depender de novo JWT.
+    const recheck = socket.data.userId ? setInterval(() => {
+      if (!contaAtual) return;
+      void (async () => {
+        try {
+          const identity = await socketIdentity(socket.data.accessToken);
+          const desired = new Set(identity.rooms);
+          for (const room of socket.rooms) if (room.startsWith(`conta:${contaAtual}:evento:`) && !desired.has(room)) await socket.leave(room);
+          for (const room of desired) await socket.join(room);
+        } catch { socket.disconnect(true); }
+      })();
+    }, 60_000) : null;
+    recheck?.unref();
     socket.on("disconnect", () => {
+      if (expiry) clearTimeout(expiry);
+      if (recheck) clearInterval(recheck);
       console.log(`Cliente desconectado: ${socket.id}`);
     });
   });

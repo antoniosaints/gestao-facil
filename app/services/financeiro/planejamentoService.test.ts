@@ -11,20 +11,20 @@ import { criarLancamentoFinanceiro } from './lancamentoService'
 import { calcularMovimentacoesRealizadasPorConta } from './saldoContaFinanceiraPolicy'
 const today=financialDateKey(new Date())
 function setup() {
-  let state:any={boxes:[{id:1,contaId:10,ativa:true,nome:'Reserva',saldo:'100',contaReservaId:11,depositoMensal:'20',diaDeposito:1,agendamentoInicio:'2020-01'}],accounts:[{id:11,contaId:10,finalidade:'CAIXINHA'},{id:12,contaId:10,finalidade:'OPERACIONAL'},{id:13,contaId:99,finalidade:'OPERACIONAL'}],movements:[],ledger:[],categories:[],cards:[{id:20,contaId:10,ativo:true,nome:'Cartão',limite:10000,contaControleId:21,diaFechamento:28,diaVencimento:5}],invoices:[],links:[],entries:[{id:30,contaId:10,tipo:'DESPESA',origemSistema:'MANUAL',ignorado:false,recorrencia:null,dataLancamento:new Date('2026-11-20T03:00:00Z'),contasFinanceiroId:12,status:'PENDENTE',formaPagamento:'CREDITO'}],installments:[{id:40,lancamentoId:30,numero:1,valor:'100',vencimento:new Date('2026-12-01T03:00:00Z'),contaFinanceira:12,pago:false,ignorado:false},{id:41,lancamentoId:30,numero:2,valor:'100',vencimento:new Date('2027-01-01T03:00:00Z'),contaFinanceira:12,pago:false,ignorado:false}]}
+  let state:any={boxes:[{id:1,contaId:10,ativa:true,excluidaEm:null,nome:'Reserva',saldo:'100',contaReservaId:11,depositoMensal:'20',diaDeposito:1,agendamentoInicio:'2020-01'}],accounts:[{id:11,contaId:10,finalidade:'CAIXINHA'},{id:12,contaId:10,finalidade:'OPERACIONAL'},{id:13,contaId:99,finalidade:'OPERACIONAL'}],movements:[],ledger:[],categories:[],cards:[{id:20,contaId:10,ativo:true,excluidoEm:null,nome:'Cartão',limite:10000,contaControleId:21,diaFechamento:28,diaVencimento:5}],invoices:[],links:[],entries:[{id:30,contaId:10,tipo:'DESPESA',origemSistema:'MANUAL',ignorado:false,recorrencia:null,dataLancamento:new Date('2026-11-20T03:00:00Z'),contasFinanceiroId:12,status:'PENDENTE',formaPagamento:'CREDITO'}],installments:[{id:40,lancamentoId:30,numero:1,valor:'100',vencimento:new Date('2026-12-01T03:00:00Z'),contaFinanceira:12,pago:false,ignorado:false},{id:41,lancamentoId:30,numero:2,valor:'100',vencimento:new Date('2027-01-01T03:00:00Z'),contaFinanceira:12,pago:false,ignorado:false}]}
   const matches=(row:any,w:any):boolean=>!w||Object.entries(w).every(([key,value]:any)=>{if(value===undefined)return true;if(key==='lancamento')return matches(state.entries.find((e:any)=>e.id===row.lancamentoId),value);if(key==='fatura')return matches(state.invoices.find((e:any)=>e.id===row.faturaId),value);if(key==='parcela')return matches(state.installments.find((e:any)=>e.id===row.parcelaId),value);if(value&&typeof value==='object'&&!(value instanceof Date)&&!(value instanceof Decimal)){if('in'in value)return value.in.includes(row[key]);if('gte'in value)return new Decimal(row[key]).gte(value.gte);if('gt'in value)return new Decimal(row[key]).gt(value.gt);return true}return row?.[key]===value})
   const update=(row:any,data:any)=>{for(const [key,value]of Object.entries(data)as any){if(value&&typeof value==='object'&&('increment'in value||'decrement'in value))row[key]=new Decimal(row[key]??0).plus(value.increment??new Decimal(value.decrement).neg()).toString();else row[key]=value}return row}
   const invoice=(row:any)=>row&&({...row,cartao:state.cards.find((c:any)=>c.id===row.cartaoId),parcelas:state.links.filter((v:any)=>v.faturaId===row.id).map((v:any)=>({...v,parcela:state.installments.find((p:any)=>p.id===v.parcelaId)}))})
   const db:any={
     parametrosConta:{findUnique:async()=>null},
-    caixinha:{findFirst:async({where}:any)=>state.boxes.find((r:any)=>matches(r,where)),updateMany:async({where,data}:any)=>{const rows=state.boxes.filter((r:any)=>matches(r,where));rows.forEach((r:any)=>update(r,data));return{count:rows.length}}},
+    caixinha:{findFirstOrThrow:async({where}:any)=>{const row=state.boxes.find((r:any)=>matches(r,where));if(!row)throw Error("notfound");return row},update:async({where,data}:any)=>update(state.boxes.find((r:any)=>matches(r,where)),data),findMany:async({where}:any)=>state.boxes.filter((r:any)=>matches(r,where)).map((r:any)=>({...r,movimentos:state.movements.filter((m:any)=>m.caixinhaId===r.id)})),findFirst:async({where}:any)=>state.boxes.find((r:any)=>matches(r,where)),updateMany:async({where,data}:any)=>{const rows=state.boxes.filter((r:any)=>matches(r,where));rows.forEach((r:any)=>update(r,data));return{count:rows.length}}},
     contasFinanceiro:{findFirst:async({where}:any)=>state.accounts.find((r:any)=>matches(r,where))},
     categoriaFinanceiro:{findFirst:async({where}:any)=>state.categories.find((r:any)=>matches(r,where)),create:async({data}:any)=>{const row={id:state.categories.length+1,...data};state.categories.push(row);return row}},
     lancamentoFinanceiro:{create:async({data}:any)=>{const row={id:100+state.ledger.length,...data};state.ledger.push(row);return row},findFirst:async({where}:any)=>{const row=state.entries.find((e:any)=>matches(e,where));return row&&{...row,parcelas:state.installments.filter((p:any)=>p.lancamentoId===row.id).map((p:any)=>({...p,cartaoVinculo:(()=>{const v=state.links.find((v:any)=>v.parcelaId===p.id);return v&&{...v,fatura:state.invoices.find((f:any)=>f.id===v.faturaId)}})()}))}},update:async({where,data}:any)=>update(state.entries.find((e:any)=>matches(e,where)),data)},
     caixinhaMovimento:{findUnique:async({where}:any)=>state.movements.find((r:any)=>matches(r,where.contaId_chaveOperacao)),create:async({data}:any)=>{if(state.movements.some((m:any)=>(m.contaId===data.contaId&&m.chaveOperacao===data.chaveOperacao)||(data.competencia&&m.caixinhaId===data.caixinhaId&&m.competencia===data.competencia)))throw Object.assign(Error('unique'),{code:'P2002'});const row={id:state.movements.length+1,...data};state.movements.push(row);return row}},
-    cartaoCredito:{findFirst:async({where}:any)=>state.cards.find((r:any)=>matches(r,where)),findFirstOrThrow:async({where}:any)=>{const r=state.cards.find((r:any)=>matches(r,where));if(!r)throw Error('notfound');return r},update:async({where,data}:any)=>{const r=state.cards.find((r:any)=>matches(r,where));if(!r)throw Error('notfound');return update(r,data)},updateMany:async({where,data}:any)=>{const rows=state.cards.filter((r:any)=>matches(r,where));rows.forEach((r:any)=>update(r,data));return{count:rows.length}}},
+    cartaoCredito:{findMany:async({where}:any)=>state.cards.filter((r:any)=>matches(r,where)).map((r:any)=>({...r,_count:{faturas:state.invoices.filter((f:any)=>f.cartaoId===r.id&&state.links.some((v:any)=>v.faturaId===f.id)).length}})),findFirst:async({where}:any)=>state.cards.find((r:any)=>matches(r,where)),findFirstOrThrow:async({where}:any)=>{const r=state.cards.find((r:any)=>matches(r,where));if(!r)throw Error('notfound');return r},update:async({where,data}:any)=>{const r=state.cards.find((r:any)=>matches(r,where));if(!r)throw Error('notfound');return update(r,data)},updateMany:async({where,data}:any)=>{const rows=state.cards.filter((r:any)=>matches(r,where));rows.forEach((r:any)=>update(r,data));return{count:rows.length}}},
     faturaCartao:{findMany:async({where}:any)=>state.invoices.filter((f:any)=>matches(f,where)).map(invoice),upsert:async({where,create,update:data}:any)=>{let row=state.invoices.find((f:any)=>matches(f,where.cartaoId_referencia));if(row)return update(row,data);row={id:50+state.invoices.length,valor:'0',paga:false,...create};state.invoices.push(row);return row},update:async({where,data}:any)=>update(state.invoices.find((f:any)=>matches(f,where)),data),updateMany:async({where,data}:any)=>{const rows=state.invoices.filter((r:any)=>matches(r,where));rows.forEach((r:any)=>update(r,data));return{count:rows.length}},findFirst:async({where}:any)=>invoice(state.invoices.find((f:any)=>matches(f,where))),count:async({where}:any)=>state.invoices.filter((f:any)=>matches(f,where)).length},
-    cartaoParcela:{findFirst:async({where}:any)=>{const v=state.links.find((v:any)=>matches(v,where));if(!v)return null;const p=state.installments.find((p:any)=>p.id===v.parcelaId);return {...v,fatura:invoice(state.invoices.find((f:any)=>f.id===v.faturaId)),parcela:{...p,lancamento:state.entries.find((e:any)=>e.id===p.lancamentoId)}}},update:async({where,data}:any)=>update(state.links.find((v:any)=>matches(v,where)),data),create:async({data}:any)=>{if(state.links.some((v:any)=>v.parcelaId===data.parcelaId))throw Object.assign(Error('unique'),{code:'P2002'});const row={id:state.links.length+1,...data};state.links.push(row);return row},findMany:async({where}:any={})=>state.links.filter((v:any)=>matches(v,where)).map((v:any)=>({...v,parcela:state.installments.find((p:any)=>p.id===v.parcelaId),fatura:invoice(state.invoices.find((f:any)=>f.id===v.faturaId))})),delete:async({where}:any)=>{state.links=state.links.filter((v:any)=>v.id!==where.id)}},
+    cartaoParcela:{count:async({where}:any)=>state.links.filter((v:any)=>matches(v,where)).length,findFirst:async({where}:any)=>{const v=state.links.find((v:any)=>matches(v,where));if(!v)return null;const p=state.installments.find((p:any)=>p.id===v.parcelaId);return {...v,fatura:invoice(state.invoices.find((f:any)=>f.id===v.faturaId)),parcela:{...p,lancamento:state.entries.find((e:any)=>e.id===p.lancamentoId)}}},update:async({where,data}:any)=>update(state.links.find((v:any)=>matches(v,where)),data),create:async({data}:any)=>{if(state.links.some((v:any)=>v.parcelaId===data.parcelaId))throw Object.assign(Error('unique'),{code:'P2002'});const row={id:state.links.length+1,...data};state.links.push(row);return row},findMany:async({where}:any={})=>state.links.filter((v:any)=>matches(v,where)).map((v:any)=>({...v,parcela:state.installments.find((p:any)=>p.id===v.parcelaId),fatura:invoice(state.invoices.find((f:any)=>f.id===v.faturaId))})),delete:async({where}:any)=>{state.links=state.links.filter((v:any)=>v.id!==where.id)}},
     parcelaFinanceiro:{findMany:async({where}:any)=>state.installments.filter((p:any)=>matches(p,where)).map((p:any)=>({...p,lancamento:state.entries.find((e:any)=>e.id===p.lancamentoId)})),update:async({where,data}:any)=>update(state.installments.find((p:any)=>matches(p,where)),data),updateMany:async({where,data}:any)=>{const rows=state.installments.filter((r:any)=>matches(r,where));rows.forEach((r:any)=>update(r,data));return{count:rows.length}},count:async({where}:any)=>state.installments.filter((p:any)=>matches(p,where)).length},
   }
   const clone=(v:any):any=>v instanceof Date?new Date(v):v instanceof Decimal?v.toString():Array.isArray(v)?v.map(clone):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clone(x)])):v
@@ -444,7 +444,6 @@ test('confirmação desatualizada exige novo aviso e parcelas já pagas não con
 
 test('resumo do cartão escolhe a primeira fatura com saldo sem limitar a busca aos três primeiros meses', async () => {
   const { service, state, db } = setup()
-  db.cartaoCredito.findMany = async () => state().cards
   state().installments = []
   for (let i = 0; i < 6; i++) {
     const mes = `2026-${String(i + 1).padStart(2, '0')}`
@@ -456,4 +455,75 @@ test('resumo do cartão escolhe a primeira fatura com saldo sem limitar a busca 
   assert.equal(cartao.utilizado, 200)
   assert.equal(cartao.disponivel, 9800)
   assert.deepEqual(cartao.faturas.map(f => [f.referencia, f.saldoDevedor]), [['2026-05', 100], ['2026-06', 100]])
+})
+
+test('exclui cartão sem vínculo, preserva contas e faturas e não permite reativação', async () => {
+  const { service, state } = setup()
+  state().invoices.push({ id: 50, contaId: 10, cartaoId: 20, valor: '0', paga: false })
+  await service.excluirCartao(10, 20)
+  assert.equal(state().cards[0].ativo, false)
+  assert.ok(state().cards[0].excluidoEm instanceof Date)
+  assert.equal(state().invoices.length, 1)
+  assert.equal(state().accounts.length, 3)
+  assert.equal((await service.cartoes(10)).length, 0)
+  await assert.rejects(service.salvarCartao(10, { nome: 'Reativar', ativo: true } as any, 20), /Cartão não encontrado/)
+  await assert.rejects(service.vincular(10, 20, 30), /Cartão não encontrado/)
+})
+test('qualquer vínculo impede exclusão do cartão, inclusive parcelas pagas', async () => {
+  const { service, state } = setup()
+  await service.vincular(10, 20, 30)
+  await assert.rejects(service.excluirCartao(10, 20), /parcelas vinculadas/)
+  state().installments.forEach((p: any) => { p.pago = true })
+  state().invoices.forEach((f: any) => { f.paga = true })
+  const [card] = await service.cartoes(10)
+  assert.equal(card.possuiParcelasVinculadas, true)
+  assert.equal(card.faturas.length, 0)
+  await assert.rejects(service.excluirCartao(10, 20), /parcelas vinculadas/)
+  assert.equal(state().cards[0].excluidoEm, null)
+  assert.equal(state().links.length, 2)
+})
+test('exclusão de cartão respeita a conta e rejeita repetição', async () => {
+  const { service, state } = setup()
+  await assert.rejects(service.excluirCartao(99, 20), /Cartão não encontrado/)
+  assert.equal(state().cards[0].excluidoEm, null)
+  await service.excluirCartao(10, 20)
+  await assert.rejects(service.excluirCartao(10, 20), /Cartão não encontrado/)
+})
+test('vincular e excluir simultaneamente não deixam cartão excluído com parcelas', async () => {
+  for (const excluirPrimeiro of [true, false]) {
+    const { service, state } = setup()
+    const operations = excluirPrimeiro
+      ? [service.excluirCartao(10, 20), service.vincular(10, 20, 30)]
+      : [service.vincular(10, 20, 30), service.excluirCartao(10, 20)]
+    const results = await Promise.allSettled(operations)
+    assert.equal(results.filter(result => result.status === 'fulfilled').length, 1)
+    assert.equal(Boolean(state().cards[0].excluidoEm) && state().links.length > 0, false)
+  }
+})
+test('caixinha com saldo não pode ser excluída', async () => {
+  const { service, state } = setup()
+  await assert.rejects(service.excluirCaixinha(10, 1), /Retire o saldo/)
+  assert.equal(state().boxes[0].excluidaEm, null)
+  assert.equal(state().boxes[0].saldo, '100')
+})
+test('caixinha sem saldo sai da lista e preserva todos os movimentos e lançamentos', async () => {
+  const { service, state } = setup()
+  await service.movimentar(10, 7, 1, movement({ tipo: 'SAQUE', valor: 100 }))
+  const movements = JSON.stringify(state().movements)
+  const ledgerIds = state().ledger.map((row: any) => row.id)
+  await service.excluirCaixinha(10, 1)
+  assert.ok(state().boxes[0].excluidaEm instanceof Date)
+  assert.equal(state().boxes[0].ativa, false)
+  assert.equal(JSON.stringify(state().movements), movements)
+  assert.deepEqual(state().ledger.map((row: any) => row.id), ledgerIds)
+  assert.equal((await service.caixinhas(10)).length, 0)
+  await assert.rejects(service.movimentar(10, 7, 1, movement()), /Caixinha não encontrada/)
+  await assert.rejects(service.salvarCaixinha(10, { nome: 'Reativar', ativa: true } as any, 1), /Caixinha não encontrada/)
+})
+test('exclusão de caixinha respeita a conta e rejeita repetição', async () => {
+  const { service, state } = setup()
+  state().boxes[0].saldo = '0'
+  await assert.rejects(service.excluirCaixinha(99, 1), /Caixinha não encontrada/)
+  await service.excluirCaixinha(10, 1)
+  await assert.rejects(service.excluirCaixinha(10, 1), /Caixinha não encontrada/)
 })

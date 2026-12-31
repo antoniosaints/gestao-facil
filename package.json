@@ -1,14 +1,16 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "main": "index.js",
   "scripts": {
     "test:api": "node --import tsx --test --test-isolation=none app/services/api/*.test.ts",
     "test:api:dre:live": "node --import tsx scripts/validateApiDre.ts",
     "test:modofacil": "tsx --test app/modofacil/tests/*.test.ts app/services/produtos/*.test.ts app/services/vendas/*.test.ts app/services/financeiro/*Policy.test.ts app/controllers/financeiro/queryFilters.test.ts app/schemas/produtosQuantidades.test.ts",
     "build": "prisma generate && npm run type-check && tsup --config tsup.config.ts",
-    "type-check": "tsc --project tsconfig.typecheck.json",
+    "type-check": "npm run permissions:audit && tsc --project tsconfig.typecheck.json",
     "test:email-worker": "tsx --test app/services/email/resendEmailJob.test.ts app/services/email/welcomeEmailTemplate.test.ts",
     "test:whatsapp-webhook": "tsx --test app/services/whatsapp/atendimentoAccess.test.ts app/services/whatsapp/whatsappWebhookPolicy.test.ts app/services/whatsapp/wApiClient*.test.ts app/services/whatsapp/wApiInstanceSync.test.ts app/services/whatsapp/whatsappPolicy.test.ts",
     "test:fiscal": "tsx --test app/services/notasFiscais/*.test.ts",
@@ -35,7 +37,12 @@
     "qa:core-ia:ui": "node --import tsx scripts/serveCoreIaUiQa.ts",
     "test:financeiro:contrapartida:live": "node --import tsx scripts/validateContrapartida.ts",
     "qa:inputs:persistence": "node --import tsx scripts/serveInputPersistenceQa.ts",
-    "test:produtos:cadastro": "node --import tsx --test app/schemas/produtosQuantidades.test.ts app/services/produtos/produtoCadastroValores.test.ts"
+    "test:produtos:cadastro": "node --import tsx --test app/schemas/produtosQuantidades.test.ts app/services/produtos/produtoCadastroValores.test.ts",
+    "permissions:sync": "node --import tsx scripts/auditPermissions.mjs --write",
+    "permissions:audit": "node --import tsx scripts/auditPermissions.mjs",
+    "test:permissions": "npm run permissions:audit && node --import tsx --test --test-isolation=none app/services/permissions/*.test.ts",
+    "test:permissions:db": "node --import tsx scripts/validateAccessProfiles.ts",
+    "test:permissions:http": "node --import tsx scripts/validateAccessProfilesHttp.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

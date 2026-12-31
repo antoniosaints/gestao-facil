@@ -185,6 +185,8 @@ enum LojaCheckoutStatus {
 }
 
 model Contas {
+  PerfisAcesso PerfilAcesso[]
+  PerfisAcessoAuditoria PerfilAcessoAuditoria[]
   caixinhas Caixinha[]
   cartoesCredito CartaoCredito[]
   apiTokens ApiToken[]
@@ -1059,6 +1061,9 @@ model IndicacaoRecompensa {
 }
 
 model Usuarios {
+  perfilAcessoId                  Int?
+  PerfilAcesso                    PerfilAcesso? @relation(fields: [perfilAcessoId, contaId], references: [id, contaId], onDelete: Restrict, onUpdate: Cascade)
+  AlteracoesPerfisAcesso           PerfilAcessoAuditoria[] @relation("AutorPerfilAcesso")
   apiTokens ApiToken[]
   id                              Int                               @id @default(autoincrement())
   contaId                         Int
@@ -1113,6 +1118,43 @@ enum PermissaoUsuario {
   vendedor
   tecnico
   usuario
+}
+
+model PerfilAcesso {
+  id           Int @id @default(autoincrement())
+  contaId      Int
+  Conta        Contas @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  nome         String @db.VarChar(100)
+  descricao    String? @db.VarChar(500)
+  codigoPadrao PermissaoUsuario?
+  permissoes   Json
+  ativo        Boolean @default(true)
+  versao       Int @default(1)
+  Usuarios     Usuarios[]
+  Auditoria    PerfilAcessoAuditoria[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([id, contaId])
+  @@unique([contaId, codigoPadrao])
+  @@unique([contaId, nome])
+}
+
+model PerfilAcessoAuditoria {
+  id           Int @id @default(autoincrement())
+  contaId      Int
+  Conta        Contas @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  perfilId     Int?
+  Perfil       PerfilAcesso? @relation(fields: [perfilId], references: [id], onDelete: SetNull)
+  autorId      Int?
+  Autor        Usuarios? @relation("AutorPerfilAcesso", fields: [autorId], references: [id], onDelete: SetNull)
+  usuarioId    Int?
+  operacao     String @db.VarChar(40)
+  antes        Json?
+  depois       Json?
+  createdAt    DateTime @default(now())
+
+  @@index([contaId, createdAt])
 }
 
 model ApiToken {
@@ -4991,6 +5033,7 @@ model Caixinha {
   imagem             String? @db.VarChar(500)
   cor                String @default("#2563EB") @db.VarChar(7)
   ativa              Boolean @default(true)
+  excluidaEm         DateTime?
   saldo              Decimal @default(0) @db.Decimal(14, 2)
   metaValor          Decimal? @db.Decimal(14, 2)
   metaData           DateTime? @db.Date
@@ -5038,6 +5081,7 @@ model CartaoCredito {
   final                 String? @db.VarChar(4)
   cor                   String @default("#2563EB") @db.VarChar(7)
   ativo                 Boolean @default(true)
+  excluidoEm            DateTime?
   limite                Decimal @default(0) @db.Decimal(14, 2)
   diaFechamento         Int
   diaVencimento         Int

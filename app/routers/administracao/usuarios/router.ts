@@ -2,8 +2,17 @@ import { Router } from "express";
 import { authenticateJWT } from "../../../middlewares/auth";
 import { deleteUsuario, getMinhaConexao, getUsuario, listagemMobileUsuarios, saveUsuario, tableUsuarios, toggleModeGerencial, updatePerfil, updateSenha } from "../../../controllers/administracao/usuarios";
 import { select2Usuarios } from "../../../controllers/administracao/hooks";
+import { listProfiles, saveProfile, deleteProfile, generateProfile } from "../../../controllers/administracao/perfisAcesso";
+
+import { coreIaGate } from "../../../middlewares/coreIaGate";
 
 const routerUsuarios = Router();
+
+routerUsuarios.post("/perfis/gerar-ia", authenticateJWT, coreIaGate, generateProfile);
+routerUsuarios.get("/perfis", authenticateJWT, listProfiles);
+routerUsuarios.post("/perfis", authenticateJWT, saveProfile);
+routerUsuarios.put("/perfis/:id", authenticateJWT, saveProfile);
+routerUsuarios.delete("/perfis/:id", authenticateJWT, deleteProfile);
 
 routerUsuarios.get("/", authenticateJWT, tableUsuarios);
 routerUsuarios.get("/toggleModeGerencial", authenticateJWT, toggleModeGerencial);

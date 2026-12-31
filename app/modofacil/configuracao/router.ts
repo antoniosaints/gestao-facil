@@ -8,7 +8,9 @@ export function createConfiguracaoRouter(db: Pick<PrismaClient, "modoFacilConfig
   router.get("/configuracao", async (req, res, next) => {
     try {
       const { contaId, permissao } = getCustomRequest(req).customData;
-      res.json(await getConfiguracao(db, contaId, permissao));
+      const result = await getConfiguracao(db, contaId, permissao);
+      const grants = getCustomRequest(req).customData.permissoes;
+      res.json({ ...result, podeAlterar: grants ? grants.includes('configuracoes:editar') : result.podeAlterar });
     } catch (error) { next(error); }
   });
   router.put("/configuracao", async (req, res, next) => {

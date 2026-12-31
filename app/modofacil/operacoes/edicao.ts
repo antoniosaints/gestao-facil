@@ -1,3 +1,4 @@
+import { assertResponsiblePermission } from '../../services/permissions/businessFields';
 import { createHash } from "node:crypto";
 import { addHours, subHours } from "date-fns";
 import type { Prisma, PrismaClient } from "../../../generated";
@@ -15,7 +16,8 @@ function canonical(value: any): any {
   return value;
 }
 export const revisaoRegistro = (value: unknown) => createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-export function assertEditorScope(session: CustomData, tipo: "venda" | "os", record: { vendedorId?: number | null }, newOwner?: number | null) {
+export function assertEditorScope(session: CustomData, tipo: "venda" | "os", record: { vendedorId?: number | null; operadorId?: number | null }, newOwner?: number | null) {
+  assertResponsiblePermission(session, tipo === 'venda' ? 'vendas' : 'servicos', newOwner, tipo === 'venda' ? record.vendedorId : record.operadorId);
   if (tipo === "venda" && (permissionLevels[session.permissao] ?? 0) < 3 && (record.vendedorId !== session.userId || (newOwner !== undefined && newOwner !== session.userId))) {
     throw new ModoFacilError(403, "forbidden", "Você pode editar somente suas próprias vendas.");
   }

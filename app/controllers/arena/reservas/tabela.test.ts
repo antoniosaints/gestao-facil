@@ -8,13 +8,18 @@ const delegate = {
   findMany: mock.fn(async (_args: any) => rows),
   count: mock.fn(async (_args: any) => 21),
 }
+const courts = { findMany: mock.fn(async (_args: any) => []), count: mock.fn(async (_args: any) => 5) }
+let ListagemQuadras: typeof import('../quadras/tabela')['ListagemQuadras']
 let ListagemReservas: typeof import('./tabela')['ListagemReservas']
 before(async () => {
   // A substituição ocorre antes de importar o controller: nenhum cliente conecta ao banco.
-  testGlobal.prisma = { arenaAgendamentos: delegate }
+  testGlobal.prisma = { arenaAgendamentos: delegate, arenaQuadras: courts }
   ;({ ListagemReservas } = await import('./tabela'))
+  ;({ ListagemQuadras } = await import('../quadras/tabela'))
 })
 beforeEach(() => {
+  courts.findMany = mock.fn(async (_args: any) => [])
+  courts.count = mock.fn(async (_args: any) => 5)
   delegate.findMany = mock.fn(async (_args: any) => rows)
   delegate.count = mock.fn(async (_args: any) => 21)
 })
@@ -44,4 +49,32 @@ test('rejeita um status inválido sem consultar o banco', async () => {
   assert.equal(result().code,400)
   assert.equal(find.mock.callCount(),0)
   assert.equal(count.mock.callCount(),0)
+})
+
+test('o contrato padrão de reservas usa filtros e ordenação antes da paginação', async () => {
+ const {res,result}=response()
+ await ListagemReservas({customData:{contaId:42},query:{status:'FINALIZADA',quadraId:'7',page:'2',pageSize:'20',sortBy:'valor',order:'desc',inicio:'2026-12-01T00:00:00Z',fim:'2026-12-31T23:59:59Z'}} as unknown as Request,res)
+ const args=delegate.findMany.mock.calls[0].arguments[0]
+ assert.deepEqual(args.orderBy,{valor:'desc'})
+ assert.equal(args.take,20);assert.equal(args.skip,20)
+ assert.equal(args.where.quadraId,7);assert.equal(args.where.status,'FINALIZADA')
+ assert.deepEqual(args.where.Quadra,{contaId:42})
+ assert.equal(args.where.startAt.gte.toISOString(),'2026-12-01T00:00:00.000Z')
+ assert.deepEqual(result().body,{data:rows,total:21,page:2,pageSize:20,totalPages:2})
+})
+test('filtra quadras inativas no banco e preserva o isolamento da conta', async () => {
+ const {res,result}=response()
+ await ListagemQuadras({customData:{contaId:42},query:{active:'false',page:'2',pageSize:'2',sortBy:'precoHora',order:'desc'}} as unknown as Request,res)
+ const args=courts.findMany.mock.calls[0].arguments[0]
+ assert.deepEqual(args.where,{contaId:42,active:false})
+ assert.deepEqual(courts.count.mock.calls[0].arguments[0].where,args.where)
+ assert.deepEqual(args.orderBy,{precoHora:'desc'})
+ assert.equal(args.take,2);assert.equal(args.skip,2)
+ assert.deepEqual(result().body,{data:[],total:5,page:2,pageSize:2,totalPages:3})
+})
+test('mantém o contrato antigo de quadras e ignora campos de ordenação não declarados', async () => {
+ const {res,result}=response()
+ await ListagemQuadras({customData:{contaId:42},query:{limit:'10',sortBy:'contaId'}} as unknown as Request,res)
+ assert.deepEqual(courts.findMany.mock.calls[0].arguments[0].orderBy,{name:'asc'})
+ assert.deepEqual(result().body,{data:[],pagination:{total:5,page:1,limit:10,totalPages:1}})
 })

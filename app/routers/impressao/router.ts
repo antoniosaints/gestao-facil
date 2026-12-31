@@ -8,7 +8,7 @@ const routerPrinter = Router();
 routerPrinter.get("/cert/getCert", authenticateJWT, getCertificate);
 routerPrinter.get("/cert/downloadCert", authenticateJWT, downloadCertificate);
 routerPrinter.get("/cert/downloadQztray", authenticateJWT, downloadQztray);
-routerPrinter.post("/cert/signature", express.text({ type: "*/*" }), signKey);
+routerPrinter.post("/cert/signature", authenticateJWT, express.text({ type: "*/*" }), signKey);
 
 export {
     routerPrinter

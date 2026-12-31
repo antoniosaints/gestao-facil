@@ -24,16 +24,37 @@ describe("metaPolicy", () => {
     assert.equal(canManageMetas("usuario"), false);
   });
 
-  it("calculates capped progress and remaining value", () => {
+  it("calculates progress beyond the target and keeps remaining value at zero", () => {
     const partial = calculateMetaProgress({ valorAtual: "2500", valorAlvo: "4000" });
     assert.equal(partial.percentual, 62.5);
     assert.equal(partial.atingida, false);
     assert.equal(partial.restante.toFixed(2), "1500.00");
 
     const complete = calculateMetaProgress({ valorAtual: "4500", valorAlvo: "4000" });
-    assert.equal(complete.percentual, 100);
+    assert.equal(complete.percentual, 112.5);
     assert.equal(complete.atingida, true);
     assert.equal(complete.restante.toFixed(2), "0.00");
+  });
+
+  it("keeps exact targets at 100% and rounds larger progress to two decimal places", () => {
+    const exact = calculateMetaProgress({ valorAtual: "3000", valorAlvo: "3000" });
+    assert.equal(exact.percentual, 100);
+    assert.equal(exact.atingida, true);
+    assert.equal(exact.restante.toNumber(), 0);
+
+    const exceeded = calculateMetaProgress({ valorAtual: "32465.23", valorAlvo: "3000" });
+    assert.equal(exceeded.percentual, 1082.17);
+    assert.equal(exceeded.atingida, true);
+    assert.equal(exceeded.restante.toNumber(), 0);
+  });
+
+  it("returns zero progress for nonpositive targets", () => {
+    for (const valorAlvo of [0, -100]) {
+      const progress = calculateMetaProgress({ valorAtual: 200, valorAlvo });
+      assert.equal(progress.percentual, 0);
+      assert.equal(progress.atingida, false);
+      assert.equal(progress.restante.toNumber(), 0);
+    }
   });
 
   it("uses current month window for monthly goals", () => {

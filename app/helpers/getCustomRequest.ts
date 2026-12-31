@@ -6,6 +6,11 @@ export interface CustomData {
   permissao: string;
   contaId: number;
   contaStatus: string;
+  superAdmin?: boolean;
+  perfilAcessoId?: number | null;
+  perfilPersonalizado?: boolean;
+  permissoes?: string[];
+  permissaoValidada?: string;
   // Preenchido só quando a requisição vem de uma sessão de suporte do superadmin
   // (token com claim `imp`). Ausente em sessões normais.
   impersonacao?: {

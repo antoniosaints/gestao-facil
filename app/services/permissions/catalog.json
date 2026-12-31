@@ -1,0 +1,1464 @@
+[
+  {
+    "codigo": "dashboard",
+    "nome": "Dashboard",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "dashboard:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "dashboard:personalizar",
+        "nome": "Personalizar o próprio painel",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "vendas",
+    "nome": "Vendas",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "vendas:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:faturar",
+        "nome": "Faturar vendas",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:estornar",
+        "nome": "Estornar vendas faturadas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:exportar",
+        "nome": "Exportar relatórios e comprovantes",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:imprimir",
+        "nome": "Imprimir comprovantes",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:pdv",
+        "nome": "Operar o PDV",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "vendas:atribuir_vendedor",
+        "nome": "Atribuir vendas a outro vendedor",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "caixas",
+    "nome": "Caixas e pontos de venda",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "caixas:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:abrir",
+        "nome": "Abrir e entrar no caixa",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:movimentar",
+        "nome": "Registrar entradas e saídas",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:fechar",
+        "nome": "Fechar o próprio caixa",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:fechar_gerencial",
+        "nome": "Fechar caixas gerencialmente",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixas:exportar",
+        "nome": "Exportar e enviar relatórios de caixa",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "produtos",
+    "nome": "Produtos e estoque",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "produtos:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:consultar_opcoes",
+        "nome": "Consultar produtos em seletores de vendas e atendimentos",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:repor_estoque",
+        "nome": "Registrar reposições de estoque",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:descartar_estoque",
+        "nome": "Registrar descartes de estoque",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:importar",
+        "nome": "Importar produtos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:exportar",
+        "nome": "Exportar relatórios e etiquetas",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "produtos:alterar_catalogo",
+        "nome": "Alterar a visibilidade no catálogo",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "clientes",
+    "nome": "Clientes e fornecedores",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "clientes:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "clientes:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "clientes:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "clientes:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "clientes:consultar_opcoes",
+        "nome": "Consultar pessoas em seletores",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "clientes:visualizar_financeiro",
+        "nome": "Visualizar o histórico financeiro do cliente",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "servicos",
+    "nome": "Serviços e ordens de serviço",
+    "appCodigo": "servicos",
+    "permissoes": [
+      {
+        "chave": "servicos:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:consultar_opcoes",
+        "nome": "Consultar serviços em seletores",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:faturar",
+        "nome": "Faturar ordens de serviço",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:estornar",
+        "nome": "Estornar ordens de serviço",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:exportar",
+        "nome": "Exportar ordens e relatórios",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "servicos:atribuir_tecnico",
+        "nome": "Atribuir ordens a outro operador",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "financeiro",
+    "nome": "Financeiro",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "financeiro:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:lancar_financeiro",
+        "nome": "Lançar receitas e despesas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:editar_financeiro",
+        "nome": "Editar lançamentos e parcelas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:excluir_financeiro",
+        "nome": "Excluir lançamentos e parcelas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:efetivar_financeiro",
+        "nome": "Efetivar ou pagar parcelas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:estornar_financeiro",
+        "nome": "Estornar pagamentos de parcelas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:ignorar_financeiro",
+        "nome": "Incluir ou ignorar valores nos cálculos",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:importar",
+        "nome": "Importar lançamentos por arquivo",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:exportar",
+        "nome": "Exportar recibos, comprovantes e relatórios",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:consultar_opcoes",
+        "nome": "Consultar categorias e contas em seletores",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:gerenciar_contas",
+        "nome": "Criar e alterar contas financeiras",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:excluir_contas",
+        "nome": "Excluir contas financeiras",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:ajustar_saldo",
+        "nome": "Ajustar saldos de contas",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:transferir_contas",
+        "nome": "Transferir valores entre contas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:gerenciar_categorias",
+        "nome": "Criar e alterar categorias financeiras",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:excluir_categorias",
+        "nome": "Excluir categorias financeiras",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:gerenciar_cobrancas",
+        "nome": "Gerar e cancelar cobranças",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:estornar_cobrancas",
+        "nome": "Estornar cobranças",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:gerenciar_recorrencias",
+        "nome": "Gerenciar recorrências de lançamentos",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:gerenciar_assinaturas_pagar",
+        "nome": "Gerenciar assinaturas a pagar",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "financeiro:gerenciar_inadimplencia",
+        "nome": "Gerenciar lembretes e ações de inadimplência",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "caixinhas",
+    "nome": "Caixinhas",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "caixinhas:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixinhas:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixinhas:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixinhas:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "caixinhas:movimentar",
+        "nome": "Depositar e sacar valores de caixinhas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "cartoes",
+    "nome": "Cartões de crédito",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "cartoes:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "cartoes:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "cartoes:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "cartoes:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "cartoes:pagar_fatura",
+        "nome": "Pagar faturas de cartões",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "cartoes:vincular_lancamentos",
+        "nome": "Vincular e desvincular despesas de cartões",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "emprestimos",
+    "nome": "Empréstimos",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "emprestimos:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:receber",
+        "nome": "Receber e efetivar parcelas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:analisar_comprovante",
+        "nome": "Aprovar ou rejeitar comprovantes",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:cancelar",
+        "nome": "Cancelar cobranças PIX",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "emprestimos:configurar",
+        "nome": "Configurar encargos e regras dos empréstimos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "relatorios",
+    "nome": "Relatórios",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "relatorios:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "metas",
+    "nome": "Metas",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "metas:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "metas:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "metas:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "metas:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "usuarios",
+    "nome": "Usuários",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "usuarios:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "usuarios:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "usuarios:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "usuarios:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "usuarios:atribuir_perfil",
+        "nome": "Atribuir perfis de acesso aos usuários",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "perfis",
+    "nome": "Perfis de acesso",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "perfis:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "perfis:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 5,
+        "somenteRoot": true
+      },
+      {
+        "chave": "perfis:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 5,
+        "somenteRoot": true
+      },
+      {
+        "chave": "perfis:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 5,
+        "somenteRoot": true
+      }
+    ]
+  },
+  {
+    "codigo": "configuracoes",
+    "nome": "Configurações da conta",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "configuracoes:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "configuracoes:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "configuracoes:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "configuracoes:gerenciar_apps",
+        "nome": "Instalar, configurar e cancelar aplicativos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "configuracoes:gerenciar_integracoes",
+        "nome": "Gerenciar credenciais das integrações",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "configuracoes:gerenciar_assinatura",
+        "nome": "Gerenciar assinatura da conta",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "assinaturas",
+    "nome": "Contratos recorrentes",
+    "appCodigo": "assinaturas",
+    "permissoes": [
+      {
+        "chave": "assinaturas:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "assinaturas:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "assinaturas:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "assinaturas:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "assinaturas:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "assinaturas:cobrar",
+        "nome": "Gerar e efetivar cobranças de contratos",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "assinaturas:cancelar",
+        "nome": "Cancelar contratos e cobranças",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "assinaturas:estornar",
+        "nome": "Estornar cobranças de contratos",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "atendimento",
+    "nome": "Atendimento",
+    "appCodigo": "atendimento",
+    "permissoes": [
+      {
+        "chave": "atendimento:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:enviar_mensagem",
+        "nome": "Enviar mensagens e anexos",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:transferir",
+        "nome": "Transferir e redistribuir conversas",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:finalizar",
+        "nome": "Finalizar e reabrir atendimentos",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "atendimento:configurar",
+        "nome": "Configurar filas, equipes e atendimento",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "loja_virtual",
+    "nome": "Loja virtual",
+    "appCodigo": "loja-virtual",
+    "permissoes": [
+      {
+        "chave": "loja_virtual:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "loja_virtual:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "loja_virtual:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "loja_virtual:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "loja_virtual:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "loja_virtual:operar_pedidos",
+        "nome": "Confirmar, cancelar e gerenciar pedidos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "loja_virtual:configurar",
+        "nome": "Configurar a loja e suas seções",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "combos",
+    "nome": "Combos",
+    "appCodigo": "combos",
+    "permissoes": [
+      {
+        "chave": "combos:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "combos:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "combos:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "combos:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "reservas",
+    "nome": "Reservas",
+    "appCodigo": "reservas",
+    "permissoes": [
+      {
+        "chave": "reservas:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:confirmar",
+        "nome": "Confirmar reservas",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:cancelar",
+        "nome": "Cancelar reservas",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:estornar",
+        "nome": "Estornar pagamentos de reservas",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "reservas:configurar",
+        "nome": "Configurar serviços, recursos e agenda pública",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "arena",
+    "nome": "Arena",
+    "appCodigo": "arena",
+    "permissoes": [
+      {
+        "chave": "arena:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:confirmar",
+        "nome": "Confirmar e finalizar reservas",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:cancelar",
+        "nome": "Cancelar reservas",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:estornar",
+        "nome": "Estornar pagamentos",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arena:gerenciar_quadras",
+        "nome": "Criar e alterar quadras",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "restaurante",
+    "nome": "Restaurante e delivery",
+    "appCodigo": "restaurante-delivery",
+    "permissoes": [
+      {
+        "chave": "restaurante:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:salao_visualizar",
+        "nome": "Visualizar salão e mesas",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:salao_operar",
+        "nome": "Operar mesas e sessões do salão",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:salao_configurar",
+        "nome": "Configurar mesas do salão",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:comandas_operar",
+        "nome": "Operar comandas",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:kds_visualizar",
+        "nome": "Visualizar a cozinha (KDS)",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:kds_operar",
+        "nome": "Atualizar a produção na cozinha",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:kds_configurar",
+        "nome": "Configurar pontos de produção",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:impressao_visualizar",
+        "nome": "Visualizar e imprimir pedidos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:impressao_configurar",
+        "nome": "Configurar estações e impressão",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:cardapio_visualizar",
+        "nome": "Visualizar o cardápio",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:cardapio_configurar",
+        "nome": "Gerenciar cardápio e complementos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:pedidos_visualizar",
+        "nome": "Visualizar pedidos e entregas",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:pedidos_operar",
+        "nome": "Criar e atualizar pedidos e entregas",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:configuracoes_gerenciar",
+        "nome": "Gerenciar configurações do restaurante",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "restaurante:papeis_gerenciar",
+        "nome": "Gerenciar papéis operacionais do restaurante",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "ourive",
+    "nome": "Ourive",
+    "appCodigo": "ourives",
+    "permissoes": [
+      {
+        "chave": "ourive:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:painel",
+        "nome": "Visualizar o painel e indicadores",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:receber",
+        "nome": "Receber ordens e peças",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:orcamento",
+        "nome": "Gerenciar orçamentos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:producao",
+        "nome": "Operar a produção",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:revisao",
+        "nome": "Revisar trabalhos",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:entregar",
+        "nome": "Entregar ordens",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:equipe",
+        "nome": "Gerenciar equipe",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:relatorios",
+        "nome": "Consultar relatórios",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:configurar",
+        "nome": "Configurar a ourivesaria",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:financeiro",
+        "nome": "Visualizar o financeiro da ourivesaria",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:kanban",
+        "nome": "Visualizar a produção em kanban",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:pagamentos",
+        "nome": "Gerenciar pagamentos e repasses",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "ourive:prolabore",
+        "nome": "Gerenciar pró-labore",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "notas_fiscais",
+    "nome": "Notas fiscais",
+    "appCodigo": "notas-fiscais",
+    "permissoes": [
+      {
+        "chave": "notas_fiscais:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "notas_fiscais:criar",
+        "nome": "Criar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "notas_fiscais:editar",
+        "nome": "Editar registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "notas_fiscais:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "notas_fiscais:emitir",
+        "nome": "Emitir notas fiscais",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "notas_fiscais:cancelar",
+        "nome": "Cancelar e substituir notas fiscais",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      },
+      {
+        "chave": "notas_fiscais:exportar",
+        "nome": "Baixar documentos e arquivos fiscais",
+        "nivelLegado": 3,
+        "somenteRoot": false
+      },
+      {
+        "chave": "notas_fiscais:configurar",
+        "nome": "Gerenciar configurações e certificados fiscais",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "core_ia",
+    "nome": "Core IA",
+    "appCodigo": "core-ia",
+    "permissoes": [
+      {
+        "chave": "core_ia:conversar",
+        "nome": "Conversar com a IA",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "core_ia:executar_acoes",
+        "nome": "Executar ações propostas pela IA",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "whatsapp",
+    "nome": "WhatsApp",
+    "appCodigo": "whatsapp",
+    "permissoes": [
+      {
+        "chave": "whatsapp:visualizar",
+        "nome": "Visualizar registros",
+        "nivelLegado": 5,
+        "somenteRoot": false
+      },
+      {
+        "chave": "whatsapp:excluir",
+        "nome": "Excluir registros",
+        "nivelLegado": 5,
+        "somenteRoot": false
+      },
+      {
+        "chave": "whatsapp:enviar_mensagem",
+        "nome": "Enviar mensagens operacionais",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "whatsapp:configurar",
+        "nome": "Configurar instâncias e conexão",
+        "nivelLegado": 5,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "integracoes",
+    "nome": "API e integrações",
+    "appCodigo": "api",
+    "permissoes": [
+      {
+        "chave": "integracoes:gerenciar_tokens",
+        "nome": "Criar, revogar e gerenciar tokens de integração",
+        "nivelLegado": 4,
+        "somenteRoot": false
+      }
+    ]
+  },
+  {
+    "codigo": "arquivos",
+    "nome": "Arquivos e imagens",
+    "appCodigo": null,
+    "permissoes": [
+      {
+        "chave": "arquivos:visualizar",
+        "nome": "Consultar arquivos da conta",
+        "nivelLegado": 1,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arquivos:enviar",
+        "nome": "Enviar imagens e arquivos",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      },
+      {
+        "chave": "arquivos:excluir",
+        "nome": "Excluir arquivos da conta",
+        "nivelLegado": 2,
+        "somenteRoot": false
+      }
+    ]
+  }
+]

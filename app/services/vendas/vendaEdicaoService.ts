@@ -1,3 +1,4 @@
+import { assertResponsiblePermission } from '../permissions/businessFields';
 import Decimal from "decimal.js";
 import { addHours } from "date-fns";
 import type { z } from "zod";
@@ -35,6 +36,8 @@ export async function atualizarVendaTx(tx: Prisma.TransactionClient, vendaId: nu
     if (venda.status === "FATURADO") {
       throw new Error("Venda faturada não pode ser editada. Estorne o faturamento antes.");
     }
+
+    assertResponsiblePermission(customData, 'vendas', data.vendedorId, venda.vendedorId);
 
     const itensVendaOriginal = venda.ItensVendas || [];
     const comboMovements = await tx.comboSaidaComponente.findMany({

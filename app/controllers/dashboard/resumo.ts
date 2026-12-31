@@ -144,7 +144,16 @@ export const resumoDashboard = async (
       };
     });
 
-    return ResponseHandler(res, "Resumo", result);
+    const grants = customData.permissoes;
+    const data = !grants ? result : {
+      ...result,
+      vendasCount: grants.includes('vendas:visualizar') ? result.vendasCount : null,
+      percentageByLastMonth: grants.includes('vendas:visualizar') ? result.percentageByLastMonth : null,
+      produtos: grants.includes('produtos:visualizar') ? result.produtos : [],
+      estoquesBaixos: grants.includes('produtos:visualizar') ? result.estoquesBaixos : [],
+      clientes: grants.includes('clientes:visualizar') ? result.clientes : null,
+    };
+    return ResponseHandler(res, "Resumo", data);
   } catch (error) {
     handleError(res, error);
   }

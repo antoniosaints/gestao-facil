@@ -15,12 +15,18 @@ import { notifyFinanceiroApi, endpoint } from "../../services/api/http";
 import { createApiDreExport } from "../../services/api/dre";
 import { exportarDrePdfModelo1, exportarDrePdfModelo2 } from "../../controllers/financeiro/relatorios";
 
+import { permissionsForUser } from "../../services/permissions/userAccess";
+
 export const routerPublicApi = Router();
 routerPublicApi.use(createApiAuthentication({
   findToken: hash => prisma.apiToken.findUnique({
     where: { hash }, include: { Conta: { select: { status: true } }, CriadoPor: { select: { contaId: true, status: true, permissao: true, email: true } } },
   }),
   activeModule: contaId => contaHasActiveModule(contaId, "api"),
+  creatorPermissions: async token => {
+    const user = await prisma.usuarios.findFirst({ where: { id: token.criadoPorId, contaId: token.contaId, status: 'ATIVO' }, include: { ...('perfilAcesso' in prisma ? { PerfilAcesso: true as const } : {}) } });
+    return user ? permissionsForUser(user) : [];
+  },
   touch: id => prisma.apiToken.update({ where: { id }, data: { ultimoUsoEm: new Date() } }),
 }));
 

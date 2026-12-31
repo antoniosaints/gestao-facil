@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 // Polling é só para dev; CHOKIDAR_USEPOLLING=0 mantém a observação nativa.
 const child = spawn(process.execPath, [
   fileURLToPath(import.meta.resolve('tsx/cli')),
-  'watch', '--include', 'app/**/*.ts', 'app/server.ts', ...process.argv.slice(2),
+  'watch', '--include', 'app/**/*.ts', '--include', 'app/**/*.json', 'app/server.ts', ...process.argv.slice(2),
 ], {
   stdio: 'inherit',
   env: {

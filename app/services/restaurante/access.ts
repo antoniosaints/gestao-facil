@@ -1,3 +1,4 @@
+import { profileIsCustom, resolveUserPermissions } from '../permissions/accessPolicy';
 import type { RestaurantePapel } from "../../../generated";
 import type { CustomData } from "../../helpers/getCustomRequest";
 import { prisma } from "../../utils/prisma";
@@ -63,13 +64,17 @@ export async function getRestauranteAccess(custom: CustomData) {
   const [user, configuredRoles] = await Promise.all([
     prisma.usuarios.findFirstOrThrow({
       where: { id: custom.userId, contaId: custom.contaId },
-      select: { id: true, permissao: true, superAdmin: true },
+      include: 'perfilAcesso' in prisma ? { PerfilAcesso: true } : {},
     }),
     prisma.restauranteUsuarioPapel.findMany({
       where: { contaId: custom.contaId },
       select: { usuarioId: true, papel: true },
     }),
   ]);
+  if (profileIsCustom(user)) {
+    const grants = custom.permissoes ?? resolveUserPermissions(user, new Set(['restaurante-delivery']));
+    return { papeis: [] as RestaurantePapel[], capabilities: RESTAURANTE_CAPABILITIES.filter(capability => grants.includes(`restaurante:${capability.toLowerCase()}`)), fallbackLegado: false };
+  }
   return resolveRestaurantAccess({ user, configuredRoles });
 }
 

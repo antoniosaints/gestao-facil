@@ -9,6 +9,8 @@ import { API_SCOPES, API_SCOPE_LABELS, ApiError, createTokenSchema, generateApiT
 import { z } from "zod";
 import { createApiTokenRemoval } from "../../services/api/tokenManagement";
 
+import { canUseApiScope } from "../../services/permissions/apiScopes";
+
 const publicTokenSelect = {
   id: true, nome: true, prefixo: true, permissoes: true, inicioEm: true,
   expiraEm: true, revogadoEm: true, ultimoUsoEm: true, createdAt: true,
@@ -29,7 +31,7 @@ routerApiTokens.get("/", async (req, res) => {
       prisma.apiToken.findMany({ where, select: publicTokenSelect, orderBy: { createdAt: "desc" }, take: pageSize, skip: (page - 1) * pageSize }),
       prisma.apiToken.count({ where }),
     ]);
-    res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize), permissoes: API_SCOPES.map(codigo => ({ codigo, nome: API_SCOPE_LABELS[codigo] })) });
+    res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize), permissoes: API_SCOPES.filter(scope => canUseApiScope(getCustomRequest(req).customData.permissoes ?? [], scope)).map(codigo => ({ codigo, nome: API_SCOPE_LABELS[codigo] })) });
   } catch (error) { handleError(res, error); }
 });
 routerApiTokens.post("/", async (req, res) => {
@@ -37,6 +39,7 @@ routerApiTokens.post("/", async (req, res) => {
     const custom = getCustomRequest(req).customData;
     if (!(await contaHasActiveModule(custom.contaId, "api"))) throw new ApiError(403, "api_module_inactive", "Ative o app API para criar tokens.");
     const data = createTokenSchema.parse(req.body);
+    if (data.permissoes.some(scope => !canUseApiScope(custom.permissoes ?? [], scope))) throw new ApiError(403, 'scope_not_assignable', 'Não é permitido conceder a um token ações fora do seu perfil.');
     const credential = generateApiToken();
     const record = await prisma.apiToken.create({
       data: {

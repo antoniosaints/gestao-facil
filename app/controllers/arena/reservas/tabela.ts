@@ -1,3 +1,4 @@
+import { arenaTableParams, arenaTableResponse } from '../tablePagination';
 import { Request, Response } from "express";
 import { prisma } from "../../../utils/prisma";
 import { Prisma, ArenaAgendamentoStatus } from "../../../../generated";
@@ -60,8 +61,8 @@ export const ListagemReservas = async (
       ];
     }
 
-    const take = Number(limit);
-    const skip = (Number(page) - 1) * take;
+    const pagination = arenaTableParams(req.query, ["startAt", "endAt", "status", "valor"], "startAt");
+    const { take, skip } = pagination;
 
     const [data, total] = await Promise.all([
       model.findMany({
@@ -77,22 +78,12 @@ export const ListagemReservas = async (
         },
         skip,
         take,
-        orderBy: { startAt: "asc" },
+        orderBy: pagination.orderBy,
       }),
       model.count({ where }),
     ]);
 
-    const totalPages = Math.ceil(total / take);
-
-    res.json({
-      data,
-      pagination: {
-        total,
-        page: Number(page),
-        limit: take,
-        totalPages,
-      },
-    });
+    res.json(arenaTableResponse(data, total, pagination));
   } catch (err: any) {
     res.status(500).json({ message: err.message || "Erro ao buscar os dados" });
   }

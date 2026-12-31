@@ -1,3 +1,4 @@
+import { ouriveTablePage, ouriveOrdersOrderBy, type OuriveTableSorters } from '../../services/ourive/tableQuery'
 import { includesSearchText } from '../../helpers/searchText'
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
@@ -87,26 +88,10 @@ const dataTableResponse = (
   res: Response,
   rows: any[],
   searchable: (row: any) => string,
+  sorters: OuriveTableSorters<any> = {},
 ) => {
   if (req.query.pageSize === undefined) return undefined;
-  const page = Math.max(1, Number(req.query.page || 1));
-  const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || 10)));
-  const search = String(req.query.search || "")
-    .trim()
-    .toLocaleLowerCase("pt-BR");
-  const filtered = search
-    ? rows.filter((row) =>
-        includesSearchText(searchable(row), search),
-      )
-    : rows;
-  const total = filtered.length;
-  return res.json({
-    data: filtered.slice((page - 1) * pageSize, page * pageSize),
-    page,
-    pageSize,
-    total,
-    totalPages: Math.max(1, Math.ceil(total / pageSize)),
-  });
+  return res.json(ouriveTablePage(rows, req.query, searchable, sorters));
 };
 
 const rolesSchema = z.object({
@@ -1112,6 +1097,7 @@ export async function listOrders(req: Request, res: Response) {
   const where: any = {
     contaId: custom.contaId,
     ...(req.query.status ? { status: String(req.query.status) } : {}),
+    ...(["CONSERTO", "ENCOMENDA"].includes(String(req.query.tipo)) ? { tipo: String(req.query.tipo) } : {}),
   };
   if (
     !access.capabilities.includes("CONFIGURAR") &&
@@ -1162,7 +1148,7 @@ export async function listOrders(req: Request, res: Response) {
   const [items, total] = await Promise.all([
     db.ouriveOrdem.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
+      orderBy: ouriveOrdersOrderBy(req.query),
       skip: (page - 1) * size,
       take: size,
     }),
@@ -4355,6 +4341,7 @@ export async function listOuriveTransfers(req: Request, res: Response) {
     data,
     (row) =>
       `${row.usuario?.nome || ""} ${row.ordem?.codigoRastreio || ""} ${row.ordem?.cliente?.nome || ""}`,
+    { ourive: row => row.usuario?.nome, ordem: row => row.ordem?.codigoRastreio, valor: row => Number(row.valor), status: row => row.status },
   );
   return table || ok(req, res, data);
 }
@@ -4388,6 +4375,7 @@ export async function listOurivePayments(req: Request, res: Response) {
     data,
     (row) =>
       `${row.usuario?.nome || ""} ${row.observacao || ""} ${row.valorTotal || ""}`,
+    { ourive: row => row.usuario?.nome, data: row => row.dataPagamento, ordens: row => row.itens?.length || 0, observacao: row => row.observacao, valor: row => Number(row.valorTotal) },
   );
   return table || ok(req, res, data);
 }
@@ -4560,6 +4548,7 @@ export async function listProLabore(req: Request, res: Response) {
     data,
     (row) =>
       `${row.beneficiario?.nome || ""} ${row.observacao || ""} ${row.status || ""}`,
+    { beneficiario: row => row.beneficiario?.nome, competencia: row => row.competencia, observacao: row => row.observacao, valor: row => Number(row.valor), status: row => row.status },
   );
   return table || ok(req, res, data);
 }
@@ -5000,29 +4989,11 @@ export async function listCommissions(req: Request, res: Response) {
     ...row,
     usuario: users.find((user) => user.id === row.usuarioId),
   }));
-  if (req.query.pageSize !== undefined) {
-    const page = Math.max(1, Number(req.query.page || 1));
-    const pageSize = Math.min(
-      100,
-      Math.max(1, Number(req.query.pageSize || 10)),
-    );
-    const search = String(req.query.search || "")
-      .trim()
-      .toLowerCase();
-    const filtered = search
-      ? data.filter((row: any) =>
-          includesSearchText(`${row.usuario?.nome || ""} ${row.tipo} ${row.etapaId}`, search),
-        )
-      : data;
-    const total = filtered.length;
-    return res.json({
-      data: filtered.slice((page - 1) * pageSize, page * pageSize),
-      page,
-      pageSize,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / pageSize)),
-    });
-  }
+  const table = dataTableResponse(req, res, data,
+    row => `${row.usuario?.nome || ""} ${row.tipo} ${row.etapaId}`,
+    { usuario: row => row.usuario?.nome, tipo: row => row.tipo, valorConsolidado: row => row.valorConsolidado == null ? null : Number(row.valorConsolidado), status: row => row.quitadaEm ? 'Quitada' : row.valorConsolidado == null ? 'Em apuração' : 'Pendente' },
+  );
+  if (table) return table;
   return ok(req, res, data);
 }
 

@@ -149,7 +149,7 @@ export class PlanejamentoFinanceiroService {
   }
   async caixinhas(contaId: number) {
     const rows = await this.db.caixinha.findMany({
-      where: { contaId },
+      where: { contaId, excluidaEm: null },
       orderBy: [{ ativa: "desc" }, { nome: "asc" }],
       include: {
         movimentos: {
@@ -177,14 +177,14 @@ export class PlanejamentoFinanceiroService {
         id &&
         (
           await tx.caixinha.updateMany({
-            where: { id, contaId },
+            where: { id, contaId, excluidaEm: null },
             data: { updatedAt: new Date() },
           })
         ).count !== 1
       )
         fail("Caixinha não encontrada.", 404);
       const existente = id
-        ? await tx.caixinha.findFirst({ where: { id, contaId } })
+        ? await tx.caixinha.findFirst({ where: { id, contaId, excluidaEm: null } })
         : null;
       if (id && !existente) fail("Caixinha não encontrada.", 404);
       if (!input.ativa && existente && new Decimal(existente.saldo).gt(0))
@@ -216,6 +216,23 @@ export class PlanejamentoFinanceiroService {
       return tx.caixinha.create({
         data: { ...data, contaId, contaReservaId: conta.id },
       });
+    });
+  }
+  async excluirCaixinha(contaId: number, id: number) {
+    return this.transaction(async (tx) => {
+      const locked = await tx.caixinha.updateMany({
+        where: { id, contaId, excluidaEm: null },
+        data: { updatedAt: new Date() },
+      });
+      if (locked.count !== 1) fail("Caixinha não encontrada.", 404);
+      const caixinha = await tx.caixinha.findFirstOrThrow({ where: { id, contaId } });
+      if (!new Decimal(caixinha.saldo).isZero())
+        fail("Retire o saldo da caixinha antes de excluí-la.", 409);
+      await tx.caixinha.update({
+        where: { id: caixinha.id },
+        data: { ativa: false, excluidaEm: new Date() },
+      });
+      return { id: caixinha.id };
     });
   }
   async movimentos(contaId: number, id: number, page = 1) {
@@ -266,7 +283,7 @@ export class PlanejamentoFinanceiroService {
         return existing;
       }
       const box = await tx.caixinha.findFirst({
-        where: { id, contaId, ativa: true },
+        where: { id, contaId, ativa: true, excluidaEm: null },
       });
       if (!box) fail("Caixinha não encontrada ou arquivada.", 404);
       const conta = await contaOperacional(
@@ -292,6 +309,7 @@ export class PlanejamentoFinanceiroService {
           id,
           contaId,
           ativa: true,
+          excluidaEm: null,
           ...(input.tipo === "SAQUE" ? { saldo: { gte: valor } } : {}),
         },
         data: {
@@ -359,8 +377,9 @@ export class PlanejamentoFinanceiroService {
   async cartoes(contaId: number) {
     const [rows, totais] = await Promise.all([
       this.db.cartaoCredito.findMany({
-        where: { contaId },
+        where: { contaId, excluidoEm: null },
         orderBy: [{ ativo: "desc" }, { nome: "asc" }],
+        include: { _count: { select: { faturas: { where: { parcelas: { some: {} } } } } } },
       }),
       this.db.faturaCartao.findMany({
         where: { contaId, paga: false },
@@ -368,11 +387,12 @@ export class PlanejamentoFinanceiroService {
       }),
     ]);
     const hoje = diaFinanceiro(financialDateKey(new Date())).getTime();
-    return rows.map((row) => {
+    return rows.map(({ _count, ...row }) => {
       const utilizado = totais.filter(t => t.cartaoId === row.id).reduce((total, f) => total.plus(resumoPagamentoFatura(f).saldoDevedor), new Decimal(0)).toNumber();
       return {
         ...row,
         limite: Number(row.limite),
+        possuiParcelasVinculadas: _count.faturas > 0,
         utilizado,
         disponivel: Math.max(0, Number(row.limite) - utilizado),
         faturas: totais.filter(f => f.cartaoId === row.id && resumoPagamentoFatura(f).saldoDevedor > 0)
@@ -396,14 +416,14 @@ export class PlanejamentoFinanceiroService {
         id &&
         (
           await tx.cartaoCredito.updateMany({
-            where: { id, contaId },
+            where: { id, contaId, excluidoEm: null },
             data: { updatedAt: new Date() },
           })
         ).count !== 1
       )
         fail("Cartão não encontrado.", 404);
       const existente = id
-        ? await tx.cartaoCredito.findFirst({ where: { id, contaId } })
+        ? await tx.cartaoCredito.findFirst({ where: { id, contaId, excluidoEm: null } })
         : null;
       if (id && !existente) fail("Cartão não encontrado.", 404);
       if (
@@ -436,6 +456,25 @@ export class PlanejamentoFinanceiroService {
       return tx.cartaoCredito.create({
         data: { ...input, contaId, contaControleId: conta.id },
       });
+    });
+  }
+  async excluirCartao(contaId: number, id: number) {
+    return this.transaction(async (tx) => {
+      const locked = await tx.cartaoCredito.updateMany({
+        where: { id, contaId, excluidoEm: null },
+        data: { updatedAt: new Date() },
+      });
+      if (locked.count !== 1) fail("Cartão não encontrado.", 404);
+      const parcelas = await tx.cartaoParcela.count({
+        where: { fatura: { contaId, cartaoId: id } },
+      });
+      if (parcelas > 0)
+        fail("Não é possível excluir um cartão com parcelas vinculadas, inclusive de faturas pagas.", 409);
+      await tx.cartaoCredito.update({
+        where: { id, contaId },
+        data: { ativo: false, excluidoEm: new Date() },
+      });
+      return { id };
     });
   }
   async faturas(contaId: number, cartaoId: number, page = 1) {
@@ -735,7 +774,7 @@ async function desvincularLancamentoCartao(tx: Db, contaId: number, lancamentoId
 }
 
 export async function validarLimiteCartao(tx: Db, contaId: number, cartaoId: number, valor: Decimal.Value, confirmacao?: string) {
-  const locked = await tx.cartaoCredito.updateMany({ where: { id: cartaoId, contaId, ativo: true }, data: { updatedAt: new Date() } });
+  const locked = await tx.cartaoCredito.updateMany({ where: { id: cartaoId, contaId, ativo: true, excluidoEm: null }, data: { updatedAt: new Date() } });
   if (locked.count !== 1) fail("Cartão não encontrado ou arquivado.", 404);
   const card = await tx.cartaoCredito.findFirstOrThrow({ where: { id: cartaoId, contaId } });
   const faturas = await tx.faturaCartao.findMany({
@@ -754,7 +793,7 @@ export async function vincularLancamentoCartao(
   options?: { dataCompra?: Date; confirmacaoLimiteCartao?: string; recalcular?: boolean },
 ) {
   const locked = await tx.cartaoCredito.updateMany({
-    where: { id: cartaoId, contaId, ativo: true },
+    where: { id: cartaoId, contaId, ativo: true, excluidoEm: null },
     data: { updatedAt: new Date() },
   });
   if (locked.count !== 1) fail("Cartão não encontrado ou arquivado.", 404);

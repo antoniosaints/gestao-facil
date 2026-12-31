@@ -3,6 +3,9 @@ import { getCustomRequest } from "../helpers/getCustomRequest";
 import { ApiError, assertApiToken, assertScope, readBearer, tokenHash, type ApiScope, type TokenRecord } from "../services/api/policy";
 import { handleError } from "../utils/handleError";
 
+import { assertFieldPermissions, financialFieldPermissions } from "../services/permissions/businessFields";
+import { canUseApiScope } from "../services/permissions/apiScopes";
+
 export type ApiRequest = Request & { apiToken: TokenRecord };
 export function createApiAdminGuard(findUser: (contaId: number, userId: number) => Promise<{
   contaId: number; status: string; permissao: string; Contas: { status: string };
@@ -25,16 +28,19 @@ export function createApiAuthentication(deps: {
   findToken: (hash: string) => Promise<TokenRecord | null>;
   activeModule: (contaId: number) => Promise<boolean>;
   touch: (id: string) => Promise<unknown>;
+  creatorPermissions?: (token: TokenRecord) => Promise<string[]>;
 }): RequestHandler {
   return async (req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     try {
       const token = assertApiToken(await deps.findToken(tokenHash(readBearer(req.headers.authorization))));
       if (!(await deps.activeModule(token.contaId))) throw new ApiError(403, "api_module_inactive", "O app API precisa estar ativo nesta conta.");
+      const permissoes = deps.creatorPermissions ? await deps.creatorPermissions(token) : undefined;
+      if (permissoes && !permissoes.includes('integracoes:gerenciar_tokens')) throw new ApiError(403, 'api_access_forbidden', 'O responsável pelo token não possui mais permissão para usar a API.');
       (req as ApiRequest).apiToken = token;
       getCustomRequest(req).customData = {
         userId: token.criadoPorId, contaId: token.contaId, email: token.CriadoPor.email,
-        permissao: token.CriadoPor.permissao, contaStatus: token.Conta.status,
+        permissao: token.CriadoPor.permissao, contaStatus: token.Conta.status, ...(permissoes ? { permissoes } : {}),
       };
       await deps.touch(token.id);
       next();
@@ -50,7 +56,15 @@ export function createApiAuthentication(deps: {
 }
 export function requireApiScope(scope: ApiScope): RequestHandler {
   return (req, res, next) => {
-    try { assertScope((req as ApiRequest).apiToken, scope); next(); }
+    try {
+      assertScope((req as ApiRequest).apiToken, scope);
+      const grants = getCustomRequest(req).customData?.permissoes;
+      if (grants && !canUseApiScope(grants, scope)) throw new ApiError(403, 'creator_permission_revoked', 'O perfil do responsável não permite esta operação.');
+      if (grants && scope === 'financeiro:criar') assertFieldPermissions({ permissoes: grants }, financialFieldPermissions(req.body));
+      // Exportar DRE é uma ação distinta da consulta de lançamentos.
+      if (grants && /\/financeiro\/dre(?:\?|$)/.test(req.originalUrl) && !grants.includes('financeiro:exportar')) throw new ApiError(403, 'creator_permission_revoked', 'O perfil não permite exportar relatórios financeiros.');
+      next();
+    }
     catch (error) { handleError(res, error); }
   };
 }

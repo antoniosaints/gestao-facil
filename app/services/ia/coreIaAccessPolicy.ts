@@ -1,6 +1,8 @@
+import { financialFieldPermissions } from '../permissions/businessFields';
 import type { CustomData } from "../../helpers/getCustomRequest";
 import { requiredToolPermission } from "./coreIaToolPolicy";
 import { createHash } from "node:crypto";
+import { toolPermissionsAllow } from '../permissions/toolPolicy';
 
 export type CoreIaAccessState = {
   user: {
@@ -9,6 +11,8 @@ export type CoreIaAccessState = {
     status: string;
     permissao: string;
     superAdmin: boolean;
+    permissions?: string[];
+    customProfile?: boolean;
   };
   accountStatus: string;
   menus: unknown;
@@ -98,6 +102,7 @@ export function coreIaChatAllowed(
     !visible("core-ia", state.menus)
   )
     return false;
+  if (state.user.permissions && !state.user.permissions.includes('core_ia:conversar')) return false;
   return moduleActive(state, "core-ia", now);
 }
 function moduleActive(state: CoreIaAccessState, code: string, now: number) {
@@ -120,13 +125,15 @@ export function coreIaToolAllowed(
   now = Date.now(),
 ): boolean {
   if (!coreIaChatAllowed(state, request, now)) return false;
+  if (name === 'createLancamentoFinanceiro' && state!.user.permissions && financialFieldPermissions(args).some(key => !state!.user.permissions!.includes(key))) return false;
+  if (state!.user.permissions && !toolPermissionsAllow(state!.user.permissions, name)) return false;
   const rule = Object.prototype.hasOwnProperty.call(CORE_IA_ACCESS_RULES, name)
     ? CORE_IA_ACCESS_RULES[name]
     : undefined;
   if (
     !rule ||
-    (state!.user.superAdmin ? 100 : (levels[state!.user.permissao] ?? 0)) <
-      (rule.level ?? requiredToolPermission(name))
+    (!state!.user.customProfile && (state!.user.superAdmin ? 100 : (levels[state!.user.permissao] ?? 0)) <
+      (rule.level ?? requiredToolPermission(name)))
   )
     return false;
   const menus =

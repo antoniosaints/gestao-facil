@@ -1,123 +1,64 @@
-import { Request, Response, NextFunction } from "express";
-import { env } from "../utils/dotenv";
-import { JwtUtil } from "../utils/jwt";
-import { prisma } from "../utils/prisma";
-import { CustomData } from "../helpers/getCustomRequest";
+import { Request, Response, NextFunction } from 'express';
+import { JwtUtil } from '../utils/jwt';
+import { prisma } from '../utils/prisma';
+import { CustomData } from '../helpers/getCustomRequest';
+import { permissionsForUser } from '../services/permissions/userAccess';
+import { profileIsCustom } from '../services/permissions/accessPolicy';
+import { authorizeRequest } from '../services/permissions/requestAccess';
 
-export async function authenticateJWT(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<any> {
-  if (env.REQUIRED_JWT === "false") {
-    return next();
-  }
+type AuthDependencies = {
+  verify: (token: string) => any;
+  findUser: (userId: number) => Promise<any>;
+  findSupportSession: (id: number) => Promise<any>;
+  permissions: typeof permissionsForUser;
+};
 
+export function createJwtAuthentication(overrides: Partial<AuthDependencies> = {}) {
+  const dependencies: AuthDependencies = {
+    verify: token => JwtUtil.verify(token),
+    findUser: id => prisma.usuarios.findUnique({ where: { id }, include: { Contas: true, ...('perfilAcesso' in prisma ? { PerfilAcesso: true as const } : {}) } }),
+    findSupportSession: id => prisma.acessoSuporteLog.findUnique({ where: { id } }),
+    permissions: permissionsForUser, ...overrides,
+  };
+  return async (req: Request, res: Response, next: NextFunction): Promise<any> => {
   const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({
-      status: 401,
-      message: "Token não fornecido",
-      title: "Não autorizado",
-    });
-  }
-
-  const token = authHeader.split(" ")[1];
-
+  if (!authHeader?.startsWith('Bearer ')) return res.status(401).json({ status: 401, message: 'Token não fornecido', title: 'Não autorizado' });
   try {
-    const decoded = JwtUtil.verify(token);
-    if (decoded) {
-      // Sessão de suporte: o JWT é stateless, então sem consultar a linha de
-      // auditoria o "encerrar"/"revogar" seria decorativo e o token continuaria
-      // valendo até expirar. A query extra só acontece em sessões de suporte.
-      let impersonacao: CustomData["impersonacao"];
-      if (decoded.imp === true) {
-        const sessaoId = Number(decoded.impSessao);
-        const sessao = Number.isInteger(sessaoId)
-          ? await prisma.acessoSuporteLog.findUnique({ where: { id: sessaoId } })
-          : null;
-
-        const sessaoValida =
-          sessao &&
-          !sessao.encerradoEm &&
-          sessao.expiraEm > new Date() &&
-          sessao.contaId === decoded.contaId &&
-          sessao.usuarioAlvoId === decoded.id &&
-          sessao.superAdminId === decoded.impBy;
-
-        if (!sessaoValida) {
-          return res.status(401).json({
-            status: 401,
-            supportEnded: true,
-            message: "Sessão de suporte encerrada ou expirada",
-            title: "Acesso negado",
-          });
-        }
-
-        impersonacao = {
-          sessaoId: sessao.id,
-          superAdminId: sessao.superAdminId,
-        };
+    const decoded = dependencies.verify(authHeader.slice(7));
+    if (!decoded) return res.status(401).json({ status: 401, message: 'Token inválido ou expirado', title: 'Acesso negado' });
+    const userId = Number(decoded.id), contaId = Number(decoded.contaId);
+    if (!Number.isSafeInteger(userId) || userId <= 0 || !Number.isSafeInteger(contaId) || contaId <= 0) return res.status(401).json({ message: 'Sessão inválida.' });
+    let impersonacao: CustomData['impersonacao'];
+    if (decoded.imp === true) {
+      const sessaoId = Number(decoded.impSessao);
+      const sessao = Number.isSafeInteger(sessaoId) ? await dependencies.findSupportSession(sessaoId) : null;
+      if (!sessao || sessao.encerradoEm || sessao.expiraEm <= new Date() || sessao.contaId !== decoded.contaId || sessao.usuarioAlvoId !== decoded.id || sessao.superAdminId !== decoded.impBy) {
+        return res.status(401).json({ status: 401, supportEnded: true, message: 'Sessão de suporte encerrada ou expirada', title: 'Acesso negado' });
       }
-
-      let conta;
-      if (decoded.imp === true) {
-        // Sessão de suporte: já validada acima via AcessoSuporteLog (revogável),
-        // então não aplicamos a checagem de tokenVersion aqui.
-        conta = await prisma.contas.findUnique({
-          where: { id: decoded.contaId },
-        });
-      } else {
-        const usuario = await prisma.usuarios.findUnique({
-          where: { id: decoded.id },
-          include: { Contas: true },
-        });
-
-        if (!usuario) {
-          return res.status(401).json({
-            status: 401,
-            message: "Usuário não encontrado",
-            title: "Não autorizado",
-          });
-        }
-
-        // tokenVersion muda a cada troca de senha; se divergir da claim `tv`, o
-        // token foi emitido antes da troca e a sessão está revogada.
-        if ((usuario.tokenVersion ?? 0) !== (decoded.tv ?? 0)) {
-          return res.status(401).json({
-            status: 401,
-            sessionRevoked: true,
-            message: "Sessão expirada, faça login novamente",
-            title: "Acesso negado",
-          });
-        }
-
-        conta = usuario.Contas;
-      }
-
-      (req as Request & { customData: CustomData }).customData = {
-        userId: decoded.id,
-        email: decoded.email,
-        permissao: decoded.permissao,
-        contaId: decoded.contaId,
-        contaStatus: conta?.status ?? "BLOQUEADO",
-        impersonacao,
-      };
-
-      return next();
+      impersonacao = { sessaoId: sessao.id, superAdminId: sessao.superAdminId };
     }
-
-    return res.status(401).json({
-      status: 401,
-      message: "Token inválido ou expirado, tente novamente mais tarde",
-      title: "Acesso negado",
-    });
-  } catch (err) {
-    return res.status(403).json({
-      status: 403,
-      message: "Token inválido ou expirado",
-      title: "Acesso negado",
-    });
+    const user = await dependencies.findUser(userId);
+    if (!user || user.contaId !== contaId || user.status !== 'ATIVO') return res.status(401).json({ status: 401, message: 'Usuário inativo ou sessão inválida', title: 'Não autorizado' });
+    if (!impersonacao && (user.tokenVersion ?? 0) !== (decoded.tv ?? 0)) return res.status(401).json({ status: 401, sessionRevoked: true, message: 'Sessão expirada, faça login novamente', title: 'Acesso negado' });
+    const permissoes = await dependencies.permissions(user);
+    const custom: CustomData = {
+      userId: user.id, email: user.email, permissao: user.permissao, contaId: user.contaId,
+      contaStatus: user.Contas.status, superAdmin: Boolean(user.superAdmin), impersonacao,
+      perfilAcessoId: 'perfilAcessoId' in user ? user.perfilAcessoId as number | null : null,
+      perfilPersonalizado: profileIsCustom(user), permissoes,
+    };
+    const authorization = authorizeRequest({ method: req.method, url: req.originalUrl, body: req.body,
+      user: { ...custom, status: user.status, permissoes } });
+    if (!authorization.allowed) return res.status(403).json({ status: 403, code: 'permission_denied', message: 'Você não possui permissão para esta ação.', permissao: authorization.permission });
+    custom.permissaoValidada = authorization.permission ?? undefined;
+    (req as Request & { customData: CustomData }).customData = custom;
+    next();
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'JsonWebTokenError' || (error as { name?: string })?.name === 'TokenExpiredError') return res.status(401).json({ status: 401, message: 'Token inválido ou expirado', title: 'Acesso negado' });
+    console.error('[auth] Não foi possível validar a sessão e suas permissões.', error);
+    return res.status(503).json({ status: 503, message: 'Não foi possível validar suas permissões. Tente novamente.', code: 'authorization_unavailable' });
   }
+  };
 }
+
+export const authenticateJWT = createJwtAuthentication();

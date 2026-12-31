@@ -110,7 +110,7 @@ export function calculateMetaProgress(input: MetaProgressInput) {
     };
   }
 
-  const percentual = Decimal.min(valorAtual.div(valorAlvo).times(100), 100).toDecimalPlaces(2);
+  const percentual = valorAtual.div(valorAlvo).times(100).toDecimalPlaces(2);
   return {
     valorAtual,
     valorAlvo,

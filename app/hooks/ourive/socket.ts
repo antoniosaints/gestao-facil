@@ -1,3 +1,4 @@
+import { privateEventRoom } from '../../services/permissions/socketPolicy';
 import { getIO } from "../../utils/socket";
 
 export type OuriveOrderUpdatedEvent = {
@@ -12,5 +13,5 @@ export function sendOuriveOrderUpdated(
   contaId: number,
   body: OuriveOrderUpdatedEvent,
 ) {
-  getIO().to(`conta:${contaId}`).emit("ourive:ordem-atualizada", body);
+  getIO().to(privateEventRoom(contaId, "ourive:ordem-atualizada")).emit("ourive:ordem-atualizada", body);
 }

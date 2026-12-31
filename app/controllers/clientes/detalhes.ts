@@ -89,6 +89,8 @@ export const getClienteOperationalDetails = async (req: Request, res: Response):
     const customData = getCustomRequest(req).customData;
     const clienteId = Number(req.params.id);
     const tab = String(req.query.tab || "cobrancas");
+    const required = tab === 'vendas' ? 'vendas:visualizar' : tab === 'ordens' ? 'servicos:visualizar' : 'clientes:visualizar_financeiro';
+    if (customData.permissoes && !customData.permissoes.includes(required)) return res.status(403).json({ code: 'permission_denied', message: 'Você não tem acesso a este histórico.' });
     const search = getSearch(req);
     const period = getPeriodFilter(req);
     const { page, limit, skip } = getPagination(req);
@@ -288,6 +290,8 @@ export const sendClienteWhatsapp = async (req: Request, res: Response): Promise<
       instanciaId: z.coerce.number().int().positive().optional().parse(req.body.instanciaId),
     };
 
+    const action = payload.tipo === 'LANCAMENTO' || payload.tipo === 'COBRANCA' ? 'clientes:visualizar_financeiro' : payload.tipo === 'MENSAGEM' ? 'clientes:visualizar' : 'vendas:exportar';
+    if (customData.permissoes && !customData.permissoes.includes(action)) return res.status(403).json({ code: 'permission_denied', message: 'Você não possui acesso aos dados desta mensagem.' });
     const result = await sendClienteWhatsappMessage(
       customData.contaId,
       clienteId,

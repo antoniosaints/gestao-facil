@@ -53,6 +53,10 @@ export const saveParametros = async (
       });
     }
 
+    if (customData.permissoes && !customData.permissoes.includes('configuracoes:gerenciar_integracoes') && Object.entries(body.data).some(([key, value]) => value !== undefined && /ApiKey|APIToken|ApiSecret|PaySecret/.test(key))) {
+      return res.status(403).json({ code: 'permission_denied', message: 'Você não pode alterar as credenciais das integrações.' });
+    }
+
     const isUpdatingMenuVisibility = Object.prototype.hasOwnProperty.call(
       req.body,
       "menusVisiveis"
@@ -342,7 +346,16 @@ export const getParametros = async (
         contaId: customData.contaId,
       },
     });
-    return ResponseHandler(res, "Parametros encontrados!", parametros || {});
+    const visible = parametros && !customData.permissoes?.includes('configuracoes:visualizar')
+      ? Object.fromEntries(Object.entries(parametros).filter(([key]) => [
+        'permitirLancamentoRetroativo', 'permitirEfetivacaoFutura', 'permitirTransferenciaContaFinanceira',
+        'permitirCriacaoCobranca', 'vendaLancamentoAutomatico', 'osLancamentoAutomatico',
+        'menusVisiveis', 'estiloUi', 'estiloCarregamento', 'temaPersonalizado', 'tourOnboardingConcluido',
+      ].includes(key))) : parametros;
+    if (visible && customData.permissoes && !customData.permissoes.includes('configuracoes:gerenciar_integracoes')) {
+      for (const key of ['MercadoPagoApiKey','AbacatePayApiKey','AbacatePaySecret','WhatsappAPIToken','AsaasApiKey','AsaasApiSecret']) delete (visible as Record<string, unknown>)[key];
+    }
+    return ResponseHandler(res, "Parametros encontrados!", visible || {});
   } catch (err: any) {
     console.log(err);
     handleError(res, err);
@@ -480,6 +493,8 @@ export const savePublicoCliente = async (
 ): Promise<any> => {
   try {
     const body = req.body;
+    const grants = getCustomRequest(req).customData.permissoes;
+    if (grants && !grants.includes('configuracoes:gerenciar_integracoes') && Object.keys(body?.data ?? {}).some(key => /ApiKey|APIToken|ApiSecret|PaySecret/.test(key))) return res.status(403).json({ message: 'Você não pode alterar as credenciais das integrações.' });
     if (!body || !body.contaId) {
       return res.status(400).json({
         status: 400,

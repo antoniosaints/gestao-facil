@@ -107,6 +107,7 @@ routerUploadArquivos.get("/r2/url", async (req, res): Promise<any> => {
       return res.status(400).json({ error: "Caminho inválido." });
     }
 
+    if (!key.startsWith(`uploads/contas_${getCustomRequest(req).customData.contaId}/`)) return res.status(403).json({ message: 'Arquivo não pertence à sua conta.' });
     const url = buildPublicFileUrl(key);
     res.json({ url, publicUrl: url });
   } catch (err: any) {
@@ -124,6 +125,7 @@ routerUploadArquivos.get("/r2/download", async (req, res): Promise<any> => {
       return res.status(400).json({ error: "Caminho inválido." });
     }
 
+    if (!key.startsWith(`uploads/contas_${getCustomRequest(req).customData.contaId}/`)) return res.status(403).json({ message: 'Arquivo não pertence à sua conta.' });
     const url = buildPublicFileUrl(key);
     res.json({ url, publicUrl: url });
   } catch (err: any) {
@@ -141,6 +143,7 @@ routerUploadArquivos.delete("/r2/delete", async (req: Request, res: Response): P
       return res.status(400).json({ error: "Caminho inválido." });
     }
 
+    if (!key.startsWith(`uploads/contas_${getCustomRequest(req).customData.contaId}/`)) return res.status(403).json({ message: 'Arquivo não pertence à sua conta.' });
     await deleteStoredFile(key);
     res.json({ success: true, message: `Arquivo '${key}' deletado com sucesso.` });
   } catch (err: any) {

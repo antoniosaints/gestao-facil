@@ -165,3 +165,16 @@ test("support sessions and missing session identity cannot manage persistent cre
     assert.equal(res.code, customData ? 403 : 401);
   }
 });
+
+test('tokens de API perdem as ações revogadas no perfil do criador', async () => {
+  const req:any={ headers:{authorization:`Bearer ${generateApiToken().token}`},originalUrl:'/api/integracao/v1/produtos' };
+  const res=response();let passed=false;
+  await createApiAuthentication({findToken:async()=>record(),activeModule:async()=>true,touch:async()=>undefined,creatorPermissions:async()=>['integracoes:gerenciar_tokens']})(req,res as any,()=>{passed=true});
+  assert.equal(passed,true);
+  passed=false;
+  requireApiScope('produtos:ler')(req,res as any,()=>{passed=true});
+  assert.equal(passed,false);assert.equal(res.code,403);
+  const denied=response();
+  await createApiAuthentication({findToken:async()=>record(),activeModule:async()=>true,touch:async()=>assert.fail('não registrar uso negado'),creatorPermissions:async()=>[]})(req,denied as any,()=>assert.fail('não autorizar'));
+  assert.equal(denied.code,403);
+});

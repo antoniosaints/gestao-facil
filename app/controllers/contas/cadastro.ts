@@ -211,12 +211,22 @@ export const atualizarDadosConta = async (req: Request, res: Response): Promise<
       contaId: customData.contaId,
     });
 
-    return res.json(conta);
+    return res.json(safeAccountData(conta, customData.permissoes));
   } catch (err: any) {
     console.log(err);
     handleError(res, err);
   }
 };
+function safeAccountData(conta: any, grants: readonly string[] = []) {
+  if (!conta) return conta;
+  const { chaveAcesso: _key, certificadoPath: _certificate, Usuarios, ...safe } = conta;
+  if (Usuarios && grants.includes('usuarios:visualizar')) safe.Usuarios = Usuarios.map((user: any) => {
+    const { senha: _password, tokenVersion: _version, ...publicUser } = user;
+    return publicUser;
+  });
+  return safe;
+}
+
 export const dadosConta = async (req: Request, res: Response): Promise<any> => {
   try {
     const data = getCustomRequest(req).customData;
@@ -224,7 +234,7 @@ export const dadosConta = async (req: Request, res: Response): Promise<any> => {
     const cached = await redisConnecion.get(cacheKey);
 
     if (cached) {
-      return res.json(JSON.parse(cached));
+      return res.json(safeAccountData(JSON.parse(cached), data.permissoes));
     }
 
     const conta = await prisma.contas.findFirst({
@@ -243,7 +253,7 @@ export const dadosConta = async (req: Request, res: Response): Promise<any> => {
 
     await redisConnecion.set(cacheKey, JSON.stringify(conta), "EX", 3600);
     
-    return res.json(conta);
+    return res.json(safeAccountData(conta, data.permissoes));
   } catch (err: any) {
     console.log(err);
     handleError(res, err);
@@ -257,7 +267,7 @@ export const infosConta = async (req: Request, res: Response): Promise<any> => {
         id: data.contaId,
       },
     });
-    return res.json(conta);
+    return res.json(safeAccountData(conta, data.permissoes));
   } catch (err: any) {
     console.log(err);
     handleError(res, err);

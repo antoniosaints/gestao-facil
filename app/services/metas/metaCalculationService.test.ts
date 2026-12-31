@@ -42,4 +42,31 @@ describe("buildMetaResumo", () => {
     assert.deepEqual(countCalls[0].categoriaId, { in: [7, 9] });
     assert.deepEqual(countCalls[0].parcelas.some.pago, true);
   });
+
+  it("returns uncapped percentages for the current period and history", async () => {
+    const db = {
+      vendas: { findMany: async () => [{ valor: "4500" }] },
+    } as any;
+
+    const resumo = await buildMetaResumo(db, {
+      id: 1,
+      contaId: 10,
+      nome: "Meta de vendas",
+      tipo: "VENDAS",
+      metrica: "VALOR",
+      periodicidade: "MENSAL",
+      valorAlvo: 4000,
+      dataInicio: new Date(2026, 4, 1),
+      ativo: true,
+    }, new Date(2026, 5, 15));
+
+    assert.equal(resumo.percentual, 112.5);
+    assert.equal(resumo.atingida, true);
+    assert.equal(resumo.restante, 0);
+    assert.equal(resumo.historico.length, 2);
+    for (const periodo of resumo.historico) {
+      assert.equal(periodo.percentual, 112.5);
+      assert.equal(periodo.atingida, true);
+    }
+  });
 });

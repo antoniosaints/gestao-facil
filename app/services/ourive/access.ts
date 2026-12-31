@@ -1,3 +1,4 @@
+import { profileIsCustom, resolveUserPermissions } from '../permissions/accessPolicy';
 import type { CustomData } from "../../helpers/getCustomRequest";
 import { prisma } from "../../utils/prisma";
 
@@ -18,7 +19,11 @@ function isManager(user: { permissao: string; superAdmin: boolean }) {
 }
 
 export async function getOuriveAccess(custom: CustomData) {
-  const user = await prisma.usuarios.findFirstOrThrow({ where: { id: custom.userId, contaId: custom.contaId }, select: { id: true, permissao: true, superAdmin: true } });
+  const user = await prisma.usuarios.findFirstOrThrow({ where: { id: custom.userId, contaId: custom.contaId }, include: 'perfilAcesso' in prisma ? { PerfilAcesso: true } : {} });
+  if (profileIsCustom(user)) {
+    const grants = custom.permissoes ?? resolveUserPermissions(user, new Set(['ourives']));
+    return { papeis: [] as OurivePapel[], capabilities: OURIVE_CAPABILITIES.filter(capability => grants.includes(`ourive:${capability.toLowerCase()}`)), usuarioId: user.id };
+  }
   if (isManager(user)) return { papeis: ["GESTOR"] as OurivePapel[], capabilities: [...OURIVE_CAPABILITIES], usuarioId: user.id };
   const rows = await prisma.ouriveUsuarioPapel.findMany({ where: { contaId: custom.contaId, usuarioId: user.id }, select: { papel: true } });
   const papeis = rows.map((row) => row.papel);

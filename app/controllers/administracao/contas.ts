@@ -30,6 +30,15 @@ export const assinaturaConta = async (req: Request, res: Response): Promise<any>
     try {
         const customData = getCustomRequest(req).customData;
 
+        if (customData.permissoes && !customData.permissoes.includes('configuracoes:gerenciar_assinatura')) {
+            const own = await prisma.contas.findUniqueOrThrow({ where: { id: customData.contaId }, select: { vencimento: true, status: true } });
+            return ResponseHandler(res, 'OK', {
+                status: own.status === 'ATIVO' && !isBefore(own.vencimento, new Date()) ? 'ATIVO' : 'INATIVO',
+                diasParaVencer: (own.vencimento.getTime() - Date.now()) / 86400000,
+                proximoVencimento: formatDateToPtBR(own.vencimento),
+            }, 200);
+        }
+
         const cacheKey = `assinaturaconta:conta${customData.contaId}`;
 
         // Permite forçar dados 100% frescos (ex.: botão de atualizar da tela de resumo).

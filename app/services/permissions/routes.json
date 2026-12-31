@@ -1,0 +1,6870 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/admin/assinantes/:id/acessar",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/assinantes/:id/apps/:moduleId",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/assinantes/:id/apps",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/assinantes/:id/controle",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/assinantes/:id/enviar-recuperacao-senha-root",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/assinantes/:id/reset-senha-root",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/assinantes/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/assinantes",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/assinantes",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/bugs/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/bugs/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/bugs",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/configuracoes/gateway",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/configuracoes/gateway",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/configuracoes/indicacao",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/configuracoes/indicacao",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/faturas/:id/controle",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/faturas/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/faturas/contas/select2",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/faturas/dashboard",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/faturas/manual",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/faturas",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/financeiro/painel",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/ia/chaves/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/ia/chaves/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/ia/chaves",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/ia/chaves",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/ia/core",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/ia/core",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/ia/modelos/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/ia/modelos/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/ia/modelos",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/ia/modelos",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/ia/uso",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/informativos/:id/arquivar",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/informativos/:id/publicar",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/informativos/:id/resolver",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/informativos/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/informativos",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/informativos",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/modulos/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/modulos",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/monitoramento",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/resumo",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/site",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/site",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/suporte/acessos/:id/revogar",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/suporte/acessos",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/whatsapp/instances/:id/:action",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/whatsapp/instances/:id/atendimento",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/whatsapp/instances/:id/eventos",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/whatsapp/instances/:id/payments/:paymentId",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/whatsapp/instances/:id/payments/card-subscription",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/whatsapp/instances/:id/payments/pix",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/whatsapp/instances/:id/sync",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/whatsapp/instances/:id/webhooks",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/whatsapp/instances/:id/webhooks",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/whatsapp/instances/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/whatsapp/instances/:id",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/whatsapp/instances",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/whatsapp.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/comandas/tabela",
+    "rule": {
+      "permission": "arena:visualizar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/graficos/ocupacao-percentual",
+    "rule": {
+      "permission": "arena:painel"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/graficos/receita-mensal",
+    "rule": {
+      "permission": "arena:painel"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/graficos/receita-por-quadra",
+    "rule": {
+      "permission": "arena:painel"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/graficos/reservas-por-quadra",
+    "rule": {
+      "permission": "arena:painel"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/quadras/:quadraId/disponiveis",
+    "rule": {
+      "permission": "arena:visualizar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/arenas/quadras/criar",
+    "rule": {
+      "permission": "arena:gerenciar_quadras"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/quadras/select2",
+    "rule": {
+      "permission": "arena:visualizar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/quadras/tabela",
+    "rule": {
+      "permission": "arena:visualizar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/quadras",
+    "rule": {
+      "permission": "arena:visualizar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/arenas/reservas/agendar",
+    "rule": {
+      "permission": "arena:criar",
+      "editPermission": "arena:editar",
+      "idLocation": "query"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/reservas/cancelar",
+    "rule": {
+      "permission": "arena:cancelar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/reservas/confirmar",
+    "rule": {
+      "permission": "arena:confirmar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/reservas/estornar",
+    "rule": {
+      "permission": "arena:estornar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/reservas/finalizar",
+    "rule": {
+      "permission": "arena:confirmar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/reservas/tabela",
+    "rule": {
+      "permission": "arena:visualizar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/arenas/reservas",
+    "rule": {
+      "permission": "arena:excluir"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/arenas/reservas",
+    "rule": {
+      "permission": "arena:visualizar"
+    },
+    "source": "app/routers/arena/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/assinaturas/:id/gerar-ciclo",
+    "rule": {
+      "permission": "assinaturas:cobrar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/assinaturas/assinaturas/:id/itens/:itemId",
+    "rule": {
+      "permission": "assinaturas:excluir"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/assinaturas/:id/itens",
+    "rule": {
+      "permission": "assinaturas:editar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/assinaturas/:id/status",
+    "rule": {
+      "permission": "assinaturas:editar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/assinaturas/assinaturas/:id",
+    "rule": {
+      "permission": "assinaturas:excluir"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/assinaturas/:id",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/assinaturas/mobile",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/assinaturas/tabela",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/assinaturas",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/assinaturas",
+    "rule": {
+      "permission": "assinaturas:criar",
+      "editPermission": "assinaturas:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/cobrancas/:id/cancelar",
+    "rule": {
+      "permission": "assinaturas:cancelar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/cobrancas/:id/estornar",
+    "rule": {
+      "permission": "assinaturas:estornar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/cobrancas/:id/gerar-gateway",
+    "rule": {
+      "permission": "assinaturas:cobrar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/cobrancas/:id/reajustar",
+    "rule": {
+      "permission": "assinaturas:editar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/cobrancas/:id/status",
+    "rule": {
+      "permission": "assinaturas:editar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/assinaturas/cobrancas/:id",
+    "rule": {
+      "permission": "assinaturas:excluir"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/cobrancas/mobile",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/cobrancas/tabela",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/cobrancas",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/comodatos/:id/status",
+    "rule": {
+      "permission": "assinaturas:editar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/comodatos/mobile",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/comodatos/tabela",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/comodatos",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/dashboard",
+    "rule": {
+      "permission": "assinaturas:painel"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/historico/tabela",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/opcoes",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/assinaturas/planos/:id",
+    "rule": {
+      "permission": "assinaturas:excluir"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/planos/mobile",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/planos/select2",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/planos/tabela",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/assinaturas/planos",
+    "rule": {
+      "permission": "assinaturas:visualizar"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/assinaturas/planos",
+    "rule": {
+      "permission": "assinaturas:criar",
+      "editPermission": "assinaturas:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/assinaturas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/check",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/renew",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/senha",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/suporte/encerrar",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/verify",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/bugs/meus",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/bugs/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/bugs",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/bugs/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clientes/:id/cobrancas-periodo",
+    "rule": {
+      "permission": "clientes:visualizar_financeiro"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/:id/detalhes-operacionais",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clientes/:id/dividas-periodo/pdf",
+    "rule": {
+      "permission": "clientes:editar"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/:id/dividas-periodo",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/:id/estatisticas",
+    "rule": {
+      "permission": "clientes:visualizar_financeiro"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clientes/:id/whatsapp/enviar",
+    "rule": {
+      "permission": "whatsapp:enviar_mensagem"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/clientes/:id",
+    "rule": {
+      "permission": "clientes:excluir"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/:id",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/getDataTable",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/indicadores/listagem",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/mobile",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/clientes/select2",
+    "rule": {
+      "permission": "clientes:consultar_opcoes"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/clientes",
+    "rule": {
+      "permission": "clientes:criar",
+      "editPermission": "clientes:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/clientes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/comandas/:id/cancelar",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/comandas/:id/comprovante-pos",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/comandas/:id/comprovante",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/comandas/:id/faturar",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/comandas/:id/fechar",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/comandas/:id/itens/:itemId",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/comandas/:id/itens/:itemId",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/comandas/:id/itens",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/comandas/:id",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/comandas/:id",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/comandas/configuracao",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/comandas/configuracao",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/comandas",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/comandas",
+    "rule": {
+      "permission": "restaurante:comandas_operar"
+    },
+    "source": "app/routers/comandas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/combos/:id/imagem",
+    "rule": {
+      "permission": "combos:excluir"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/combos/:id/imagem",
+    "rule": {
+      "permission": "combos:editar"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/combos/:id",
+    "rule": {
+      "permission": "combos:excluir"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/combos/:id",
+    "rule": {
+      "permission": "combos:visualizar"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/combos/:id",
+    "rule": {
+      "permission": "combos:editar"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/combos/opcoes",
+    "rule": {
+      "permission": "combos:visualizar"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/combos",
+    "rule": {
+      "permission": "combos:visualizar"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/combos",
+    "rule": {
+      "permission": "combos:criar"
+    },
+    "source": "app/routers/combos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/assinatura/checkout",
+    "rule": {
+      "permission": "configuracoes:gerenciar_assinatura",
+      "allowInactiveAccount": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/assinatura/mercadopago/getPagamento",
+    "rule": {
+      "permission": "configuracoes:gerenciar_assinatura",
+      "allowInactiveAccount": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/assinatura/mercadopago",
+    "rule": {
+      "permission": "configuracoes:gerenciar_assinatura",
+      "allowInactiveAccount": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/assinatura/renovar-gratis",
+    "rule": {
+      "permission": "configuracoes:gerenciar_assinatura",
+      "allowInactiveAccount": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/assinatura/status",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/assinatura",
+    "rule": {
+      "permission": "configuracoes:gerenciar_assinatura",
+      "allowInactiveAccount": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/atualizar",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/detalhes",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/indicacao",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/infos",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/integracoes/mercadopago/conectar",
+    "rule": {
+      "permission": "configuracoes:gerenciar_integracoes"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/integracoes/mercadopago/desconectar",
+    "rule": {
+      "permission": "configuracoes:gerenciar_integracoes"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/integracoes/mercadopago/status",
+    "rule": {
+      "permission": "configuracoes:gerenciar_integracoes"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/contas/onboarding/tour",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/parametros/linkpublico",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/parametros/whatsapp-instancias",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/parametros",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/parametros",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/store/modulos/:id/ativar",
+    "rule": {
+      "permission": "configuracoes:gerenciar_apps"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/store/modulos/:id/cancelar",
+    "rule": {
+      "permission": "configuracoes:gerenciar_apps"
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contas/store/modulos",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/verificarAssinatura",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contas/verificarPermissao",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/contas/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/dashboard/layout/default",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/layout",
+    "rule": {
+      "permission": "dashboard:visualizar"
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/dashboard/layout",
+    "rule": {
+      "permission": "dashboard:personalizar"
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/resumo",
+    "rule": {
+      "permission": "dashboard:visualizar"
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos/:id/baixas",
+    "rule": {
+      "permission": "emprestimos:receber"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos/:id/cotacao",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/emprestimos/:id/lembrete",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/emprestimos/:id/lembrete",
+    "rule": {
+      "permission": "emprestimos:editar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos/:id/pagamentos/:pagamentoId/aprovar",
+    "rule": {
+      "permission": "emprestimos:analisar_comprovante"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos/:id/pagamentos/:pagamentoId/cancelar-pix",
+    "rule": {
+      "permission": "emprestimos:cancelar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/emprestimos/:id/pagamentos/:pagamentoId/comprovante",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos/:id/pagamentos/:pagamentoId/consultar-gateway",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos/:id/simulacao",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/emprestimos/:id",
+    "rule": {
+      "permission": "emprestimos:excluir"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/emprestimos/:id",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/emprestimos/config",
+    "rule": {
+      "permission": "emprestimos:configurar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/emprestimos/config",
+    "rule": {
+      "permission": "emprestimos:configurar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/emprestimos/getDataTable",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/emprestimos/resumo",
+    "rule": {
+      "permission": "emprestimos:painel"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos/simulacao",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/emprestimos",
+    "rule": {
+      "permission": "emprestimos:visualizar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/emprestimos",
+    "rule": {
+      "permission": "emprestimos:criar"
+    },
+    "source": "app/routers/emprestimos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/gemini/chat",
+    "rule": {
+      "permission": "core_ia:conversar"
+    },
+    "source": "app/routers/api.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/gerencia/contaSistema/datatable",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/gerencia/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/gerencia/dashboard/resumoFaturas",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/gerencia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/atendimento/resumo",
+    "rule": {
+      "permission": "core_ia:conversar",
+      "requires": [
+        "atendimento:visualizar"
+      ]
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/atendimento/sugerir-resposta",
+    "rule": {
+      "permission": "core_ia:conversar",
+      "requires": [
+        "atendimento:visualizar"
+      ]
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/estoque/reposicao-sugestao",
+    "rule": {
+      "permission": "core_ia:conversar",
+      "requires": [
+        "produtos:visualizar"
+      ]
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/financeiro/categorizar",
+    "rule": {
+      "permission": "core_ia:conversar",
+      "requires": [
+        "financeiro:visualizar"
+      ]
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/insights/dashboard",
+    "rule": {
+      "permission": "core_ia:conversar",
+      "requires": [
+        "dashboard:visualizar",
+        "vendas:painel",
+        "financeiro:painel",
+        "produtos:painel",
+        "clientes:visualizar"
+      ]
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/os/redigir",
+    "rule": {
+      "permission": "core_ia:conversar"
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/produto/descricao",
+    "rule": {
+      "permission": "core_ia:conversar"
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ia/texto",
+    "rule": {
+      "permission": "core_ia:conversar"
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ia/uso",
+    "rule": {
+      "permission": "core_ia:conversar"
+    },
+    "source": "app/routers/ia/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/informativos/:id/dispensar",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/informativos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/informativos/:id/leitura",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/informativos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/informativos/ativos",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/informativos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/integracao/tokens/:id/excluir",
+    "rule": {
+      "permission": "integracoes:gerenciar_tokens"
+    },
+    "source": "app/routers/integracoes/tokens.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/integracao/tokens/:id",
+    "rule": {
+      "permission": "integracoes:gerenciar_tokens"
+    },
+    "source": "app/routers/integracoes/tokens.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/integracao/tokens",
+    "rule": {
+      "permission": "integracoes:gerenciar_tokens"
+    },
+    "source": "app/routers/integracoes/tokens.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/integracao/tokens",
+    "rule": {
+      "permission": "integracoes:gerenciar_tokens"
+    },
+    "source": "app/routers/integracoes/tokens.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/atualizar-basico",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/cobranca-pdf",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/comprovante-pdf",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/converter-tipo",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/ignorar",
+    "rule": {
+      "permission": "financeiro:ignorar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/notificacao-cliente-vencimento",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/notificacao-vencimento",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/parcelas",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/recorrencia/gerar",
+    "rule": {
+      "permission": "financeiro:gerenciar_recorrencias"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/recorrencia/status",
+    "rule": {
+      "permission": "financeiro:gerenciar_recorrencias"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/:id/recorrencia",
+    "rule": {
+      "permission": "financeiro:gerenciar_recorrencias"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/:id",
+    "rule": {
+      "permission": "financeiro:excluir_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/:id",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/alterar-em-massa",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/assinaturas-pagar/:id/efetivar-manual",
+    "rule": {
+      "permission": "financeiro:gerenciar_assinaturas_pagar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/assinaturas-pagar/:id/gerar-financeiro",
+    "rule": {
+      "permission": "financeiro:gerenciar_assinaturas_pagar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/assinaturas-pagar/:id/notificacao-vencimento",
+    "rule": {
+      "permission": "financeiro:gerenciar_assinaturas_pagar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/assinaturas-pagar/:id/status",
+    "rule": {
+      "permission": "financeiro:gerenciar_assinaturas_pagar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/assinaturas-pagar/:id",
+    "rule": {
+      "permission": "financeiro:gerenciar_assinaturas_pagar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/assinaturas-pagar/:id",
+    "rule": {
+      "permission": "financeiro:efetivar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/assinaturas-pagar/mobile",
+    "rule": {
+      "permission": "financeiro:efetivar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/assinaturas-pagar/tabela",
+    "rule": {
+      "permission": "financeiro:efetivar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/assinaturas-pagar",
+    "rule": {
+      "permission": "financeiro:efetivar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/assinaturas-pagar",
+    "rule": {
+      "permission": "financeiro:gerenciar_assinaturas_pagar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/caixinhas/:id/imagem",
+    "rule": {
+      "permission": "caixinhas:excluir"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/caixinhas/:id/imagem",
+    "rule": {
+      "permission": "caixinhas:editar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/caixinhas/:id/movimentos",
+    "rule": {
+      "permission": "caixinhas:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/caixinhas/:id/movimentos",
+    "rule": {
+      "permission": "caixinhas:movimentar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/caixinhas/:id",
+    "rule": {
+      "permission": "caixinhas:excluir"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/lancamentos/caixinhas/:id",
+    "rule": {
+      "permission": "caixinhas:editar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/caixinhas",
+    "rule": {
+      "permission": "caixinhas:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/caixinhas",
+    "rule": {
+      "permission": "caixinhas:criar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cartoes/:id/faturas",
+    "rule": {
+      "permission": "cartoes:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/cartoes/:id",
+    "rule": {
+      "permission": "cartoes:excluir"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/lancamentos/cartoes/:id",
+    "rule": {
+      "permission": "cartoes:editar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cartoes/lancamentos-disponiveis",
+    "rule": {
+      "permission": "cartoes:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/cartoes/lancamentos/:id/recalcular-vinculo",
+    "rule": {
+      "permission": "cartoes:vincular_lancamentos"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/cartoes/lancamentos/:id/vinculo",
+    "rule": {
+      "permission": "cartoes:vincular_lancamentos"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cartoes/lancamentos/:id/vinculo",
+    "rule": {
+      "permission": "cartoes:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/cartoes/lancamentos/:id/vinculo",
+    "rule": {
+      "permission": "cartoes:vincular_lancamentos"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cartoes/select2",
+    "rule": {
+      "permission": "cartoes:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cartoes",
+    "rule": {
+      "permission": "cartoes:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/cartoes",
+    "rule": {
+      "permission": "cartoes:criar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/categorias/:id/detalhes",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/categorias/:id/mover",
+    "rule": {
+      "permission": "financeiro:gerenciar_categorias"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/categorias/:id",
+    "rule": {
+      "permission": "financeiro:excluir_categorias"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/categorias/arvore",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/categorias/select2",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/categorias",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/categorias",
+    "rule": {
+      "permission": "financeiro:gerenciar_categorias"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/cobrancas/cancelarMercadoPago",
+    "rule": {
+      "permission": "financeiro:gerenciar_cobrancas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/cobrancas/cancelar",
+    "rule": {
+      "permission": "financeiro:gerenciar_cobrancas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/cobrancas/cobrar",
+    "rule": {
+      "permission": "financeiro:gerenciar_cobrancas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/cobrancas/deletar/:id",
+    "rule": {
+      "permission": "financeiro:gerenciar_cobrancas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/cobrancas/estornar",
+    "rule": {
+      "permission": "financeiro:estornar_cobrancas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cobrancas/lista/mobile",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cobrancas/lista/table",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/cobrancas/lista",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/lancamentos/contas/:id/calculos-gerais",
+    "rule": {
+      "permission": "financeiro:gerenciar_contas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/contas/:id/detalhes",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/contas/:id/movimentacoes/tabela",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/contas/:id/saldo-atual",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/contas/:id",
+    "rule": {
+      "permission": "financeiro:excluir_contas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/contas/ajustar-saldo",
+    "rule": {
+      "permission": "financeiro:ajustar_saldo"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/contas/getDataTable",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/contas/select2",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/contas/transferir/preview",
+    "rule": {
+      "permission": "financeiro:transferir_contas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/contas/transferir",
+    "rule": {
+      "permission": "financeiro:transferir_contas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/contas",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/contas",
+    "rule": {
+      "permission": "financeiro:gerenciar_contas"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/dashboard/visao-geral",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/download/csv",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/faturas-cartao/:id/efetivar",
+    "rule": {
+      "permission": "cartoes:pagar_fatura"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/faturas-cartao/:id/pagamento",
+    "rule": {
+      "permission": "cartoes:pagar_fatura"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/faturas-cartao/:id",
+    "rule": {
+      "permission": "cartoes:visualizar"
+    },
+    "source": "app/routers/lancamentos/planejamento.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/getDataTable",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/graficos/categorias",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/graficos/contas",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/graficos/despesas-categoria",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/graficos/receita-despesa-mensal",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/graficos/saldo-mensal",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/graficos/status",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/importar/csv",
+    "rule": {
+      "permission": "financeiro:importar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/inadimplencia/cliente/:clienteId/lembrete",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/inadimplencia/config",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/inadimplencia/config",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/inadimplencia/lancamento/:id/cobranca",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/inadimplencia/lancamento/:id/enviar-agora",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/inadimplencia/lancamento/:id/lembrete",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/inadimplencia/lancamento/:id/lembrete",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/inadimplencia/lancamento/:id/pix-manual",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/inadimplencia/lancamento/:id/pix",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/inadimplencia/lembretes/massa",
+    "rule": {
+      "permission": "financeiro:gerenciar_inadimplencia"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/inadimplencia/resumo",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/inadimplencia",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/indicadores/listagem",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/lancamentosMes",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/mobile/data",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/:id/atualizar",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/:id/comprovante-pdf",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/:id/estornar",
+    "rule": {
+      "permission": "financeiro:estornar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/:id/ignorar",
+    "rule": {
+      "permission": "financeiro:ignorar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/:id/pagar",
+    "rule": {
+      "permission": "financeiro:efetivar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/:id/recibo",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lancamentos/parcelas/:id",
+    "rule": {
+      "permission": "financeiro:excluir_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/cliente",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/estornar-multiplas",
+    "rule": {
+      "permission": "financeiro:estornar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/excluir-multiplas",
+    "rule": {
+      "permission": "financeiro:excluir_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/ignorar-multiplas",
+    "rule": {
+      "permission": "financeiro:ignorar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/parcelas/pagar-multiplas",
+    "rule": {
+      "permission": "financeiro:efetivar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/parcelas/tabela",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos/receita-despesa",
+    "rule": {
+      "permission": "financeiro:lancar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/categoria",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/demonstrativo/csv",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/demonstrativo/pdf",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/demonstrativo",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/dre-pdf-2",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/dre-pdf",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/dre",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/media-mensal",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/parcelas-atrasadas",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/resumo-clientes",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/totais",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/valor-conta",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/valor-pagamento",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/lancamentos/relatorios/valor-status",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lancamentos",
+    "rule": {
+      "permission": "financeiro:lancar_financeiro"
+    },
+    "source": "app/routers/lancamentos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/loja/config/banner",
+    "rule": {
+      "permission": "loja_virtual:configurar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/loja/config/banner",
+    "rule": {
+      "permission": "loja_virtual:configurar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/loja/config",
+    "rule": {
+      "permission": "loja_virtual:visualizar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/loja/config",
+    "rule": {
+      "permission": "loja_virtual:configurar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/loja/pedidos/:id/:action",
+    "rule": {
+      "permission": "loja_virtual:operar_pedidos"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/loja/pedidos/:id",
+    "rule": {
+      "permission": "loja_virtual:excluir"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/loja/pedidos/:id",
+    "rule": {
+      "permission": "loja_virtual:visualizar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/loja/pedidos",
+    "rule": {
+      "permission": "loja_virtual:visualizar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/loja/resumo",
+    "rule": {
+      "permission": "loja_virtual:painel"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/loja/secoes/:id/produtos/:produtoBaseId",
+    "rule": {
+      "permission": "loja_virtual:excluir"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/loja/secoes/:id/produtos",
+    "rule": {
+      "permission": "loja_virtual:editar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/loja/secoes/:id",
+    "rule": {
+      "permission": "loja_virtual:excluir"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/loja/secoes/:id",
+    "rule": {
+      "permission": "loja_virtual:editar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/loja/secoes",
+    "rule": {
+      "permission": "loja_virtual:visualizar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/loja/secoes",
+    "rule": {
+      "permission": "loja_virtual:criar"
+    },
+    "source": "app/routers/loja/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/metas/:id",
+    "rule": {
+      "permission": "metas:excluir"
+    },
+    "source": "app/routers/metas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/metas/:id",
+    "rule": {
+      "permission": "metas:visualizar"
+    },
+    "source": "app/routers/metas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/metas/resumo",
+    "rule": {
+      "permission": "metas:visualizar"
+    },
+    "source": "app/routers/metas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/metas",
+    "rule": {
+      "permission": "metas:visualizar"
+    },
+    "source": "app/routers/metas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/metas",
+    "rule": {
+      "permission": "metas:criar",
+      "editPermission": "metas:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/metas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/configuracao",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/modofacil/configuracao/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/modofacil/configuracao",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/modofacil/configuracao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/configuracoes/empresa",
+    "rule": {
+      "permission": "configuracoes:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/configuracoes/empresa",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/configuracoes/operacionais",
+    "rule": {
+      "permission": "configuracoes:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/configuracoes/operacionais",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/estoque/descarte",
+    "rule": {
+      "permission": "produtos:descartar_estoque"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/estoque/movimentacoes/resumo",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/estoque/movimentacoes",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/estoque/reposicao/lote",
+    "rule": {
+      "permission": "produtos:repor_estoque"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/estoque/reposicao",
+    "rule": {
+      "permission": "produtos:repor_estoque"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/categorias/:id/mover",
+    "rule": {
+      "permission": "financeiro:gerenciar_categorias"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/categorias/arvore",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/categorias/opcoes",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/categorias",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/categorias",
+    "rule": {
+      "permission": "financeiro:gerenciar_categorias"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/cobrancas/cancelar",
+    "rule": {
+      "permission": "financeiro:gerenciar_cobrancas"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/cobrancas/estornar",
+    "rule": {
+      "permission": "financeiro:estornar_cobrancas"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/cobrancas",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/cobrancas",
+    "rule": {
+      "permission": "financeiro:gerenciar_cobrancas"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/contas/:id/detalhes",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/contas/:id/movimentacoes",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/contas/:id/saldo",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/financeiro/contas/:id",
+    "rule": {
+      "permission": "financeiro:gerenciar_contas"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/contas/ajustar-saldo",
+    "rule": {
+      "permission": "financeiro:ajustar_saldo"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/contas/opcoes",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/contas",
+    "rule": {
+      "permission": "financeiro:consultar_opcoes"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/contas",
+    "rule": {
+      "permission": "financeiro:gerenciar_contas"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/lancamentos/:id/atualizar-basico",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/lancamentos/:id/parcelas",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/lancamentos/:id/recorrencia/gerar",
+    "rule": {
+      "permission": "financeiro:gerenciar_recorrencias"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/lancamentos/:id/recorrencia/status",
+    "rule": {
+      "permission": "financeiro:gerenciar_recorrencias"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/lancamentos/:id/recorrencia",
+    "rule": {
+      "permission": "financeiro:gerenciar_recorrencias"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/modofacil/financeiro/lancamentos/:id",
+    "rule": {
+      "permission": "financeiro:excluir_financeiro"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/lancamentos/:id",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/lancamentos",
+    "rule": {
+      "permission": "financeiro:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/lancamentos",
+    "rule": {
+      "permission": "financeiro:lancar_financeiro"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/parcelas/:id/atualizar",
+    "rule": {
+      "permission": "financeiro:editar_financeiro"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/parcelas/:id/estornar",
+    "rule": {
+      "permission": "financeiro:estornar_financeiro"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/parcelas/:id/pagar",
+    "rule": {
+      "permission": "financeiro:efetivar_financeiro"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/financeiro/resumo",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/transferencias/preview",
+    "rule": {
+      "permission": "financeiro:transferir_contas"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/financeiro/transferencias",
+    "rule": {
+      "permission": "financeiro:transferir_contas"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/pessoas/:id/avancado",
+    "rule": {
+      "permission": "clientes:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/pessoas/:id/basico",
+    "rule": {
+      "permission": "clientes:editar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/pessoas/:id/estatisticas",
+    "rule": {
+      "permission": "clientes:visualizar_financeiro"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/pessoas/:id/historico",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/modofacil/pessoas/:id",
+    "rule": {
+      "permission": "clientes:excluir"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/pessoas/:id",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/pessoas",
+    "rule": {
+      "permission": "clientes:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/pessoas",
+    "rule": {
+      "permission": "clientes:criar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/produtos/:id/variantes",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/modofacil/produtos/:id",
+    "rule": {
+      "permission": "produtos:excluir"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/produtos/:id",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/produtos/:produtoBaseId/avancado",
+    "rule": {
+      "permission": "produtos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/produtos/:produtoBaseId/status",
+    "rule": {
+      "permission": "produtos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/produtos/:produtoBaseId/variantes/:varianteId/avancado",
+    "rule": {
+      "permission": "produtos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/produtos/:produtoBaseId/variantes/:varianteId/basico",
+    "rule": {
+      "permission": "produtos:editar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/produtos/:produtoBaseId/variantes",
+    "rule": {
+      "permission": "produtos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/produtos/categorias/opcoes",
+    "rule": {
+      "permission": "produtos:consultar_opcoes"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/produtos/categorias",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/produtos/categorias",
+    "rule": {
+      "permission": "produtos:criar",
+      "editPermission": "produtos:editar",
+      "idLocation": "body"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/modofacil/produtos/variantes/:id/imagem",
+    "rule": {
+      "permission": "produtos:excluir"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/produtos/variantes/:id/imagem",
+    "rule": {
+      "permission": "produtos:editar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/produtos/variantes/:id",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/produtos",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/produtos",
+    "rule": {
+      "permission": "produtos:criar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/financeiro/atrasadas",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/financeiro/clientes",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/financeiro/demonstrativo/csv",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/financeiro/demonstrativo/pdf",
+    "rule": {
+      "permission": "financeiro:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/financeiro/demonstrativo",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/financeiro/dre",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/financeiro/totais",
+    "rule": {
+      "permission": "financeiro:painel"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/produtos/:id/movimentacoes",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/produtos/lucro",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/produtos/vendas",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/produtos",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/servicos/painel",
+    "rule": {
+      "permission": "servicos:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/vendas/lucro",
+    "rule": {
+      "permission": "vendas:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/relatorios/vendas/pdf",
+    "rule": {
+      "permission": "vendas:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/servicos/:id/avancado",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/servicos/:id/basico",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/servicos/:id/status",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/modofacil/servicos/:id",
+    "rule": {
+      "permission": "servicos:excluir"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/servicos/:id",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/servicos/ordens/:id/edicao",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/servicos/ordens/:id/edicao",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/servicos/ordens/:id/efetivar",
+    "rule": {
+      "permission": "servicos:faturar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/servicos/ordens/:id/estornar",
+    "rule": {
+      "permission": "servicos:estornar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/servicos/ordens/:id/mensagens",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/servicos/ordens/:id/pdf",
+    "rule": {
+      "permission": "servicos:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/servicos/ordens/:id",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/servicos/ordens/resumo",
+    "rule": {
+      "permission": "servicos:painel"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/servicos/ordens",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/servicos/ordens",
+    "rule": {
+      "permission": "servicos:criar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/servicos",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/servicos",
+    "rule": {
+      "permission": "servicos:criar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/:id/cupom-pdf",
+    "rule": {
+      "permission": "vendas:exportar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/:id/cupom",
+    "rule": {
+      "permission": "vendas:imprimir"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/:id/edicao",
+    "rule": {
+      "permission": "vendas:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/modofacil/vendas/:id/edicao",
+    "rule": {
+      "permission": "vendas:editar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/vendas/:id/efetivar",
+    "rule": {
+      "permission": "vendas:faturar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/vendas/:id/estornar",
+    "rule": {
+      "permission": "vendas:estornar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/modofacil/vendas/:id",
+    "rule": {
+      "permission": "vendas:excluir"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/:id",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/vendas/caixa/abrir",
+    "rule": {
+      "permission": "caixas:abrir"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/caixa/contexto",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/vendas/caixa/entrar",
+    "rule": {
+      "permission": "caixas:abrir"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/modofacil/vendas/caixa/fechar",
+    "rule": {
+      "permission": "caixas:fechar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/vendas/caixa/finalizar-venda",
+    "rule": {
+      "permission": "vendas:faturar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/vendas/caixa/movimentar",
+    "rule": {
+      "permission": "caixas:movimentar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/caixa/painel",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/caixa/resumo",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/modofacil/operacoes/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas/produtos",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modofacil/vendas",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modofacil/vendas",
+    "rule": {
+      "permission": "vendas:criar"
+    },
+    "source": "app/modofacil/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/printer/cert/downloadCert",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/impressao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/printer/cert/downloadQztray",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/impressao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/printer/cert/getCert",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/impressao/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/printer/cert/signature",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/impressao/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/:id/etiquetas",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/:id/variantes",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/produtos/:id",
+    "rule": {
+      "permission": "produtos:excluir"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/:id",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/:produtoId/analytics/pdf",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/:produtoId/analytics",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/:produtoId/resumo",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/produtos/catalogo/visibilidade",
+    "rule": {
+      "permission": "produtos:alterar_catalogo"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/produtos/categorias/:id",
+    "rule": {
+      "permission": "produtos:excluir"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/categorias/select2",
+    "rule": {
+      "permission": "produtos:consultar_opcoes"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/categorias",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/categorias",
+    "rule": {
+      "permission": "produtos:criar",
+      "editPermission": "produtos:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/descarte",
+    "rule": {
+      "permission": "produtos:descartar_estoque"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/download/csv",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/etiquetas/folha",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/filtros/select2",
+    "rule": {
+      "permission": "produtos:consultar_opcoes"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/gerar-sku",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/categorias",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/fluxo-estoque",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/giro-estoque",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/lucro-medio",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/mais-repostos",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/margem-media",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/menos-saida",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/painel",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/reposicao-mensal",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/resumo-geral",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/saude-estoque",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/graficos/ticket-medio",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/importar/csv",
+    "rule": {
+      "permission": "produtos:importar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/lista/geral",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/mobile/data",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/movimentacoes/resumo",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/movimentacoes",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/relatorio/lucro",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/relatorio/reposicao/:id",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/relatorio/vendas",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/relatorio",
+    "rule": {
+      "permission": "produtos:exportar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/reposicao/lote",
+    "rule": {
+      "permission": "produtos:repor_estoque"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/reposicao",
+    "rule": {
+      "permission": "produtos:repor_estoque"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/select2",
+    "rule": {
+      "permission": "produtos:consultar_opcoes"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/produtos/variantes/:id/imagem",
+    "rule": {
+      "permission": "produtos:excluir"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/variantes/:id/imagem",
+    "rule": {
+      "permission": "produtos:editar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/variantes/:id/resumo",
+    "rule": {
+      "permission": "produtos:painel"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/produtos/variantes/:id",
+    "rule": {
+      "permission": "produtos:excluir"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos/variantes/:id",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos/variantes",
+    "rule": {
+      "permission": "produtos:criar",
+      "editPermission": "produtos:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/produtos",
+    "rule": {
+      "permission": "produtos:visualizar"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/produtos",
+    "rule": {
+      "permission": "produtos:criar",
+      "editPermission": "produtos:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/produtos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/:id/cancel",
+    "rule": {
+      "permission": "reservas:cancelar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/:id/complete",
+    "rule": {
+      "permission": "reservas:confirmar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/:id/confirm",
+    "rule": {
+      "permission": "reservas:confirmar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/:id/estorno",
+    "rule": {
+      "permission": "reservas:estornar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/:id/pagamentos",
+    "rule": {
+      "permission": "reservas:editar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/:id/remarcar",
+    "rule": {
+      "permission": "reservas:editar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/:id/vincular-cliente",
+    "rule": {
+      "permission": "reservas:editar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/reservas/:id",
+    "rule": {
+      "permission": "reservas:excluir"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/config",
+    "rule": {
+      "permission": "reservas:configurar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/reservas/config",
+    "rule": {
+      "permission": "reservas:configurar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/disponibilidade",
+    "rule": {
+      "permission": "reservas:visualizar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/reservas/excecoes/:id",
+    "rule": {
+      "permission": "reservas:excluir"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/excecoes",
+    "rule": {
+      "permission": "reservas:visualizar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/excecoes",
+    "rule": {
+      "permission": "reservas:criar",
+      "editPermission": "reservas:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/painel",
+    "rule": {
+      "permission": "reservas:painel"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/reservas/recursos/:id/disponibilidades",
+    "rule": {
+      "permission": "reservas:editar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/reservas/recursos/:id",
+    "rule": {
+      "permission": "reservas:excluir"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/reservas/recursos/:id",
+    "rule": {
+      "permission": "reservas:editar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/recursos/select2",
+    "rule": {
+      "permission": "reservas:visualizar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/recursos",
+    "rule": {
+      "permission": "reservas:visualizar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas/recursos",
+    "rule": {
+      "permission": "reservas:criar",
+      "editPermission": "reservas:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/reservas/servicos/:id",
+    "rule": {
+      "permission": "reservas:excluir"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/servicos/select2",
+    "rule": {
+      "permission": "reservas:visualizar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas/servicos",
+    "rule": {
+      "permission": "reservas:visualizar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/reservas/servicos",
+    "rule": {
+      "permission": "reservas:editar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/reservas",
+    "rule": {
+      "permission": "reservas:visualizar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/reservas",
+    "rule": {
+      "permission": "reservas:criar"
+    },
+    "source": "app/routers/reservas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/servicos/:id",
+    "rule": {
+      "permission": "servicos:excluir"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/:id",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/indicadores/listagem",
+    "rule": {
+      "permission": "servicos:painel"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/lista/mobile",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/lista/ordens/mobile",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/lista/ordens/tabela",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/lista/tabela",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordem-detalhe/:id",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/servicos/ordens/:id/cobranca-pix",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/servicos/ordens/:id/efetivar",
+    "rule": {
+      "permission": "servicos:faturar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/:id/estornar",
+    "rule": {
+      "permission": "servicos:estornar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/servicos/ordens/:id",
+    "rule": {
+      "permission": "servicos:excluir"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/:id",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/dashboard/eventos",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/dashboard/graficoMensalOs",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/dashboard/painel",
+    "rule": {
+      "permission": "servicos:painel"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/dashboard/resumo",
+    "rule": {
+      "permission": "servicos:painel"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/indicadores/listagem",
+    "rule": {
+      "permission": "servicos:painel"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/servicos/ordens/mensagens/:id",
+    "rule": {
+      "permission": "servicos:editar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens/relatorio/:id",
+    "rule": {
+      "permission": "servicos:exportar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/ordens",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/servicos/ordens",
+    "rule": {
+      "permission": "servicos:criar",
+      "editPermission": "servicos:editar",
+      "idLocation": "query"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos/select2",
+    "rule": {
+      "permission": "servicos:consultar_opcoes"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/servicos",
+    "rule": {
+      "permission": "servicos:visualizar"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/servicos",
+    "rule": {
+      "permission": "servicos:criar",
+      "editPermission": "servicos:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/servicos/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/subscribe",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/monitor/metrics",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/monitor/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/unsubscribe",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/default.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/uploads/cloud/r2/delete",
+    "rule": {
+      "permission": "arquivos:excluir"
+    },
+    "source": "app/controllers/uploads/uploads.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/uploads/cloud/r2/download",
+    "rule": {
+      "permission": "arquivos:visualizar"
+    },
+    "source": "app/controllers/uploads/uploads.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/uploads/cloud/r2/url",
+    "rule": {
+      "permission": "arquivos:visualizar"
+    },
+    "source": "app/controllers/uploads/uploads.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/uploads/cloud/r2",
+    "rule": {
+      "permission": "arquivos:enviar"
+    },
+    "source": "app/controllers/uploads/uploads.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/uploads/financial-accounts/:id/icon",
+    "rule": {
+      "permission": "financeiro:gerenciar_contas"
+    },
+    "source": "app/routers/uploads/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/uploads/profile/user",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/uploads/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/uploads/profile",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/routers/uploads/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/uploads/subscriptions-pay/:id/icon",
+    "rule": {
+      "permission": "financeiro:gerenciar_assinaturas_pagar"
+    },
+    "source": "app/routers/uploads/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/usuarios/delete/:id",
+    "rule": {
+      "permission": "usuarios:excluir"
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/usuarios/get/:id",
+    "rule": {
+      "permission": "usuarios:visualizar"
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/usuarios/mobile/data",
+    "rule": {
+      "permission": "usuarios:visualizar"
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/usuarios/perfis/:id",
+    "rule": {
+      "permission": "perfis:excluir",
+      "rootOnly": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/usuarios/perfis/:id",
+    "rule": {
+      "permission": "perfis:editar",
+      "rootOnly": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/usuarios/perfis/gerar-ia",
+    "rule": {
+      "permission": "perfis:criar",
+      "rootOnly": true,
+      "requires": [
+        "core_ia:conversar"
+      ]
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/usuarios/perfis",
+    "rule": {
+      "permission": "perfis:visualizar",
+      "rootOnly": false
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/usuarios/perfis",
+    "rule": {
+      "permission": "perfis:criar",
+      "rootOnly": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/usuarios/salvar",
+    "rule": {
+      "permission": "usuarios:criar",
+      "editPermission": "usuarios:editar",
+      "idLocation": "body"
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/usuarios/select2",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/usuarios/toggleModeGerencial",
+    "rule": {
+      "platformOnly": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/usuarios/updatePerfil",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/usuarios/updateSenha",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/usuarios/whoami",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/usuarios",
+    "rule": {
+      "permission": "usuarios:visualizar"
+    },
+    "source": "app/routers/administracao/usuarios/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/certificado",
+    "rule": {
+      "permission": "notas_fiscais:configurar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/configuracao",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/notas-fiscais/configuracao",
+    "rule": {
+      "permission": "notas_fiscais:configurar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/documentos/:id/arquivo/:format",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/documentos/:id/cancelamento",
+    "rule": {
+      "permission": "notas_fiscais:cancelar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/documentos/:id/gerar-pdf",
+    "rule": {
+      "permission": "notas_fiscais:exportar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/documentos/:id/reprocessar",
+    "rule": {
+      "permission": "notas_fiscais:editar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/notas-fiscais/documentos/:id",
+    "rule": {
+      "permission": "notas_fiscais:excluir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/documentos/:id",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/documentos/painel",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/documentos/resumo",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/documentos",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/homologacao/geranet",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/homologacao/nfs-e/emitir",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/homologacao/nfs-e/geranet/emitir",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/homologacao/vendas/:vendaId/documentos",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/integracao/d2ti/token",
+    "rule": {
+      "permission": "notas_fiscais:configurar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/municipios",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/nfs-e/cidades",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/nfs-e/consultar",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/nfs-e/emitir",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/nfs-e/geranet/emitir",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/nfs-e/rps",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/nfs-e",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/parametros-municipais",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/vendas/:vendaId/cliente",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/notas-fiscais/vendas/:vendaId/cliente",
+    "rule": {
+      "permission": "notas_fiscais:editar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/vendas/:vendaId/documentos",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notas-fiscais/vendas/documentos/lote",
+    "rule": {
+      "permission": "notas_fiscais:emitir"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/vendas/sem-documento/select2",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notas-fiscais/vendas/sem-documento",
+    "rule": {
+      "permission": "notas_fiscais:visualizar"
+    },
+    "source": "app/routers/notasFiscais/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/acesso",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/comissoes/:id/quitar",
+    "rule": {
+      "permission": "ourive:financeiro"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/comissoes",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/configuracao",
+    "rule": {
+      "permission": "ourive:configurar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/ourive/configuracao",
+    "rule": {
+      "permission": "ourive:configurar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/ourive/equipe/:usuarioId",
+    "rule": {
+      "permission": "ourive:equipe"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/equipe",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/especialidades",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/especialidades",
+    "rule": {
+      "permission": "ourive:equipe"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/ourive/etapas/:etapaId",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/materiais/:materialId/devolver",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/materiais/:materialId/finalizar",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/necessidades-compra/:needId/atender",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/necessidades-compra",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/cancelar",
+    "rule": {
+      "permission": "ourive:orcamento"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/ordens/:id/comprovante",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/custos-extras",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/entregar",
+    "rule": {
+      "permission": "ourive:entregar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/etapas",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/financeiro/consolidar",
+    "rule": {
+      "permission": "ourive:financeiro"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/financeiro/reabrir",
+    "rule": {
+      "permission": "ourive:financeiro"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/ordens/:id/financeiro",
+    "rule": {
+      "permission": "ourive:financeiro"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/ourive/ordens/:id/financeiro",
+    "rule": {
+      "permission": "ourive:financeiro"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/orcamento/decisao",
+    "rule": {
+      "permission": "ourive:orcamento"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/orcamento/enviar",
+    "rule": {
+      "permission": "ourive:orcamento"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/ourive/ordens/:id/orcamento",
+    "rule": {
+      "permission": "ourive:orcamento"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/ourive/ordens/:id/pagamento-cliente",
+    "rule": {
+      "permission": "ourive:receber"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/producao/finalizar",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens/:id/producao/iniciar",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/ourive/ordens/:id/status",
+    "rule": {
+      "permission": "ourive:kanban"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/ourive/ordens/:id",
+    "rule": {
+      "permission": "ourive:configurar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/ordens/:id",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/ourive/ordens/:id",
+    "rule": {
+      "permission": "ourive:receber"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/ordens",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/ordens",
+    "rule": {
+      "permission": "ourive:receber"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/pagamentos",
+    "rule": {
+      "permission": "ourive:pagamentos"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/pagamentos",
+    "rule": {
+      "permission": "ourive:pagamentos"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/painel",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/pecas/:pecaId/fotos",
+    "rule": {
+      "permission": "ourive:receber"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/ourive/pecas/fotos/:fotoId",
+    "rule": {
+      "permission": "ourive:receber"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/predefinicoes",
+    "rule": {
+      "permission": "ourive:visualizar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/predefinicoes",
+    "rule": {
+      "permission": "ourive:criar"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/pro-labore/:id/pagar",
+    "rule": {
+      "permission": "ourive:prolabore"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/pro-labore",
+    "rule": {
+      "permission": "ourive:prolabore"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/pro-labore",
+    "rule": {
+      "permission": "ourive:prolabore"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/relatorios",
+    "rule": {
+      "permission": "ourive:relatorios"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/repasses",
+    "rule": {
+      "permission": "ourive:pagamentos"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ourive/sobras/:id/consolidar",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ourive/sobras",
+    "rule": {
+      "permission": "ourive:producao"
+    },
+    "source": "app/routers/ourive/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/acesso",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/caixa/abrir",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/caixa/contexto",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/restaurante/caixa/fechar",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/caixa/movimentos",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/caixa",
+    "rule": {
+      "permission": "restaurante:pedidos_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/restaurante/cardapio/:id/imagem",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/cardapio/:id/imagem",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/cardapio/:id",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/cardapio/acoes-em-massa",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/cardapio/produtos",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/cardapio",
+    "rule": {
+      "permission": "restaurante:cardapio_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/cardapio",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/configuracao",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/restaurante/configuracao",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/entregador/contexto",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/restaurante/entregador/disponibilidade",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/entregador/entregas/:pedidoId/aceitar",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/entregador/entregas/:pedidoId/localizacao",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/entregador/entregas/:pedidoId/status",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/entregador/historico",
+    "rule": {
+      "selfService": true
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/entregas/:pedidoId/cancelar",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/entregas/:pedidoId/direcionar",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/entregas/:pedidoId/ofertar",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/entregas/despacho",
+    "rule": {
+      "permission": "restaurante:pedidos_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/entregas/historico",
+    "rule": {
+      "permission": "restaurante:pedidos_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/estacoes-impressao/:id/regenerar-token",
+    "rule": {
+      "permission": "restaurante:impressao_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/estacoes-impressao/:id",
+    "rule": {
+      "permission": "restaurante:impressao_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/estacoes-impressao",
+    "rule": {
+      "permission": "restaurante:impressao_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/estacoes-impressao",
+    "rule": {
+      "permission": "restaurante:impressao_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/restaurante/fidelidade/:id",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/restaurante/fidelidade/:id",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/fidelidade/opcoes",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/fidelidade",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/fidelidade",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/grupos-opcoes/:id",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/grupos-opcoes",
+    "rule": {
+      "permission": "restaurante:cardapio_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/grupos-opcoes",
+    "rule": {
+      "permission": "restaurante:cardapio_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/kds/:id/reimprimir",
+    "rule": {
+      "permission": "restaurante:kds_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/kds/:id/transicao",
+    "rule": {
+      "permission": "restaurante:kds_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/kds",
+    "rule": {
+      "permission": "restaurante:kds_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/mesas/:id/abrir",
+    "rule": {
+      "permission": "restaurante:salao_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/mesas/:id/aguardar-conta",
+    "rule": {
+      "permission": "restaurante:salao_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/mesas/:id/finalizar-limpeza",
+    "rule": {
+      "permission": "restaurante:salao_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/mesas/:id/liberar",
+    "rule": {
+      "permission": "restaurante:salao_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/mesas/:id",
+    "rule": {
+      "permission": "restaurante:salao_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/mesas",
+    "rule": {
+      "permission": "restaurante:salao_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/mesas",
+    "rule": {
+      "permission": "restaurante:salao_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/painel",
+    "rule": {
+      "permission": "restaurante:pedidos_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/pedidos-online",
+    "rule": {
+      "permission": "restaurante:visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/restaurante/pedidos-online",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/pedidos/:id/cliente",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/pedidos/:id/imprimir",
+    "rule": {
+      "permission": "restaurante:impressao_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/pedidos/:id/itens",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/pedidos/:id/transicao",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/pedidos/:id",
+    "rule": {
+      "permission": "restaurante:pedidos_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/pedidos",
+    "rule": {
+      "permission": "restaurante:pedidos_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/pedidos",
+    "rule": {
+      "permission": "restaurante:pedidos_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/pontos-producao/:id",
+    "rule": {
+      "permission": "restaurante:kds_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/pontos-producao/categorias",
+    "rule": {
+      "permission": "restaurante:kds_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/pontos-producao",
+    "rule": {
+      "permission": "restaurante:kds_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/pontos-producao",
+    "rule": {
+      "permission": "restaurante:kds_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/regras-impressao",
+    "rule": {
+      "permission": "restaurante:impressao_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/restaurante/regras-impressao",
+    "rule": {
+      "permission": "restaurante:impressao_configurar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/sessoes-mesa/:id/pedidos",
+    "rule": {
+      "permission": "restaurante:salao_operar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/trabalhos-impressao",
+    "rule": {
+      "permission": "restaurante:impressao_visualizar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/restaurante/usuarios-papeis/:usuarioId",
+    "rule": {
+      "permission": "restaurante:papeis_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/usuarios-papeis",
+    "rule": {
+      "permission": "restaurante:papeis_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/restaurante/zonas-entrega/:id",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/restaurante/zonas-entrega",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/restaurante/zonas-entrega",
+    "rule": {
+      "permission": "restaurante:configuracoes_gerenciar"
+    },
+    "source": "app/routers/restaurante/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/vendas/:id",
+    "rule": {
+      "permission": "vendas:excluir"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/:id",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/comandas/:id/checkout",
+    "rule": {
+      "permission": "vendas:faturar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/vendas/comandas/:id/itens/:itemId",
+    "rule": {
+      "permission": "vendas:excluir"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/comandas/:id/itens",
+    "rule": {
+      "permission": "vendas:editar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/vendas/comandas/:id",
+    "rule": {
+      "permission": "vendas:excluir"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/comandas/:id",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/comandas",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/comandas",
+    "rule": {
+      "permission": "vendas:criar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/criar",
+    "rule": {
+      "permission": "vendas:criar",
+      "editPermission": "vendas:editar",
+      "idLocation": "query"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/cupom-pdf/:id",
+    "rule": {
+      "permission": "vendas:exportar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/cupom/:id",
+    "rule": {
+      "permission": "vendas:imprimir"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/efetivar/:id",
+    "rule": {
+      "permission": "vendas:faturar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/estornar/:id",
+    "rule": {
+      "permission": "vendas:estornar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/filtros/select2",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/graficos/faturamento-diario",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/graficos/faturamento-mensal",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/graficos/metodo-pagamento",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/graficos/status-venda",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/graficos/top-produtos",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/indicadores/listagem",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/lista/geral",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/mobile/data",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/pdv/abrirCaixa",
+    "rule": {
+      "permission": "caixas:abrir"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/pdv/buscarCaixa",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/pdv/buscarPdv",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/pdv/caixa/:id/pdf",
+    "rule": {
+      "permission": "caixas:exportar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/pdv/caixa/:id/whatsapp",
+    "rule": {
+      "permission": "caixas:exportar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/vendas/pdv/caixa/:id",
+    "rule": {
+      "permission": "caixas:excluir"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/pdv/contexto",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/pdv/criarPdv",
+    "rule": {
+      "permission": "caixas:criar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/pdv/entrarCaixa",
+    "rule": {
+      "permission": "caixas:abrir"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/vendas/pdv/fecharCaixaGerencial",
+    "rule": {
+      "permission": "caixas:fechar_gerencial"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/vendas/pdv/fecharCaixa",
+    "rule": {
+      "permission": "caixas:fechar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/pdv/finalizarVenda",
+    "rule": {
+      "permission": "vendas:faturar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/vendas/pdv/movimentarCaixa",
+    "rule": {
+      "permission": "caixas:movimentar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/pdv/relatorio",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/pdv/resumoCaixa",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/pdv/resumo",
+    "rule": {
+      "permission": "caixas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/relatorios/resumo-pdf",
+    "rule": {
+      "permission": "vendas:exportar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/resumo/dashboard",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/resumo/lucro",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/resumo/mensal",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas/resumo/painel",
+    "rule": {
+      "permission": "vendas:painel"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/vendas",
+    "rule": {
+      "permission": "vendas:visualizar"
+    },
+    "source": "app/routers/vendas/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/agentes/:id/teste",
+    "rule": {
+      "permission": "atendimento:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/whatsapp/agentes/:id",
+    "rule": {
+      "permission": "atendimento:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/whatsapp/agentes/:id",
+    "rule": {
+      "permission": "atendimento:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/agentes",
+    "rule": {
+      "permission": "atendimento:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/agentes",
+    "rule": {
+      "permission": "atendimento:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/whatsapp/contatos/:id",
+    "rule": {
+      "permission": "atendimento:excluir"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/whatsapp/contatos/:id",
+    "rule": {
+      "permission": "atendimento:editar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/contatos/select2",
+    "rule": {
+      "permission": "atendimento:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/contatos",
+    "rule": {
+      "permission": "atendimento:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/atender",
+    "rule": {
+      "permission": "atendimento:editar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/conversas/:id/ferramentas/vendas",
+    "rule": {
+      "permission": "atendimento:visualizar",
+      "requires": [
+        "vendas:visualizar"
+      ]
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/ferramentas/vendas",
+    "rule": {
+      "permission": "atendimento:enviar_mensagem",
+      "requires": [
+        "vendas:exportar"
+      ]
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/mensagens/audio",
+    "rule": {
+      "permission": "atendimento:enviar_mensagem"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/mensagens/contato",
+    "rule": {
+      "permission": "atendimento:enviar_mensagem"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/mensagens/imagem",
+    "rule": {
+      "permission": "atendimento:enviar_mensagem"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/mensagens/localizacao",
+    "rule": {
+      "permission": "atendimento:enviar_mensagem"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/conversas/:id/mensagens",
+    "rule": {
+      "permission": "atendimento:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/mensagens",
+    "rule": {
+      "permission": "atendimento:enviar_mensagem"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/:id/read",
+    "rule": {
+      "permission": "atendimento:editar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/whatsapp/conversas/:id",
+    "rule": {
+      "permission": "atendimento:excluir"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/whatsapp/conversas/:id",
+    "rule": {
+      "permission": "atendimento:editar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/conversas/iniciar",
+    "rule": {
+      "permission": "atendimento:criar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/conversas",
+    "rule": {
+      "permission": "atendimento:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/graficos/painel",
+    "rule": {
+      "permission": "atendimento:painel"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances/:id/:action",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/whatsapp/instances/:id/atendimento",
+    "rule": {
+      "permission": "atendimento:editar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/whatsapp/instances/:id/payments/:paymentId",
+    "rule": {
+      "permission": "whatsapp:excluir"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances/:id/payments/card-subscription",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances/:id/payments/pix",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/instances/:id/webhooks",
+    "rule": {
+      "permission": "whatsapp:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances/:id/webhooks",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/whatsapp/instances/:id",
+    "rule": {
+      "permission": "whatsapp:excluir"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/whatsapp/instances/:id",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances/:instanceId/webhook-logs/instances/:id/eventos/:eventoId/retry",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/instanceWebhookLogs.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/instances/:instanceId/webhook-logs/instances/:id/eventos",
+    "rule": {
+      "permission": "whatsapp:visualizar"
+    },
+    "source": "app/routers/whatsapp/instanceWebhookLogs.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances/generate",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances/sync-all",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/instances",
+    "rule": {
+      "permission": "whatsapp:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/whatsapp/instances",
+    "rule": {
+      "permission": "whatsapp:configurar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/messages/:id/media",
+    "rule": {
+      "permission": "atendimento:visualizar"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/relatorios/atendimentos/resumo",
+    "rule": {
+      "permission": "atendimento:painel"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/whatsapp/relatorios/atendimentos",
+    "rule": {
+      "permission": "atendimento:painel"
+    },
+    "source": "app/routers/whatsapp/router.ts"
+  },
+  {
+    "method": "POST",
+    "path": "/send-notification",
+    "rule": {
+      "permission": "configuracoes:editar"
+    },
+    "source": "app/routers/default.ts"
+  }
+]

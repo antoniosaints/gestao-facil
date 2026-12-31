@@ -1,10 +1,11 @@
+import { privateEventRoom } from '../../services/permissions/socketPolicy';
 import { getIO } from "../../utils/socket";
 import { redisConnecion } from "../../utils/redis";
 import { WHATSAPP_REALTIME_CHANNEL } from "./realtimeChannel";
 
 function emitToConta(contaId: number, event: string, body?: any) {
   try {
-    getIO().to(`conta:${contaId}`).emit(event, body);
+    getIO().to(privateEventRoom(contaId, event)).emit(event, body);
   } catch (error) {
     // Workers nÃ£o inicializam Socket.IO. Publicam um sinal best-effort para qualquer
     // processo HTTP emitir via Redis adapter; a tela tambÃ©m reconcilia pelo banco.

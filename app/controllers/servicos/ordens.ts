@@ -1,3 +1,4 @@
+import { assertFieldPermissions, assertResponsiblePermission } from '../../services/permissions/businessFields';
 import { atualizarOrdemTx } from "../../services/servicos/ordemEdicaoService";
 import { lockOrdemFaturamento } from "../../services/servicos/ordemFaturamentoLock";
 import { resolverFinanceiroFaturamentoOs } from "../../services/servicos/ordemFinanceiroRefs";
@@ -98,6 +99,8 @@ export const saveOrdemServico = async (
       return ResponseHandler(res, "OS atualizada com sucesso", updated, 200);
     }
 
+    assertResponsiblePermission(customData, 'servicos', data.vendedorId);
+    if (data.status === 'FATURADA') assertFieldPermissions(customData, ['servicos:faturar']);
     const descontoTotal = data.desconto
       ? new Decimal(data.desconto)
       : new Decimal(0);
